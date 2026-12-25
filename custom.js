@@ -1,100 +1,1048 @@
 // custom.js: a girl put together by the player. Every piece comes from the 24 outfits, built on one body (build/parts.py)
-'use strict';
+"use strict";
 // lists only ever grow at the end: a saved code is a row of positions in them
-const CP_PAL={
- cloth:[['Soot','#1b191d'],['Coal','#2d2a30'],['Ash','#575250'],['Bone','#9c917a'],['Old linen','#b9af9f'],['Dried blood','#400c11'],['Open vein','#73101a'],['Rust','#5e2e1d'],['Hide','#43301f'],['Moss','#2e3423'],['Bile','#5d5828'],['Bruise','#38223f'],['Midnight','#1b2136'],['Drowned','#1b3634'],['Dead rose','#704049']],
- skin:[['Porcelain','#e6d3c8'],['Fair','#d9b6a0'],['Warm','#c89a78'],['Olive','#b18d64'],['Tan','#9d6e4a'],['Brown','#7e5236'],['Deep','#5d3b28'],['Ebony','#41291d'],['Bone','#dcd6c4'],['Grey','#9f9b97'],['Ash','#716d70'],['Drowned','#8197a8'],['Rot','#8b9279'],['Blood','#86201f']],
- hair:[['Black','#1c1a1f'],['Raven blue','#232a40'],['Dark brown','#3a261c'],['Auburn','#5c2718'],['Copper','#8f4a22'],['Blood','#6c0f16'],['Ash blonde','#a08c68'],['Bone white','#cfc9bd'],['Grey','#7f7b80'],['Bruise','#4a2a57'],['Rot green','#48552f'],['Dead rose','#8d4d59']]};
-const CP=(()=>{const P=(k,n,o)=>({k,n,t:'part',opts:o.split('|').map(s=>{const i=s.indexOf(':');return{k:s.slice(0,i),n:s.slice(i+1)}})}),C=(k,n,a)=>({k,n,t:'color',opts:a.map(([q,c])=>({k:q.toLowerCase().replace(/ /g,''),n:q,c}))}),c1=C('c1','Main cloth',CP_PAL.cloth),c2=C('c2','Second cloth',CP_PAL.cloth),sk=C('skin','Skin',CP_PAL.skin),hc=C('hairc','Hair colour',CP_PAL.hair);
- return{slots:[P('head','Face','hollow:Hollow|priest:Priestess|stitch:Sewn shut|grin:Torn grin|brute:Bruiser|paper:Black tears|patch:One eye|gas:Gas mask|lace:Lace veil|blank:Dead calm'),
- P('hair','Hair','side:Long, swept|blunt:Long, blunt fringe|part:Long, parted|tail:Ponytail|bun:Braided bun|bob:Bob and pigtails|crop:Cropped|shaved:Shaved|nun:Nun, bloody linen|nunb:Nun, all black|veil:Widow veil'),hc,sk,
- P('paint','Paint','none:Clean|ink:Running ink|mouth:Fed|war:War stripes|skull:Skull|mark:Marked|half:Half dipped|vein:Black veins|rot:Rot'),
- P('top','Top','wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness'),
- P('outer','Outer layer','none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron'),
- P('bottom','Bottom','stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt'),
- P('gloves','Hands','none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves'),
- P('shoes','Boots','laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent'),
- P('extra','Head piece','none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins'),
- P('extra2','Neck and back','none:Nothing|cross:Chain and cross|beads:Prayer beads|iron:Iron collar|fan:Rib collar|spikes:Shoulder spikes|spine:Outer spine|hands:Gripping hands|chain:Chain and hook|tanks:Back tanks'),
- c1,c2,{k:'blood',n:'Blood',t:'step',opts:['Clean','Spots','Splashed','Soaked','Drenched'].map((n,i)=>({k:'b'+i,n}))}],colors:{hairc:CP_PAL.hair.map(a=>a[1]),skin:CP_PAL.skin.map(a=>a[1]),c1:CP_PAL.cloth.map(a=>a[1]),c2:CP_PAL.cloth.map(a=>a[1])}}})();
-const cpOpt=(s,k)=>{const q=CP.slots.find(a=>a.k===k);return q.opts[s[k]]},cpI=(k,o)=>Math.max(0,CP.slots.find(a=>a.k===k).opts.findIndex(a=>a.k===o));
-const cpFix=s=>{const o={};for(const q of CP.slots){const v=s&&s[q.k];o[q.k]=Number.isInteger(v)&&v>=0&&v<q.opts.length?v:0}return o};
-const cpCode=s=>{const f=cpFix(s);return'a'+CP.slots.map(q=>f[q.k].toString(36)).join('')};
-const cpParse=c=>{if(typeof c!=='string'||c.length!==CP.slots.length+1||!/^a[0-9a-z]+$/.test(c))return null;const o={};for(let i=0;i<CP.slots.length;i++){const v=parseInt(c[i+1],36);if(!(v<CP.slots[i].opts.length))return null;o[CP.slots[i].k]=v}return o};
-const cpText=s=>{s=cpFix(s);return['head','outer','top','bottom'].map(k=>cpOpt(s,k)).filter(o=>o.k!=='none').map((o,i)=>i?o.n.toLowerCase():o.n).join(', ')};
-const cpMake=o=>{const s={};for(const q of CP.slots)s[q.k]=o[q.k]===undefined?0:typeof o[q.k]==='number'?o[q.k]:cpI(q.k,o[q.k]);return s};
-const CPRESETS=[
- ['Sister Rust',{head:'stitch',hair:'nun',skin:'grey',top:'habit',bottom:'habit',shoes:'laced',extra2:'cross',c1:'soot',c2:'bone',blood:3}],
- ['The Landlady',{head:'priest',hair:'blunt',skin:'porcelain',top:'laced',outer:'coat',bottom:'strap',gloves:'black',shoes:'straps',c1:'soot',c2:'driedblood',blood:1}],
- ['Last Rites',{head:'hollow',hair:'tail',hairc:'bonewhite',skin:'deep',paint:'skull',top:'cage',outer:'count',bottom:'bones',gloves:'bone',shoes:'bone',c1:'coal',c2:'driedblood',blood:1}],
- ['Meat Season',{head:'grin',hair:'part',hairc:'auburn',skin:'fair',paint:'mouth',top:'tank',outer:'apron',bottom:'stitch',gloves:'rubber',shoes:'butcher',extra2:'chain',c1:'hide',c2:'ash',blood:4}],
- ['Queen of Nails',{head:'paper',hair:'bun',skin:'bone',top:'puff',bottom:'grave',gloves:'lace',shoes:'needle',extra:'halo',extra2:'beads',c1:'soot',c2:'ash',blood:1}],
- ['Undercard',{head:'brute',hair:'tail',skin:'brown',paint:'war',top:'crop',outer:'robe',bottom:'shorts',gloves:'box',shoes:'fight',c1:'driedblood',c2:'soot',blood:2}],
- ['Ronin Ash',{head:'patch',hair:'side',hairc:'bonewhite',skin:'warm',top:'wraps',outer:'boards',bottom:'hakama',gloves:'wrap',shoes:'ankle',c1:'coal',c2:'openvein',blood:2}],
- ['Quarantine',{head:'gas',hair:'bob',skin:'ash',top:'rubber',outer:'plague',bottom:'cargo',gloves:'rubber',shoes:'butcher',c1:'hide',c2:'rust',blood:1}],
- ['Marrow',{head:'paper',hair:'shaved',skin:'blood',paint:'vein',top:'flayed',bottom:'grown',gloves:'gaunt',shoes:'bone',extra:'crest',extra2:'spine',c1:'driedblood',c2:'bone',blood:3}],
- ['Kept Woman',{head:'blank',hair:'crop',hairc:'ashblonde',skin:'olive',paint:'mark',top:'strait',bottom:'widow',gloves:'none',shoes:'laced',extra:'wire',extra2:'iron',c1:'oldlinen',c2:'rust',blood:3}],
- ['Widow Maker',{head:'lace',hair:'veil',skin:'ebony',top:'puff',bottom:'lace',gloves:'lace',shoes:'red',extra2:'cross',c1:'midnight',c2:'bone',blood:0}],
- ['Red Harvest',{head:'hollow',hair:'blunt',hairc:'blood',skin:'drowned',paint:'ink',top:'kimono',bottom:'short',gloves:'bone',shoes:'spiked',extra:'pins',c1:'openvein',c2:'bone',blood:2}],
- ['Iron Maiden',{head:'brute',hair:'nunb',skin:'tan',top:'plate',outer:'plates',bottom:'strap',gloves:'gaunt',shoes:'iron',extra:'crown',c1:'coal',c2:'ash',blood:2}],
- ['Something Borrowed',{head:'stitch',hair:'veil',skin:'grey',paint:'rot',top:'laced',bottom:'shroud',gloves:'wrap',shoes:'laced',extra2:'hands',c1:'oldlinen',c2:'deadrose',blood:4}],
- ['Black Mass',{head:'priest',hair:'part',hairc:'ravenblue',skin:'porcelain',paint:'half',top:'grown',outer:'inq',bottom:'teeth',gloves:'black',shoes:'needle',extra:'ram',c1:'soot',c2:'driedblood',blood:1}],
- ['Hive Mother',{head:'paper',hair:'side',skin:'rot',top:'grown',outer:'bite',bottom:'husk',gloves:'gaunt',shoes:'straps',extra:'ram',extra2:'none',c1:'moss',c2:'bone',blood:1}]].map(([n,o])=>{const s=cpMake(o);return{n,s,c:cpCode(s)}});
-const cpRandom=()=>{const s={};for(const q of CP.slots)s[q.k]=Math.random()*q.opts.length|0;const no=(k,p)=>{if(Math.random()<p)s[k]=0};no('paint',.45);no('outer',.35);no('extra',.45);no('extra2',.45);no('gloves',.1);if(Math.random()<.7)s.skin=Math.random()*8|0;if(Math.random()<.6)s.c1=pick([0,0,1,1,5,6,11,12]);const nun=['nun','nunb','veil'].includes(cpOpt(s,'hair').k);if(nun&&s.extra&&!['halo'].includes(cpOpt(s,'extra').k))s.extra=0;return s};
+const CP_PAL = {
+  cloth: [
+    ["Soot", "#1b191d"],
+    ["Coal", "#2d2a30"],
+    ["Ash", "#575250"],
+    ["Bone", "#9c917a"],
+    ["Old linen", "#b9af9f"],
+    ["Dried blood", "#400c11"],
+    ["Open vein", "#73101a"],
+    ["Rust", "#5e2e1d"],
+    ["Hide", "#43301f"],
+    ["Moss", "#2e3423"],
+    ["Bile", "#5d5828"],
+    ["Bruise", "#38223f"],
+    ["Midnight", "#1b2136"],
+    ["Drowned", "#1b3634"],
+    ["Dead rose", "#704049"],
+  ],
+  skin: [
+    ["Porcelain", "#e6d3c8"],
+    ["Fair", "#d9b6a0"],
+    ["Warm", "#c89a78"],
+    ["Olive", "#b18d64"],
+    ["Tan", "#9d6e4a"],
+    ["Brown", "#7e5236"],
+    ["Deep", "#5d3b28"],
+    ["Ebony", "#41291d"],
+    ["Bone", "#dcd6c4"],
+    ["Grey", "#9f9b97"],
+    ["Ash", "#716d70"],
+    ["Drowned", "#8197a8"],
+    ["Rot", "#8b9279"],
+    ["Blood", "#86201f"],
+  ],
+  hair: [
+    ["Black", "#1c1a1f"],
+    ["Raven blue", "#232a40"],
+    ["Dark brown", "#3a261c"],
+    ["Auburn", "#5c2718"],
+    ["Copper", "#8f4a22"],
+    ["Blood", "#6c0f16"],
+    ["Ash blonde", "#a08c68"],
+    ["Bone white", "#cfc9bd"],
+    ["Grey", "#7f7b80"],
+    ["Bruise", "#4a2a57"],
+    ["Rot green", "#48552f"],
+    ["Dead rose", "#8d4d59"],
+  ],
+};
+const CP = (() => {
+  const P = (k, n, o) => ({
+      k,
+      n,
+      t: "part",
+      opts: o.split("|").map((s) => {
+        const i = s.indexOf(":");
+        return { k: s.slice(0, i), n: s.slice(i + 1) };
+      }),
+    }),
+    C = (k, n, a) => ({ k, n, t: "color", opts: a.map(([q, c]) => ({ k: q.toLowerCase().replace(/ /g, ""), n: q, c })) }),
+    c1 = C("c1", "Main cloth", CP_PAL.cloth),
+    c2 = C("c2", "Second cloth", CP_PAL.cloth),
+    sk = C("skin", "Skin", CP_PAL.skin),
+    hc = C("hairc", "Hair colour", CP_PAL.hair);
+  return {
+    slots: [
+      P(
+        "head",
+        "Face",
+        "hollow:Hollow|priest:Priestess|stitch:Sewn shut|grin:Torn grin|brute:Bruiser|paper:Black tears|patch:One eye|gas:Gas mask|lace:Lace veil|blank:Dead calm",
+      ),
+      P(
+        "hair",
+        "Hair",
+        "side:Long, swept|blunt:Long, blunt fringe|part:Long, parted|tail:Ponytail|bun:Braided bun|bob:Bob and pigtails|crop:Cropped|shaved:Shaved|nun:Nun, bloody linen|nunb:Nun, all black|veil:Widow veil|fwave:Finger waves|peek:Peekaboo waves|twins:High twin tails|braids:Two braids|hawk:Mohawk|hime:Blunt princess cut|buns:Space buns|drills:Ringlets|locs:Long locs|whip:High braid",
+      ),
+      hc,
+      sk,
+      P("paint", "Paint", "none:Clean|ink:Running ink|mouth:Fed|war:War stripes|skull:Skull|mark:Marked|half:Half dipped|vein:Black veins|rot:Rot"),
+      P(
+        "top",
+        "Top",
+        "wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness|corset:Boned corset|bustier:Lace bustier|slip:Satin slip|latex:Latex bodysuit|harness:Strap harness|fishtop:Fishnet and lace bra|halter:Plunge halter|shoulder:Off the shoulder|braces:Shirt and braces|keyhole:Keyhole sweater",
+      ),
+      P(
+        "outer",
+        "Outer layer",
+        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe",
+      ),
+      P(
+        "bottom",
+        "Bottom",
+        "stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt|garter:Garters and stockings|slit:Slit gown|pencil:Pencil skirt|latexmini:Latex mini|fishnets:Fishnets and hot pants|lacegown:Black lace gown|laceleg:Laced latex leggings|showgirl:High cut and seams|mermaid:Mermaid gown|cancan:Can-can skirt",
+      ),
+      P(
+        "gloves",
+        "Hands",
+        "none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves|opera:Opera gloves|latexg:Latex to the shoulder|netg:Fishnet arms|cuffs:Diamond cuffs",
+      ),
+      P(
+        "shoes",
+        "Boots",
+        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels",
+      ),
+      P(
+        "extra",
+        "Head piece",
+        "none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins|ushanka:Ushanka|widebrim:Wide brim|beret:Beret|devilhorns:Devil horns|royal:Stolen crown|cocktail:Cocktail hat and veil|cowboy:Cowboy hat|tophat:Top hat|peaked:Peaked cap|fedora:Fedora|catears:Latex cat ears|bunny:Bent bunny ears|plumes:Showgirl plumes|halfmask:Cracked half mask",
+      ),
+      P(
+        "extra2",
+        "Neck and back",
+        "none:Nothing|cross:Chain and cross|beads:Prayer beads|iron:Iron collar|fan:Rib collar|spikes:Shoulder spikes|spine:Outer spine|hands:Gripping hands|chain:Chain and hook|tanks:Back tanks|choker:Velvet choker|pearls:Pearls",
+      ),
+      c1,
+      c2,
+      { k: "blood", n: "Blood", t: "step", opts: ["Clean", "Spots", "Splashed", "Soaked", "Drenched"].map((n, i) => ({ k: "b" + i, n })) },
+    ],
+    colors: { hairc: CP_PAL.hair.map((a) => a[1]), skin: CP_PAL.skin.map((a) => a[1]), c1: CP_PAL.cloth.map((a) => a[1]), c2: CP_PAL.cloth.map((a) => a[1]) },
+  };
+})();
+const cpOpt = (s, k) => {
+    const q = CP.slots.find((a) => a.k === k);
+    return q.opts[s[k]];
+  },
+  cpI = (k, o) =>
+    Math.max(
+      0,
+      CP.slots.find((a) => a.k === k).opts.findIndex((a) => a.k === o),
+    );
+const cpFix = (s) => {
+  const o = {};
+  for (const q of CP.slots) {
+    const v = s && s[q.k];
+    o[q.k] = Number.isInteger(v) && v >= 0 && v < q.opts.length ? v : 0;
+  }
+  return o;
+};
+const cpCode = (s) => {
+  const f = cpFix(s);
+  return "a" + CP.slots.map((q) => f[q.k].toString(36)).join("");
+};
+const cpParse = (c) => {
+  if (typeof c !== "string" || c.length !== CP.slots.length + 1 || !/^a[0-9a-z]+$/.test(c)) return null;
+  const o = {};
+  for (let i = 0; i < CP.slots.length; i++) {
+    const v = parseInt(c[i + 1], 36);
+    if (!(v < CP.slots[i].opts.length)) return null;
+    o[CP.slots[i].k] = v;
+  }
+  return o;
+};
+const cpText = (s) => {
+  s = cpFix(s);
+  return ["head", "outer", "top", "bottom"]
+    .map((k) => cpOpt(s, k))
+    .filter((o) => o.k !== "none")
+    .map((o, i) => (i ? o.n.toLowerCase() : o.n))
+    .join(", ");
+};
+const cpMake = (o) => {
+  const s = {};
+  for (const q of CP.slots) s[q.k] = o[q.k] === undefined ? 0 : typeof o[q.k] === "number" ? o[q.k] : cpI(q.k, o[q.k]);
+  return s;
+};
+const CPRESETS = [
+  [
+    "Sister Rust",
+    { head: "stitch", hair: "nun", skin: "grey", top: "habit", bottom: "habit", shoes: "laced", extra2: "cross", c1: "soot", c2: "bone", blood: 3 },
+  ],
+  [
+    "The Landlady",
+    {
+      head: "priest",
+      hair: "blunt",
+      skin: "porcelain",
+      top: "laced",
+      outer: "coat",
+      bottom: "strap",
+      gloves: "black",
+      shoes: "straps",
+      c1: "soot",
+      c2: "driedblood",
+      blood: 1,
+    },
+  ],
+  [
+    "Last Rites",
+    {
+      head: "hollow",
+      hair: "tail",
+      hairc: "bonewhite",
+      skin: "deep",
+      paint: "skull",
+      top: "cage",
+      outer: "count",
+      bottom: "bones",
+      gloves: "bone",
+      shoes: "bone",
+      c1: "coal",
+      c2: "driedblood",
+      blood: 1,
+    },
+  ],
+  [
+    "Meat Season",
+    {
+      head: "grin",
+      hair: "part",
+      hairc: "auburn",
+      skin: "fair",
+      paint: "mouth",
+      top: "tank",
+      outer: "apron",
+      bottom: "stitch",
+      gloves: "rubber",
+      shoes: "butcher",
+      extra2: "chain",
+      c1: "hide",
+      c2: "ash",
+      blood: 4,
+    },
+  ],
+  [
+    "Queen of Nails",
+    {
+      head: "paper",
+      hair: "bun",
+      skin: "bone",
+      top: "puff",
+      bottom: "grave",
+      gloves: "lace",
+      shoes: "needle",
+      extra: "halo",
+      extra2: "beads",
+      c1: "soot",
+      c2: "ash",
+      blood: 1,
+    },
+  ],
+  [
+    "Undercard",
+    {
+      head: "brute",
+      hair: "tail",
+      skin: "brown",
+      paint: "war",
+      top: "crop",
+      outer: "robe",
+      bottom: "shorts",
+      gloves: "box",
+      shoes: "fight",
+      c1: "driedblood",
+      c2: "soot",
+      blood: 2,
+    },
+  ],
+  [
+    "Ronin Ash",
+    {
+      head: "patch",
+      hair: "side",
+      hairc: "bonewhite",
+      skin: "warm",
+      top: "wraps",
+      outer: "boards",
+      bottom: "hakama",
+      gloves: "wrap",
+      shoes: "ankle",
+      c1: "coal",
+      c2: "openvein",
+      blood: 2,
+    },
+  ],
+  [
+    "Quarantine",
+    {
+      head: "gas",
+      hair: "bob",
+      skin: "ash",
+      top: "rubber",
+      outer: "plague",
+      bottom: "cargo",
+      gloves: "rubber",
+      shoes: "butcher",
+      c1: "hide",
+      c2: "rust",
+      blood: 1,
+    },
+  ],
+  [
+    "Marrow",
+    {
+      head: "paper",
+      hair: "shaved",
+      skin: "blood",
+      paint: "vein",
+      top: "flayed",
+      bottom: "grown",
+      gloves: "gaunt",
+      shoes: "bone",
+      extra: "crest",
+      extra2: "spine",
+      c1: "driedblood",
+      c2: "bone",
+      blood: 3,
+    },
+  ],
+  [
+    "Kept Woman",
+    {
+      head: "blank",
+      hair: "crop",
+      hairc: "ashblonde",
+      skin: "olive",
+      paint: "mark",
+      top: "strait",
+      bottom: "widow",
+      gloves: "none",
+      shoes: "laced",
+      extra: "wire",
+      extra2: "iron",
+      c1: "oldlinen",
+      c2: "rust",
+      blood: 3,
+    },
+  ],
+  [
+    "Widow Maker",
+    {
+      head: "lace",
+      hair: "veil",
+      skin: "ebony",
+      top: "puff",
+      bottom: "lace",
+      gloves: "lace",
+      shoes: "red",
+      extra2: "cross",
+      c1: "midnight",
+      c2: "bone",
+      blood: 0,
+    },
+  ],
+  [
+    "Red Harvest",
+    {
+      head: "hollow",
+      hair: "blunt",
+      hairc: "blood",
+      skin: "drowned",
+      paint: "ink",
+      top: "kimono",
+      bottom: "short",
+      gloves: "bone",
+      shoes: "spiked",
+      extra: "pins",
+      c1: "openvein",
+      c2: "bone",
+      blood: 2,
+    },
+  ],
+  [
+    "Iron Maiden",
+    {
+      head: "brute",
+      hair: "nunb",
+      skin: "tan",
+      top: "plate",
+      outer: "plates",
+      bottom: "strap",
+      gloves: "gaunt",
+      shoes: "iron",
+      extra: "crown",
+      c1: "coal",
+      c2: "ash",
+      blood: 2,
+    },
+  ],
+  [
+    "Something Borrowed",
+    {
+      head: "stitch",
+      hair: "veil",
+      skin: "grey",
+      paint: "rot",
+      top: "laced",
+      bottom: "shroud",
+      gloves: "wrap",
+      shoes: "laced",
+      extra2: "hands",
+      c1: "oldlinen",
+      c2: "deadrose",
+      blood: 4,
+    },
+  ],
+  [
+    "Black Mass",
+    {
+      head: "priest",
+      hair: "part",
+      hairc: "ravenblue",
+      skin: "porcelain",
+      paint: "half",
+      top: "grown",
+      outer: "inq",
+      bottom: "teeth",
+      gloves: "black",
+      shoes: "needle",
+      extra: "ram",
+      c1: "soot",
+      c2: "driedblood",
+      blood: 1,
+    },
+  ],
+  [
+    "Hive Mother",
+    {
+      head: "paper",
+      hair: "side",
+      skin: "rot",
+      top: "grown",
+      outer: "bite",
+      bottom: "husk",
+      gloves: "gaunt",
+      shoes: "straps",
+      extra: "ram",
+      extra2: "none",
+      c1: "moss",
+      c2: "bone",
+      blood: 1,
+    },
+  ],
+  ["Moscow Rules", {"head": "priest", "hair": "hime", "hairc": "bonewhite", "skin": "porcelain", "top": "corset", "outer": "fur", "bottom": "garter", "gloves": "opera", "shoes": "latexhigh", "extra": "ushanka", "c1": "soot", "c2": "openvein", "blood": 1}],
+  ["The Big Sleep", {"head": "blank", "hair": "peek", "hairc": "copper", "skin": "fair", "top": "bustier", "outer": "trench", "bottom": "garter", "gloves": "black", "shoes": "pumps", "extra": "fedora", "c1": "hide", "c2": "soot", "blood": 0}],
+  ["Femme Fatale", {"head": "priest", "hair": "fwave", "skin": "olive", "top": "halter", "bottom": "slit", "gloves": "opera", "shoes": "pumps", "extra": "widebrim", "extra2": "pearls", "c1": "openvein", "c2": "soot", "blood": 0}],
+  ["Widow's Night Off", {"head": "blank", "hair": "blunt", "skin": "porcelain", "top": "slip", "outer": "negligee", "bottom": "garter", "gloves": "lace", "shoes": "strappy", "extra": "cocktail", "extra2": "choker", "c1": "soot", "c2": "driedblood", "blood": 1}],
+  ["Last Showgirl", {"head": "paper", "hair": "tail", "hairc": "blood", "skin": "brown", "top": "harness", "bottom": "showgirl", "gloves": "cuffs", "shoes": "pumps", "extra": "plumes", "c1": "openvein", "c2": "bone", "blood": 2}],
+  ["Bent Rabbit", {"head": "grin", "hair": "crop", "hairc": "ashblonde", "skin": "fair", "top": "corset", "bottom": "fishnets", "gloves": "none", "shoes": "cage", "extra": "bunny", "extra2": "choker", "c1": "soot", "c2": "openvein", "blood": 3}],
+  ["Dead Man's Hand", {"head": "patch", "hair": "braids", "hairc": "auburn", "skin": "tan", "top": "braces", "bottom": "laceleg", "gloves": "black", "shoes": "lacehigh", "extra": "cowboy", "c1": "hide", "c2": "driedblood", "blood": 2}],
+  ["Ringmistress", {"head": "grin", "hair": "drills", "hairc": "blood", "skin": "deep", "top": "bustier", "outer": "tails", "bottom": "showgirl", "gloves": "opera", "shoes": "latexhigh", "extra": "tophat", "c1": "soot", "c2": "openvein", "blood": 1}],
+  ["Commissar", {"head": "brute", "hair": "whip", "hairc": "black", "skin": "porcelain", "top": "latex", "bottom": "laceleg", "gloves": "latexg", "shoes": "latexhigh", "extra": "peaked", "c1": "soot", "c2": "openvein", "blood": 0}],
+  ["Queenpin", {"head": "lace", "hair": "locs", "skin": "ebony", "top": "shoulder", "outer": "fur", "bottom": "mermaid", "gloves": "latexg", "shoes": "pumps", "extra": "royal", "extra2": "pearls", "c1": "bruise", "c2": "bone", "blood": 0}],
+].map(([n, o]) => {
+  const s = cpMake(o);
+  return { n, s, c: cpCode(s) };
+});
+const cpRandom = () => {
+  const s = {};
+  for (const q of CP.slots) s[q.k] = (Math.random() * q.opts.length) | 0;
+  const no = (k, p) => {
+    if (Math.random() < p) s[k] = 0;
+  };
+  no("paint", 0.45);
+  no("outer", 0.35);
+  no("extra", 0.45);
+  no("extra2", 0.45);
+  no("gloves", 0.1);
+  if (Math.random() < 0.7) s.skin = (Math.random() * 8) | 0;
+  if (Math.random() < 0.6) s.c1 = pick([0, 0, 1, 1, 5, 6, 11, 12]);
+  const nun = ["nun", "nunb", "veil"].includes(cpOpt(s, "hair").k);
+  // half the time she is dressed from the later rack, so the pieces belong together
+  if (Math.random() < 0.5) {
+    const N = { hair: 11, top: 16, bottom: 15, gloves: 8, shoes: 10 };
+    for (const k in N) if (k !== "hair" || !nun) s[k] = N[k] + ((Math.random() * (CP.slots.find((q) => q.k === k).opts.length - N[k])) | 0);
+    if (s.outer && Math.random() < 0.6) s.outer = 11 + ((Math.random() * (CP.slots.find((q) => q.k === "outer").opts.length - 11)) | 0);
+  }
+  if (nun && s.extra && !["halo"].includes(cpOpt(s, "extra").k)) s.extra = 0;
+  return s;
+};
 // ---------------------------------------------------------------- the shared files, fetched the first time somebody needs them
-let CPD=null;
-const cpFiles=()=>CPD||(CPD=Promise.all([getJ('cp_g.json'),cpImg('cp_c.webp'),cpImg('cp_m.webp')]).then(([g,c,m])=>({g,c,m,parts:{},tiles:{}})).catch(e=>{CPD=null;throw e}));
-const cpImg=f=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error(f));i.src=f});
-let cpCv=null;function cpTile(D,i){if(D.tiles[i])return D.tiles[i];const [x,y,w,h]=D.g.tiles[i];if(!cpCv){const c=document.createElement('canvas');c.width=c.height=512;cpCv=c.getContext('2d',{willReadFrequently:true})}const rd=im=>{cpCv.clearRect(0,0,w,h);cpCv.drawImage(im,x,y,w,h,0,0,w,h);return cpCv.getImageData(0,0,w,h).data};return D.tiles[i]={w,h,c:rd(D.c),m:rd(D.m)}}
-function cpPart(D,k){if(D.parts[k])return D.parts[k];const q=D.g.parts[k];if(!q)return null;const o={ov:q.ov,shaft:q.shaft};if(q.n){const p=b64(q.p,Int16Array),P=new Float32Array(p.length);for(let i=0;i<p.length;i++)P[i]=p[i]/16000;Object.assign(o,{n:q.n,P,N:cpNor(b64(q.nm,Int8Array)),U:cpUV(b64(q.u,Uint8Array)),c:b64(q.c,Uint8Array),pal:q.pal,b:b64(q.b,Uint8Array),I:cpIx(q.i,q.tg),tg:q.tg,ti:q.ti,tk:q.tk,hd:q.hd||{}})}if(q.dj){o.dj=b64(q.dj,Uint16Array);o.dv=b64(q.dv,Int16Array)}return D.parts[k]=o}
-const cpNor=a=>{const n=a.length/2,o=new Int8Array(n*3);for(let i=0;i<n;i++){let x=a[i*2]/127,y=a[i*2+1]/127;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=x;x=(1-Math.abs(y))*(x>=0?1:-1);y=(1-Math.abs(t))*(y>=0?1:-1)}const l=127/Math.hypot(x,y,z);o[i*3]=x*l;o[i*3+1]=y*l;o[i*3+2]=z*l}return o};
-const cpUV=a=>{const n=a.length/3,o=new Float32Array(n*2);for(let i=0;i<n;i++){o[i*2]=(a[i*3]|(a[i*3+1]&15)<<8)/4095;o[i*2+1]=(a[i*3+1]>>4|a[i*3+2]<<4)/4095}return o};
-const cpIx=(s,tg)=>{const a=b64(s,Uint8Array),o=new Uint16Array(tg.reduce((n,t)=>n+t[1],0)*3);let h=0,j=0;for(let i=0;i<a.length;){const d=a[i++];if(d<255)o[j++]=h-d;else{o[j++]=a[i]|a[i+1]<<8;i+=2}if(!d)h++}return o};
-const cpHex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
-const CP_MB=[0,1,2,3,4,11,12,13,14,15,16,5,6,7,8,9,10]; // the same bone on her other side
+let CPD = null;
+const cpFiles = () =>
+  CPD ||
+  (CPD = Promise.all([getJ("cp_g.json"), cpImg("cp_c.webp"), cpImg("cp_m.webp"), ...["cp2", ...(cpFiles.more || [])].flatMap((p) => [getJ(p + "_g.json"), cpImg(p + "_c.webp"), cpImg(p + "_m.webp")])])
+    .then((L) => {
+      // the first wardrobe, then every later one stitched on behind it (source/wardrobe.py)
+      const g = L[0],
+        sh = [[0, L[1], L[2]]];
+      for (let i = 3; i < L.length; i += 3) {
+        const q = L[i],
+          n = g.tiles.length;
+        sh.unshift([n, L[i + 1], L[i + 2]]);
+        g.tiles.push(...q.tiles);
+        Object.assign(g.parts, q.parts);
+        for (const u in q.hdx) if (g.parts[u]) Object.assign(g.parts[u].hd || (g.parts[u].hd = {}), q.hdx[u]);
+      }
+      return { g, sh, parts: {}, tiles: {} };
+    })
+    .catch((e) => {
+      CPD = null;
+      throw e;
+    }));
+const cpImg = (f) =>
+  new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => no(Error(f));
+    i.src = f;
+  });
+let cpCv = null;
+function cpTile(D, i) {
+  if (D.tiles[i]) return D.tiles[i];
+  const [x, y, w, h] = D.g.tiles[i];
+  if (!cpCv) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 512;
+    cpCv = c.getContext("2d", { willReadFrequently: true });
+  }
+  const rd = (im) => {
+    cpCv.clearRect(0, 0, w, h);
+    cpCv.drawImage(im, x, y, w, h, 0, 0, w, h);
+    return cpCv.getImageData(0, 0, w, h).data;
+  };
+  const s = D.sh.find((q) => i >= q[0]);
+  return (D.tiles[i] = { w, h, c: rd(s[1]), m: rd(s[2]) });
+}
+function cpPart(D, k) {
+  if (D.parts[k]) return D.parts[k];
+  const q = D.g.parts[k];
+  if (!q) return null;
+  const o = { ov: q.ov, shaft: q.shaft, hat: q.hat, out: q.out, waist: q.waist };
+  if (q.n) {
+    const p = b64(q.p, Int16Array),
+      P = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i++) P[i] = p[i] / 16000;
+    Object.assign(o, {
+      n: q.n,
+      P,
+      N: cpNor(b64(q.nm, Int8Array)),
+      U: cpUV(b64(q.u, Uint8Array)),
+      c: b64(q.c, Uint8Array),
+      pal: q.pal,
+      b: b64(q.b, Uint8Array),
+      I: cpIx(q.i, q.tg),
+      tg: q.tg,
+      ti: q.ti,
+      tk: q.tk,
+      hd: q.hd || {},
+    });
+  }
+  if (q.dj) {
+    o.dj = b64(q.dj, Uint16Array);
+    o.dv = b64(q.dv, Int16Array);
+  }
+  return (D.parts[k] = o);
+}
+const cpNor = (a) => {
+  const n = a.length / 2,
+    o = new Int8Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let x = a[i * 2] / 127,
+      y = a[i * 2 + 1] / 127;
+    const z = 1 - Math.abs(x) - Math.abs(y);
+    if (z < 0) {
+      const t = x;
+      x = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1);
+      y = (1 - Math.abs(t)) * (y >= 0 ? 1 : -1);
+    }
+    const l = 127 / Math.hypot(x, y, z);
+    o[i * 3] = x * l;
+    o[i * 3 + 1] = y * l;
+    o[i * 3 + 2] = z * l;
+  }
+  return o;
+};
+const cpUV = (a) => {
+  const n = a.length / 3,
+    o = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    o[i * 2] = (a[i * 3] | ((a[i * 3 + 1] & 15) << 8)) / 4095;
+    o[i * 2 + 1] = ((a[i * 3 + 1] >> 4) | (a[i * 3 + 2] << 4)) / 4095;
+  }
+  return o;
+};
+const cpIx = (s, tg) => {
+  const a = b64(s, Uint8Array),
+    o = new Uint16Array(tg.reduce((n, t) => n + t[1], 0) * 3);
+  let h = 0,
+    j = 0;
+  for (let i = 0; i < a.length;) {
+    const d = a[i++];
+    if (d < 255) o[j++] = h - d;
+    else {
+      o[j++] = a[i] | (a[i + 1] << 8);
+      i += 2;
+    }
+    if (!d) h++;
+  }
+  return o;
+};
+const cpHex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const CP_MB = [0, 1, 2, 3, 4, 11, 12, 13, 14, 15, 16, 5, 6, 7, 8, 9, 10]; // the same bone on her other side
 // what a coat does to the clothes under it
-const CP_OUT={coat:{drop:['slv','col'],in:1},count:{drop:['col'],puff:1,in:1},robe:{drop:['slv','col'],in:1},bite:{drop:['slv','col'],in:1},inq:{drop:['slv','col'],in:1},plague:{drop:['slv','col'],in:1},cape:{drop:['col'],puff:1},plates:{drop:[],puff:1},boards:{drop:[],puff:1},apron:{drop:['cage','blt'],in:1}};
-const cpNap=()=>new Promise(r=>setTimeout(r,0));
-async function cpBuild(D,s){
- const kO=cpOpt(s,'outer').k,kH=cpOpt(s,'head').k,kT=cpOpt(s,'top').k,kR=cpOpt(s,'hair').k,O=CP_OUT[kO],rgb=k=>cpHex(cpOpt(s,k).c),m1=rgb('c1'),m2=rgb('c2'),L=[];
- for(const k of['body','bottom','top','gloves','shoes','hair','outer','head','extra','extra2']){const id=k==='body'?'body0':k+s[k],p=cpPart(D,id);if(p&&p.n)L.push({k,id,p,t1:k==='body'?rgb('skin'):k==='hair'&&!/^nun|veil/.test(kR)?rgb('hairc'):m1,t2:m2})}
- // ---- one picture: skin first (with everything painted on it), then each piece's cloth, dyed and bloodied
- const TL=[],W=1024;for(const l of L)l.at=l.p.ti.map(i=>{const t=cpTile(D,i),e={t,l,skin:l.k==='body',hair:0};TL.push(e);return e});
- if(kR==='veil')for(const l of L)if(l.k==='hair')l.at.forEach((e,i)=>{if(l.p.tk[i]==='ha')e.hair=1});
- const sol=L.map(l=>({t:{w:12,h:4},l,sol:1}));TL.push(...sol);TL.sort((a,b)=>b.t.h-a.t.h);let x=0,y=0,row=0;for(const e of TL){const w=e.t.w+2,h=e.t.h+2;if(x+w>W){x=0;y+=row;row=0}e.x=x+1;e.y=y+1;x+=w;row=Math.max(row,h)}const Hh=Math.ceil((y+row)/4)*4,px=new Uint8Array(W*Hh*4),am=[0,.34,.52,.70,.92][s.blood],hr=rgb('hairc');
- const cl=v=>v<0?0:v>255?255:v;
- for(const e of TL){const {w,h}=e.t,T1=e.hair?hr:e.l.t1,T2=e.l.t2;if(e.sol){for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){const c=i<4?[255,255,255]:i<8?T1.map(v=>cl(v*1.6)):T2.map(v=>cl(v*1.6)),q=((e.y+j)*W+e.x+i)*4;px[q]=c[0];px[q+1]=c[1];px[q+2]=c[2];px[q+3]=255}continue}
-  let {c,m}=e.t;const ov=[];if(e.skin)for(const [k,i] of[['bottom',s.bottom],['gloves',s.gloves],['hair',s.hair],['head',s.head],['extra',s.extra],['paint',s.paint]]){const p=cpPart(D,k+i);if(p&&p.ov)ov.push([cpTile(D,p.ov[0]),p.ov[1],p.ov[2]])}
-  const o=new Uint8Array(w*h*4);for(let i=0,n=w*h*4;i<n;i+=4){const w1=m[i]/255,w2=m[i+1]/255,w0=Math.max(0,1-w1-w2),g=c[i]*.0078431,f=g>1?1+(g-1)*.4:g;for(let k=0;k<3;k++)o[i+k]=cl(c[i+k]*w0+(w1*T1[k]+w2*T2[k])*f);o[i+3]=c[i+3]>107?255:0}
-  for(const [t,ox,oy] of ov)for(let j=0;j<t.h;j++){let a=((oy+j)*w+ox)*4,q=j*t.w*4;for(let i=0;i<t.w;i++,a+=4,q+=4){const k=t.c[q+3]/255;if(k<.02)continue;for(let z=0;z<3;z++)o[a+z]+=(t.c[q+z]-o[a+z])*k}}
-  if(am)for(let i=0,n=w*h*4;i<n;i+=4){const b=m[i+2]/255-(1-am);if(b<=0)continue;const k=Math.min(1,b*9)*.95,d=Math.min(1,b*2.6),v=.75+.5*c[i]/255;o[i]+=((42+34*d)*v-o[i])*k;o[i+1]+=((4+1*d)*v-o[i+1])*k;o[i+2]+=((7+3*d)*v-o[i+2])*k}
-  for(let j=-1;j<=h;j++){const jj=clamp(j,0,h-1);for(let i=-1;i<=w;i++){const a=(jj*w+clamp(i,0,w-1))*4,q=((e.y+j)*W+e.x+i)*4;px[q]=o[a];px[q+1]=o[a+1];px[q+2]=o[a+2];px[q+3]=o[a+3]}}}
- const tex=new T3.DataTexture(px,W,Hh,T3.RGBAFormat);tex.magFilter=T3.NearestFilter;tex.minFilter=T3.NearestMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;await cpNap();
- // ---- shapes. Whatever lies under something else is cut away, and what is left near an edge is drawn in a little
- const bit=(a,i)=>a[i>>3]>>(i&7)&1,lay=L.map(l=>l.p),out=[];let tail=null;
- const tagR=(p,f)=>{let a=0;for(const [t,n] of p.tg){f(t,a,a+n);a+=n}};
- const cz=-.0137;if(O){const l=L.find(l=>l.k==='outer');tagR(l.p,(t,a,b)=>{if(t!=='tail')return;tail=tail||new Float32Array(72*26).fill(9);const v=i=>{const j=l.p.I[i]*3;return[l.p.P[j],l.p.P[j+1],l.p.P[j+2]]};for(let i=a;i<b;i++){const A_=v(i*3),B_=v(i*3+1),C_=v(i*3+2);for(let u=0;u<=6;u++)for(let w=0;w<=6-u;w++){const f=u/6,g=w/6,h=1-f-g,X=A_[0]*h+B_[0]*f+C_[0]*g,Y=A_[1]*h+B_[1]*f+C_[1]*g,Z=A_[2]*h+B_[2]*f+C_[2]*g-cz,q=clamp((Y/.04)|0,0,25)*72+(((Math.atan2(X,Z)/6.28319+1)*72|0)%72),r=Math.hypot(X,Z);if(r<tail[q])tail[q]=r}}})}
- let nv=0,ni=0;const skinless=[];
- L.forEach((l,li)=>{const p=l.p,n=p.n,P=p.P.slice(),hide=new Uint8Array(n),near=new Uint8Array(n);if(l.k==='body'){const f=cpPart(D,'head'+s.head);if(f&&f.dj)for(let i=0;i<f.dj.length;i++)for(let k=0;k<3;k++)P[f.dj[i]*3+k]+=f.dv[i*3+k]/16000}
-  for(const u of L){const h=u.p.hd[l.id];if(!h)continue;const a=h[0]?(h.a=h.a||b64(h[0],Uint8Array)):null,c=h[1]?(h.c=h.c||b64(h[1],Uint8Array)):null;for(let i=0;i<n;i++){if(a&&bit(a,i))hide[i]=1;if(c&&bit(c,i))near[i]=1}}
-  const d=l.k==='body'?.005:.0042;for(let i=0;i<n;i++)if(near[i])for(let k=0;k<3;k++)P[i*3+k]-=p.N[i*3+k]/127*d;
-  // skirts stay inside a coat
-  if(tail&&(l.k==='bottom'))tagR(p,(t,a,b)=>{if(t!=='skt'&&t!=='fr')return;const S=new Set(p.I.subarray(a*3,b*3));for(const i of S){const X=P[i*3],Y=P[i*3+1],Z=P[i*3+2]-cz,r=Math.hypot(X,Z),A_=((Math.atan2(X,Z)/6.28319+1)*72|0)%72,q=clamp((Y/.04)|0,0,25);let m=9;for(let u=-1;u<2;u++)for(let v=0;v<2;v++)m=Math.min(m,tail[clamp(q+v,0,25)*72+(A_+u+72)%72]);m-=.014;if(m<8&&r>m){const f=Math.max(m,.05)/r;P[i*3]=X*f;P[i*3+2]=Z*f+cz}}});
-  if(l.k==='extra2'&&O&&(O.in||kO==='cape')&&cpOpt(s,'extra2').k!=='iron'){const e=kO==='cape'?.018:.011;for(let i=0;i<n;i++){const X=P[i*3],Z=P[i*3+2]-cz,r=Math.hypot(X,Z)||1;P[i*3]+=X/r*e;P[i*3+2]+=Z/r*e}}
-  const keep=[];tagR(p,(t,a,b)=>{if(O&&l.k==='top'&&(O.drop.includes(t)||O.puff&&t==='slv'&&kT==='puff'))return;if(O&&l.k==='bottom'&&t==='pch'&&tail)return;if(s.gloves&&cpOpt(s,'gloves').k==='box'&&l.k==='top'&&t==='slv'&&kT!=='puff')return;
-   for(let i=a*3;i<b*3;i+=3){const u=p.I[i],v=p.I[i+1],w=p.I[i+2];if(hide[u]&&hide[v]&&hide[w])continue;if(l.k==='hair'&&(kH==='gas'||kH==='lace')&&t==='hair'){const X=(P[u*3]+P[v*3]+P[w*3])/3,Y=(P[u*3+1]+P[v*3+1]+P[w*3+1])/3,Z=(P[u*3+2]+P[v*3+2]+P[w*3+2])/3;if(Math.abs(X)<.088&&Z>CP_EYE[1]&&Y<CP_EYE[0]+(kH==='gas'?.040:.055))continue}keep.push(u,v,w)}});
-  const mir=l.k==='shoes'||l.k==='gloves',mp=new Int32Array(n).fill(-1);let c=0;for(const i of keep)if(mp[i]<0)mp[i]=c++;out.push({l,P,mp,c,keep,mir,li});nv+=c*(mir?2:1);ni+=keep.length*(mir?2:1)});
- const g=new T3.BufferGeometry(),VP=new Float32Array(nv*3),VN=new Int8Array(nv*3),VC=new Uint8Array(nv*4),VU=new Uint16Array(nv*2),BI=new Uint8Array(nv*2),BW=new Uint8Array(nv*2),IX=nv<65536?new Uint16Array(ni):new Uint32Array(ni);let o=0,q=0;
- for(const e of out)for(let m=0;m<(e.mir?2:1);m++){const p=e.l.p,sg=m?-1:1;for(let i=0;i<p.n;i++){const j=e.mp[i];if(j<0)continue;const v=o+j,c=p.c[i]*5+1;VP[v*3]=e.P[i*3]*sg;VP[v*3+1]=e.P[i*3+1];VP[v*3+2]=e.P[i*3+2];VN[v*3]=p.N[i*3]*sg;VN[v*3+1]=p.N[i*3+1];VN[v*3+2]=p.N[i*3+2];for(let k=0;k<4;k++)VC[v*4+k]=p.pal[c+k];const t=p.pal[c-1];let u,w;if(t>250){const s_=sol[e.li];u=s_.x+(255-t)*4+2;w=s_.y+2}else{const a=e.l.at[t];u=a.x+.5+p.U[i*2]*(a.t.w-1);w=a.y+.5+p.U[i*2+1]*(a.t.h-1)}VU[v*2]=u/W*65535;VU[v*2+1]=w/Hh*65535;const b0=p.b[i*3],b1=p.b[i*3+1];BI[v*2]=m?CP_MB[b0]:b0;BI[v*2+1]=m?CP_MB[b1]:b1;BW[v*2]=p.b[i*3+2];BW[v*2+1]=255-p.b[i*3+2]}
-  for(let i=0;i<e.keep.length;i+=3){IX[q++]=o+e.mp[e.keep[i]];IX[q++]=o+e.mp[e.keep[i+(m?2:1)]];IX[q++]=o+e.mp[e.keep[i+(m?1:2)]]}o+=e.c}
- const at=(n,a,k,z)=>g.setAttribute(n,new T3.BufferAttribute(a,k,z));at('position',VP,3);at('normal',VN,3,true);at('acol',VC,4,true);at('uv',VU,2,true);at('bi',BI,2);at('bw',BW,2,true);g.setIndex(new T3.BufferAttribute(IX,1));let lo=9;for(let i=1;i<VP.length;i+=3)if(VP[i]<lo)lo=VP[i];g.lo=lo;g.computeBoundingSphere();return{tex,g,bones:D.g.parts.body0.bones}}
-const CP_EYE=[1.536,.083],cpWait={},cpAge=[];
-function loadCustom(s){const spec=typeof s==='string'?cpParse(s):s&&cpFix(s);if(!spec)return Promise.reject(Error('bad code'));const k='~'+cpCode(spec);if(A[k]){const i=cpAge.indexOf(k);if(i>=0)cpAge.push(...cpAge.splice(i,1));return Promise.resolve(A[k])}
- return cpWait[k]||(cpWait[k]=cpFiles().then(D=>cpBuild(D,spec)).then(a=>{delete cpWait[k];A[k]=a;cpAge.push(k);cpTrim(k);return a}).catch(e=>{delete cpWait[k];throw e}))}
+const CP_OUT = {
+  coat: { drop: ["slv", "col"], in: 1 },
+  count: { drop: ["col"], puff: 1, in: 1 },
+  robe: { drop: ["slv", "col"], in: 1 },
+  bite: { drop: ["slv", "col"], in: 1 },
+  inq: { drop: ["slv", "col"], in: 1 },
+  plague: { drop: ["slv", "col"], in: 1 },
+  cape: { drop: ["col"], puff: 1 },
+  plates: { drop: [], puff: 1 },
+  boards: { drop: [], puff: 1 },
+  apron: { drop: ["cage", "blt"], in: 1 },
+};
+// head pieces past the ninth would read like "extra2", so they get a dash
+const cpId = (k, i) => (k === "extra" && i > 9 ? "extra_" + i : k + i);
+const cpNap = () => new Promise((r) => setTimeout(r, 0));
+async function cpBuild(D, s) {
+  const kO = cpOpt(s, "outer").k,
+    kH = cpOpt(s, "head").k,
+    kT = cpOpt(s, "top").k,
+    kR = cpOpt(s, "hair").k,
+    oP = s.outer && cpPart(D, cpId("outer", s.outer)),
+    O = CP_OUT[kO] || (oP && oP.out) || undefined,
+    TK = (cpPart(D, "bottom" + s.bottom) || {}).waist, // tops are tucked into these
+    HT = s.extra ? (cpPart(D, cpId("extra", s.extra)) || {}).hat : null,
+    rgb = (k) => cpHex(cpOpt(s, k).c),
+    m1 = rgb("c1"),
+    m2 = rgb("c2"),
+    L = [];
+  for (const k of ["body", "bottom", "top", "gloves", "shoes", "hair", "outer", "head", "extra", "extra2"]) {
+    const id = k === "body" ? "body0" : cpId(k, s[k]),
+      p = cpPart(D, id);
+    if (p && p.n) L.push({ k, id, p, t1: k === "body" ? rgb("skin") : k === "hair" && !/^nun|veil/.test(kR) ? rgb("hairc") : m1, t2: m2 });
+  }
+  // ---- one picture: skin first (with everything painted on it), then each piece's cloth, dyed and bloodied
+  const TL = [],
+    W = 1024;
+  for (const l of L)
+    l.at = l.p.ti.map((i) => {
+      const t = cpTile(D, i),
+        e = { t, l, skin: l.k === "body", hair: 0 };
+      TL.push(e);
+      return e;
+    });
+  if (kR === "veil")
+    for (const l of L)
+      if (l.k === "hair")
+        l.at.forEach((e, i) => {
+          if (l.p.tk[i] === "ha") e.hair = 1;
+        });
+  const sol = L.map((l) => ({ t: { w: 12, h: 4 }, l, sol: 1 }));
+  TL.push(...sol);
+  TL.sort((a, b) => b.t.h - a.t.h);
+  let x = 0,
+    y = 0,
+    row = 0;
+  for (const e of TL) {
+    const w = e.t.w + 2,
+      h = e.t.h + 2;
+    if (x + w > W) {
+      x = 0;
+      y += row;
+      row = 0;
+    }
+    e.x = x + 1;
+    e.y = y + 1;
+    x += w;
+    row = Math.max(row, h);
+  }
+  const Hh = Math.ceil((y + row) / 4) * 4,
+    px = new Uint8Array(W * Hh * 4),
+    am = [0, 0.34, 0.52, 0.7, 0.92][s.blood],
+    hr = rgb("hairc");
+  const cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  for (const e of TL) {
+    const { w, h } = e.t,
+      T1 = e.hair ? hr : e.l.t1,
+      T2 = e.l.t2;
+    if (e.sol) {
+      for (let j = -1; j <= h; j++)
+        for (let i = -1; i <= w; i++) {
+          const c = i < 4 ? [255, 255, 255] : i < 8 ? T1.map((v) => cl(v * 1.6)) : T2.map((v) => cl(v * 1.6)),
+            q = ((e.y + j) * W + e.x + i) * 4;
+          px[q] = c[0];
+          px[q + 1] = c[1];
+          px[q + 2] = c[2];
+          px[q + 3] = 255;
+        }
+      continue;
+    }
+    let { c, m } = e.t;
+    const ov = [];
+    if (e.skin)
+      for (const [k, i] of [
+        ["bottom", s.bottom],
+        ["shoes", s.shoes],
+        ["top", s.top],
+        ["gloves", s.gloves],
+        ["hair", s.hair],
+        ["head", s.head],
+        ["extra", s.extra],
+        ["paint", s.paint],
+      ]) {
+        const p = cpPart(D, cpId(k, i));
+        if (p && p.ov) ov.push([cpTile(D, p.ov[0]), p.ov[1], p.ov[2], p.ov[3]]);
+      }
+    const o = new Uint8Array(w * h * 4);
+    for (let i = 0, n = w * h * 4; i < n; i += 4) {
+      const w1 = m[i] / 255,
+        w2 = m[i + 1] / 255,
+        w0 = Math.max(0, 1 - w1 - w2),
+        g = c[i] * 0.0078431,
+        f = g > 1 ? 1 + (g - 1) * 0.4 : g;
+      for (let k = 0; k < 3; k++) o[i + k] = cl(c[i + k] * w0 + (w1 * T1[k] + w2 * T2[k]) * f);
+      o[i + 3] = c[i + 3] > 107 ? 255 : 0;
+    }
+    for (const [t, ox, oy, dy] of ov)
+      for (let j = 0; j < t.h; j++) {
+        let a = ((oy + j) * w + ox) * 4,
+          q = j * t.w * 4;
+        for (let i = 0; i < t.w; i++, a += 4, q += 4) {
+          const k = t.c[q + 3] / 255;
+          if (k < 0.02) continue;
+          if (dy) {
+            // stockings, lace and net take the dye like any other cloth
+            const w1 = t.m[q] / 255,
+              w2 = t.m[q + 1] / 255,
+              w0 = Math.max(0, 1 - w1 - w2);
+            for (let z = 0; z < 3; z++) o[a + z] += (cl(t.c[q + z] * (w0 + (w1 * m1[z] + w2 * m2[z]) * 0.0078431)) - o[a + z]) * k;
+          } else for (let z = 0; z < 3; z++) o[a + z] += (t.c[q + z] - o[a + z]) * k;
+        }
+      }
+    if (am)
+      for (let i = 0, n = w * h * 4; i < n; i += 4) {
+        const b = m[i + 2] / 255 - (1 - am);
+        if (b <= 0) continue;
+        const k = Math.min(1, b * 9) * 0.95,
+          d = Math.min(1, b * 2.6),
+          v = 0.75 + (0.5 * c[i]) / 255;
+        o[i] += ((42 + 34 * d) * v - o[i]) * k;
+        o[i + 1] += ((4 + 1 * d) * v - o[i + 1]) * k;
+        o[i + 2] += ((7 + 3 * d) * v - o[i + 2]) * k;
+      }
+    for (let j = -1; j <= h; j++) {
+      const jj = clamp(j, 0, h - 1);
+      for (let i = -1; i <= w; i++) {
+        const a = (jj * w + clamp(i, 0, w - 1)) * 4,
+          q = ((e.y + j) * W + e.x + i) * 4;
+        px[q] = o[a];
+        px[q + 1] = o[a + 1];
+        px[q + 2] = o[a + 2];
+        px[q + 3] = o[a + 3];
+      }
+    }
+  }
+  const tex = new T3.DataTexture(px, W, Hh, T3.RGBAFormat);
+  tex.magFilter = T3.NearestFilter;
+  tex.minFilter = T3.NearestMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  await cpNap();
+  // ---- shapes. Whatever lies under something else is cut away, and what is left near an edge is drawn in a little
+  const bit = (a, i) => (a[i >> 3] >> (i & 7)) & 1,
+    lay = L.map((l) => l.p),
+    out = [];
+  let tail = null;
+  const tagR = (p, f) => {
+    let a = 0;
+    for (const [t, n] of p.tg) {
+      f(t, a, a + n);
+      a += n;
+    }
+  };
+  const cz = -0.0137;
+  if (O) {
+    const l = L.find((l) => l.k === "outer");
+    tagR(l.p, (t, a, b) => {
+      if (t !== "tail") return;
+      tail = tail || new Float32Array(72 * 26).fill(9);
+      const v = (i) => {
+        const j = l.p.I[i] * 3;
+        return [l.p.P[j], l.p.P[j + 1], l.p.P[j + 2]];
+      };
+      for (let i = a; i < b; i++) {
+        const A_ = v(i * 3),
+          B_ = v(i * 3 + 1),
+          C_ = v(i * 3 + 2);
+        for (let u = 0; u <= 6; u++)
+          for (let w = 0; w <= 6 - u; w++) {
+            const f = u / 6,
+              g = w / 6,
+              h = 1 - f - g,
+              X = A_[0] * h + B_[0] * f + C_[0] * g,
+              Y = A_[1] * h + B_[1] * f + C_[1] * g,
+              Z = A_[2] * h + B_[2] * f + C_[2] * g - cz,
+              q = clamp((Y / 0.04) | 0, 0, 25) * 72 + ((((Math.atan2(X, Z) / 6.28319 + 1) * 72) | 0) % 72),
+              r = Math.hypot(X, Z);
+            if (r < tail[q]) tail[q] = r;
+          }
+      }
+    });
+  }
+  let nv = 0,
+    ni = 0;
+  const skinless = [];
+  L.forEach((l, li) => {
+    const p = l.p,
+      n = p.n,
+      P = p.P.slice(),
+      hide = new Uint8Array(n),
+      near = new Uint8Array(n);
+    if (l.k === "body") {
+      const f = cpPart(D, "head" + s.head);
+      if (f && f.dj) for (let i = 0; i < f.dj.length; i++) for (let k = 0; k < 3; k++) P[f.dj[i] * 3 + k] += f.dv[i * 3 + k] / 16000;
+    }
+    for (const u of L) {
+      const h = u.p.hd[l.id];
+      if (!h || (TK && u.k === "top" && l.k === "bottom")) continue;
+      const a = h[0] ? (h.a = h.a || b64(h[0], Uint8Array)) : null,
+        c = h[1] ? (h.c = h.c || b64(h[1], Uint8Array)) : null;
+      for (let i = 0; i < n; i++) {
+        if (a && bit(a, i)) hide[i] = 1;
+        if (c && bit(c, i)) near[i] = 1;
+      }
+    }
+    const d = l.k === "body" ? 0.005 : 0.0042;
+    for (let i = 0; i < n; i++) if (near[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] -= (p.N[i * 3 + k] / 127) * d;
+    // skirts stay inside a coat
+    if (tail && l.k === "bottom")
+      tagR(p, (t, a, b) => {
+        if (t !== "skt" && t !== "fr") return;
+        const S = new Set(p.I.subarray(a * 3, b * 3));
+        for (const i of S) {
+          const X = P[i * 3],
+            Y = P[i * 3 + 1],
+            Z = P[i * 3 + 2] - cz,
+            r = Math.hypot(X, Z),
+            A_ = (((Math.atan2(X, Z) / 6.28319 + 1) * 72) | 0) % 72,
+            q = clamp((Y / 0.04) | 0, 0, 25);
+          let m = 9;
+          for (let u = -1; u < 2; u++) for (let v = 0; v < 2; v++) m = Math.min(m, tail[clamp(q + v, 0, 25) * 72 + ((A_ + u + 72) % 72)]);
+          m -= 0.014;
+          if (m < 8 && r > m) {
+            const f = Math.max(m, 0.05) / r;
+            P[i * 3] = X * f;
+            P[i * 3 + 2] = Z * f + cz;
+          }
+        }
+      });
+    if (l.k === "extra2" && O && (O.in || kO === "cape") && cpOpt(s, "extra2").k !== "iron") {
+      const e = kO === "cape" ? 0.018 : 0.011;
+      for (let i = 0; i < n; i++) {
+        const X = P[i * 3],
+          Z = P[i * 3 + 2] - cz,
+          r = Math.hypot(X, Z) || 1;
+        P[i * 3] += (X / r) * e;
+        P[i * 3 + 2] += (Z / r) * e;
+      }
+    }
+    // hair goes up inside a hat: what is above the band is tucked in, and nothing pokes through the crown
+    let tuck = null;
+    if (HT && l.k === "hair") {
+      tuck = new Uint8Array(n);
+      const [hy, hs, hz, rx, rz] = HT;
+      for (let i = 0; i < n; i++) {
+        const X = P[i * 3],
+          Y = P[i * 3 + 1],
+          Z = P[i * 3 + 2] - hz,
+          up = Y - hy - hs * Z;
+        if (up > 0.012) tuck[i] = 1;
+        if (up > -0.004) {
+          const e = Math.hypot(X / rx, Z / rz) / 0.95;
+          if (e > 1) {
+            P[i * 3] = X / e;
+            P[i * 3 + 2] = Z / e + hz;
+          }
+          if (up > 0.03) P[i * 3 + 1] = Y - (up - 0.03);
+        }
+      }
+    }
+    const keep = [];
+    tagR(p, (t, a, b) => {
+      if (O && l.k === "top" && (O.drop.includes(t) || (O.puff && t === "slv" && kT === "puff"))) return;
+      if (O && l.k === "bottom" && t === "pch" && tail) return;
+      if (s.gloves && cpOpt(s, "gloves").k === "box" && l.k === "top" && t === "slv" && kT !== "puff") return;
+      for (let i = a * 3; i < b * 3; i += 3) {
+        const u = p.I[i],
+          v = p.I[i + 1],
+          w = p.I[i + 2];
+        if (hide[u] && hide[v] && hide[w]) continue;
+        if (TK && l.k === "top" && P[u * 3 + 1] < TK && P[v * 3 + 1] < TK && P[w * 3 + 1] < TK) continue;
+        if (tuck && tuck[u] && tuck[v] && tuck[w]) continue;
+        if (l.k === "hair" && (kH === "gas" || kH === "lace") && t === "hair") {
+          const X = (P[u * 3] + P[v * 3] + P[w * 3]) / 3,
+            Y = (P[u * 3 + 1] + P[v * 3 + 1] + P[w * 3 + 1]) / 3,
+            Z = (P[u * 3 + 2] + P[v * 3 + 2] + P[w * 3 + 2]) / 3;
+          if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (kH === "gas" ? 0.04 : 0.055)) continue;
+        }
+        keep.push(u, v, w);
+      }
+    });
+    const mir = l.k === "shoes" || l.k === "gloves",
+      mp = new Int32Array(n).fill(-1);
+    let c = 0;
+    for (const i of keep) if (mp[i] < 0) mp[i] = c++;
+    out.push({ l, P, mp, c, keep, mir, li });
+    nv += c * (mir ? 2 : 1);
+    ni += keep.length * (mir ? 2 : 1);
+  });
+  const g = new T3.BufferGeometry(),
+    VP = new Float32Array(nv * 3),
+    VN = new Int8Array(nv * 3),
+    VC = new Uint8Array(nv * 4),
+    VU = new Uint16Array(nv * 2),
+    BI = new Uint8Array(nv * 2),
+    BW = new Uint8Array(nv * 2),
+    IX = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
+  let o = 0,
+    q = 0;
+  for (const e of out)
+    for (let m = 0; m < (e.mir ? 2 : 1); m++) {
+      const p = e.l.p,
+        sg = m ? -1 : 1;
+      for (let i = 0; i < p.n; i++) {
+        const j = e.mp[i];
+        if (j < 0) continue;
+        const v = o + j,
+          c = p.c[i] * 5 + 1;
+        VP[v * 3] = e.P[i * 3] * sg;
+        VP[v * 3 + 1] = e.P[i * 3 + 1];
+        VP[v * 3 + 2] = e.P[i * 3 + 2];
+        VN[v * 3] = p.N[i * 3] * sg;
+        VN[v * 3 + 1] = p.N[i * 3 + 1];
+        VN[v * 3 + 2] = p.N[i * 3 + 2];
+        for (let k = 0; k < 4; k++) VC[v * 4 + k] = p.pal[c + k];
+        const t = p.pal[c - 1];
+        let u, w;
+        if (t > 250) {
+          const s_ = sol[e.li];
+          u = s_.x + (255 - t) * 4 + 2;
+          w = s_.y + 2;
+        } else {
+          const a = e.l.at[t];
+          u = a.x + 0.5 + p.U[i * 2] * (a.t.w - 1);
+          w = a.y + 0.5 + p.U[i * 2 + 1] * (a.t.h - 1);
+        }
+        VU[v * 2] = (u / W) * 65535;
+        VU[v * 2 + 1] = (w / Hh) * 65535;
+        const b0 = p.b[i * 3],
+          b1 = p.b[i * 3 + 1];
+        BI[v * 2] = m ? CP_MB[b0] : b0;
+        BI[v * 2 + 1] = m ? CP_MB[b1] : b1;
+        BW[v * 2] = p.b[i * 3 + 2];
+        BW[v * 2 + 1] = 255 - p.b[i * 3 + 2];
+      }
+      for (let i = 0; i < e.keep.length; i += 3) {
+        IX[q++] = o + e.mp[e.keep[i]];
+        IX[q++] = o + e.mp[e.keep[i + (m ? 2 : 1)]];
+        IX[q++] = o + e.mp[e.keep[i + (m ? 1 : 2)]];
+      }
+      o += e.c;
+    }
+  const at = (n, a, k, z) => g.setAttribute(n, new T3.BufferAttribute(a, k, z));
+  at("position", VP, 3);
+  at("normal", VN, 3, true);
+  at("acol", VC, 4, true);
+  at("uv", VU, 2, true);
+  at("bi", BI, 2);
+  at("bw", BW, 2, true);
+  g.setIndex(new T3.BufferAttribute(IX, 1));
+  let lo = 9;
+  for (let i = 1; i < VP.length; i += 3) if (VP[i] < lo) lo = VP[i];
+  g.lo = lo;
+  g.computeBoundingSphere();
+  fixHands(g, D.g.parts.body0.bones, "~");
+  return { tex, g, bones: D.g.parts.body0.bones };
+}
+const CP_EYE = [1.536, 0.083],
+  cpWait = {},
+  cpAge = [];
+function loadCustom(s) {
+  const spec = typeof s === "string" ? cpParse(s) : s && cpFix(s);
+  if (!spec) return Promise.reject(Error("bad code"));
+  const k = "~" + cpCode(spec);
+  if (A[k]) {
+    const i = cpAge.indexOf(k);
+    if (i >= 0) cpAge.push(...cpAge.splice(i, 1));
+    return Promise.resolve(A[k]);
+  }
+  return (
+    cpWait[k] ||
+    (cpWait[k] = cpFiles()
+      .then((D) => cpBuild(D, spec))
+      .then((a) => {
+        delete cpWait[k];
+        A[k] = a;
+        cpAge.push(k);
+        cpTrim(k);
+        return a;
+      })
+      .catch((e) => {
+        delete cpWait[k];
+        throw e;
+      }))
+  );
+}
 // trying on clothes makes a lot of girls; forget the ones nobody is wearing
-function cpTrim(cur){for(let i=0;i<cpAge.length&&cpAge.length>12;){const k=cpAge[i];if(k===cur||RG&&RG.k===k||EN.some(e=>e.rig&&e.rig.k===k||e.cfg&&e.cfg.c&&'~'+e.cfg.c===k)){i++;continue}cpAge.splice(i,1);A[k].g.dispose();A[k].tex.dispose();delete A[k];for(const q in _parts)if(q.startsWith(k)){_parts[q].dispose();delete _parts[q]}}}
+function cpTrim(cur) {
+  for (let i = 0; i < cpAge.length && cpAge.length > 12;) {
+    const k = cpAge[i];
+    if (k === cur || (RG && RG.k === k) || EN.some((e) => (e.rig && e.rig.k === k) || (e.cfg && e.cfg.c && "~" + e.cfg.c === k))) {
+      i++;
+      continue;
+    }
+    cpAge.splice(i, 1);
+    A[k].g.dispose();
+    A[k].tex.dispose();
+    delete A[k];
+    for (const q in _parts)
+      if (q.startsWith(k)) {
+        _parts[q].dispose();
+        delete _parts[q];
+      }
+  }
+}
 // the loose hair that swings behind her
-const CP_TL={side:0,blunt:1,part:6,tail:4,bob:2,nun:3,nunb:3};
-const cpTails=c=>{const s=cpParse(c),k=s&&CP_TL[cpOpt(s,'hair').k];if(k===undefined)return[];const h=cpHex(cpOpt(s,k===3?'c1':'hairc').c).map(v=>v/255*(k===3?.85:1.05));return GIRLS[k].tl.filter(t=>t.b===HD_).map(t=>({...t,c:h}))};
+const CP_TL = { side: 0, blunt: 1, part: 6, tail: 4, bob: 2, nun: 3, nunb: 3, twins: 2, hime: 1, peek: 0 };
+const cpTails = (c) => {
+  const s = cpParse(c),
+    k = s && CP_TL[cpOpt(s, "hair").k];
+  if (k === undefined) return [];
+  const h = cpHex(cpOpt(s, k === 3 ? "c1" : "hairc").c).map((v) => (v / 255) * (k === 3 ? 0.85 : 1.05));
+  return GIRLS[k].tl.filter((t) => t.b === HD_).map((t) => ({ ...t, c: h }));
+};
 // what another player says she is wearing: checked, and not allowed to change faster than we can sew
-const cpNetL=new Map,cpNet=(id,c)=>{c=cpParse(c)?c:'';const o=cpNetL.get(id),t=Date.now();if(o&&o.c!==c&&t-o.t<2500)return o.c;if(!o||o.c!==c){if(cpNetL.size>200)cpNetL.clear();cpNetL.set(id,{c,t})}return c};
+const cpNetL = new Map(),
+  cpNet = (id, c) => {
+    c = cpParse(c) ? c : "";
+    const o = cpNetL.get(id),
+      t = Date.now();
+    if (o && o.c !== c && t - o.t < 2500) return o.c;
+    if (!o || o.c !== c) {
+      if (cpNetL.size > 200) cpNetL.clear();
+      cpNetL.set(id, { c, t });
+    }
+    return c;
+  };
+
+// girls of our own who are sewn from the same pieces, once, and kept
+const CP_BAKED = {
+  encore: { head: "blank", hair: "twins", hairc: "blood", skin: "porcelain", top: "latex", bottom: "cancan", gloves: "opera", shoes: "lacehigh", extra: "halfmask", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
+};
+const cpBake = (k) => cpFiles().then((D) => cpBuild(D, cpFix(cpMake(CP_BAKED[k])))).then((a) => (A[k] = a));

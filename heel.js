@@ -1,4 +1,4 @@
-/* heel.js - the wireframe high heel from Project Deck, for the loading screen.  No dependencies, plain script, exposes window.Holo.
+/* holo.js - vector-CRT wireframe engine for Project Deck. No dependencies, plain script, exposes window.Holo.
    Everything is projected on the CPU into one list of line segments; WebGL2 (or a Canvas 2D fallback) strokes them.
    Solid faces only go to the depth buffer, so lines behind a surface are dimmed instead of dropped. */
 (function () {
@@ -629,7 +629,7 @@ HP.callouts = function (dt) {
 /* each returns { parts, anchors (best first), hero [yaw, pitch], sway, anim(model, t) } */
 
 /* a stiletto that lifts, turns up its red sole, then stamps down. Toe at +x */
-MODELS["*"] = function () {
+MODELS["Red Bottoms"] = function () {
   /* x, sole height, half width, wall height, how open the top is */
   var K = spline([[1.78, .035, .015, .03, 0], [1.72, .03, .05, .075, 0], [1.55, .02, .125, .14, 0], [1.3, .01, .225, .215, 0], [1.02, 0, .305, .29, 0], [.78, .005, .34, .33, .12], [.56, .05, .33, .27, .8], [.3, .19, .285, .2, .97], [.02, .43, .225, .18, 1], [-.28, .73, .185, .21, 1], [-.58, .99, .18, .3, 1], [-.84, 1.13, .2, .42, .99], [-1.04, 1.18, .185, .53, .97], [-1.2, 1.19, .1, .6, .96], [-1.25, 1.19, .03, .61, .96]], 46), s = mesh(), i, j;
   var R = K.map(function (k) { var x = k[0], y = k[1], w = max(.008, k[2]), h = max(.02, k[3]), o = clamp(k[4], 0, 1), half = [[w * .96 * o, y + h], [w * lerp(.6, .99, o), y + h * lerp(.9, .74, o)], [w * lerp(.92, 1.03, o), y + h * .45], [w * 1.0, y + .05], [w * .93, y]], r = half.map(function (p) { return [x, p[1], -p[0]]; }); r.push([x, y - .012, 0]); for (var j = 4; j >= 0; j--) r.push([x, half[j][1], half[j][0]]); return r; });
@@ -679,6 +679,7 @@ MODELS["*"] = function () {
   };
 };
 
+MODELS["*"] = MODELS["Red Bottoms"];
 Holo.models = Object.keys(MODELS).filter(function (k) { return k !== "*"; });
 window.Holo = Holo;
 })();
