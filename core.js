@@ -1255,7 +1255,7 @@ class Rig {
   }
   dispose() {
     this.mat.dispose();
-    if (this.hn) for (const h of this.hn) h.m.material.dispose();
+    if (this.hn?.map) for (const h of this.hn) h.m.material.dispose();
     if (this.tm) {
       this.tm.geometry.dispose();
       this.tm.material.dispose();
