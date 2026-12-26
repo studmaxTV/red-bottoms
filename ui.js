@@ -2053,7 +2053,7 @@ function drawLobby() {
   st.classList.toggle("wt", !ok && NET.state === "wait");
   st.textContent = ok
     ? UI.inv
-      ? (UI.inv[0] === "D" ? "You are invited to a 1v1" : UI.inv[0] === "W" ? "You are invited to co-op" : "You are invited to an FFA") + ". Put your name in, then press Join."
+      ? (UI.inv[0] === "D" ? "You are invited to a 1v1" : UI.inv[0] === "W" ? "You are invited to co-op" : UI.inv[0] === "T" ? "You are invited to a 2v2" : UI.inv[0] === "G" ? "You are invited to a gun game" : "You are invited to an FFA") + ". Put your name in, then press Join."
       : "Pick one to open a room. The invite link is copied for you, so just send it."
     : NET.state === "wait"
       ? "Connecting"
@@ -2148,7 +2148,7 @@ async function invite(e) {
 // a code that starts with W is a co-op room, so a friend only needs the code
 const CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
   newCode = (co) =>
-    (co ? "W" : "ABCEFGHJKMNPQRSTUVXYZ"[(Math.random() * 21) | 0]) + Array.from({ length: 3 }, () => CODE[(Math.random() * CODE.length) | 0]).join("");
+    (typeof co === "string" ? co : co ? "W" : "ABCEFHJKMNPQRSUVXYZ"[(Math.random() * 19) | 0]) + Array.from({ length: 3 }, () => CODE[(Math.random() * CODE.length) | 0]).join("");
 // fullscreen also lets the page keep Ctrl+W, so holding Control to slide can't close the tab
 async function full() {
   try {
@@ -2210,6 +2210,8 @@ function wire() {
     inv: invite,
     omk: () => goOnline(newCode(), 1),
     ocw: () => goOnline(newCode(1), 1),
+    otm: () => goOnline(newCode("T"), 1),
+    ogg: () => goOnline(newCode("G"), 1),
     odu: () => pickMap(),
     dco: openOnline,
     ojn: () => goOnline($("ocd").value),

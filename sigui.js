@@ -11,12 +11,14 @@ const MPICK = {
     duo: ["1v1", "Open the room", () => openOnline()],
     coop: ["Co-op", "Open the room", () => openOnline()],
     ffa: ["Free for all", "Open the room", () => openOnline()],
+    team: ["2v2", "Open the room", () => openOnline()],
+    gun: ["Gun game", "Open the room", () => openOnline()],
   },
   open(m) {
     this.mode = m;
     const st = STAGES.map((s, i) => ({ k: s.m, n: MAPS[s.m].n, s: i, t: i ? "Skip ahead to stage " + (i + 1) : "From the beginning" })),
       all = MAPL().map((k) => ({ k, n: MAPS[k].n, t: "" }));
-    this.L = m === "story" || m === "coop" ? st : m === "train" ? [{ k: "gym", n: "The gym", t: "Dummies, every gun, and a clock if you want one" }] : m === "ffa" ? all : [{ k: "", n: "Any map", t: "Let the devil pick" }, ...all];
+    this.L = m === "story" || m === "coop" ? st : m === "train" ? [{ k: "gym", n: "The gym", t: "Dummies, every gun, and a clock if you want one" }] : /^(ffa|team|gun)$/.test(m) ? all : [{ k: "", n: "Any map", t: "Let the devil pick" }, ...all];
     this.at = 0;
     this.want = "";
     this.ok = 0;
@@ -98,8 +100,9 @@ const MPICK = {
     if (!NET.base) return;
     if (m === "coop") { window.__s = q.s; return goOnline(newCode(1), 1); }
     // which map a free for all starts on is worked out from the code, so look for a code that lands on this one
-    let c = newCode(), was = NET.code;
-    for (let i = 0; i < 4000; i++) { NET.code = c; if (NET.map(0) === q.k) break; c = newCode(); }
+    const K = { team: "T", gun: "G" }[m];
+    let c = newCode(K), was = NET.code;
+    for (let i = 0; i < 4000; i++) { NET.code = c; if (NET.map(0) === q.k) break; c = newCode(K); }
     NET.code = was;
     goOnline(c, 1);
   },
@@ -221,7 +224,7 @@ const SGO = {
 // ---------------------------------------------------------------- online: choose what to play, then open a room or walk into one
 const SGN = {
   m: "coop",
-  ids: { coop: "ocw", duo: "odu", ffa: "omk" },
+  ids: { coop: "ocw", duo: "odu", team: "otm", ffa: "omk", gun: "ogg" },
   pick(m) {
     this.m = m;
     for (const [k, id] of Object.entries(this.ids)) { $(id).classList.toggle("on", k === m); $(id).setAttribute("aria-pressed", k === m); }
@@ -238,7 +241,7 @@ const SGN = {
     const b = $("online").querySelector(".bt2"), nm = b.querySelector('label[for="onm"]'), cd = b.querySelector('label[for="ocd"]'), jn = $("ojn"), h = el("div", "sg-host sg-box"), j = el("div", "sg-join sg-box");
     nm.firstChild.textContent = "Your name";
     cd.firstChild.textContent = "Got a code?";
-    for (const [id, t, p] of [["ocw", "Co-op", "Up to four of you against the waves"], ["odu", "1v1", "You and one friend. First to five"], ["omk", "FFA", "Up to eight. Everybody for themselves"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
+    for (const [id, t, p] of [["ocw", "Co-op", "Up to four of you against the waves"], ["odu", "1v1", "You and one friend. First to five"], ["otm", "2v2", "Two against two. First side to fifteen"], ["omk", "FFA", "Up to eight. Everybody for themselves"], ["ogg", "Gun game", "Up to eight. Every kill hands you the next gun"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
     $("orow").className = "sg-cards sg-box";
     const go_ = Object.assign(el("button", "big", "Pick the map"), { id: "sg-ogo", onclick: () => MPICK.open(this.m) });
     h.append(nm, go_);

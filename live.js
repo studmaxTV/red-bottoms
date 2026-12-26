@@ -356,7 +356,7 @@ const LIVE = {
     dropAll();
     document.exitPointerLock?.();
     UI.keep = "";
-    $("lvs").textContent = "Room " + NET.code + ". The match keeps going.";
+    $("lvs").textContent = "Room " + NET.code + ". The match keeps going." + (GUNG() ? " The game hands you your guns, the blade is yours." : "");
     this.draw("lcl");
     show(["hud", "live"]);
   },

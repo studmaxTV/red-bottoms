@@ -3159,7 +3159,7 @@ function updP(dt) {
     if (I.swap) {
       const n = I.swap === 3 ? 1 - p.gi : I.swap - 1;
       I.swap = 0;
-      if (n !== p.gi) {
+      if (n !== p.gi && !GUNG()) {
         setGun(n);
         AU.play("ui", 0.5);
       }

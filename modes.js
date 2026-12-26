@@ -838,7 +838,7 @@ function hud(dt) {
     tags();
     const L = COOP()
         ? WV.board()
-        : [{ n: NET.nm || ME.n, k: NET.k, me: 1 }, ...[...NET.G.values()].map((g) => ({ n: g.nm || "Someone", k: g.k }))].sort((a, b) => b.k - a.k),
+        : roomBoard(),
       t = L.map((q) => q.n + q.k).join();
     if (last.bd !== t) {
       last.bd = t;
@@ -849,7 +849,7 @@ function hud(dt) {
             b = document.createElement("b");
           a.textContent = q.n;
           b.textContent = q.k;
-          if (q.me) e.className = "me";
+          e.className = (q.me ? "me" : "") + (q.hd ? " tt" : "");
           e.append(a, b);
           return e;
         }),
@@ -1229,6 +1229,7 @@ function step(dt) {
       }
     }
     if (COOP()) for (const g of NET.G.values()) g.tick(dt);
+    else if (TEAM()) for (const g of NET.G.values()) if (!EN.includes(g)) g.tick(dt);
     updB(dt);
     updPR(dt);
     updPK(dt);

@@ -1,9 +1,9 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 23,
+const VER = 24,
   DUO = () => NET.code[0] === "D",
-  WINS = () => (DUO() ? 5 : 10),
+  WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
 const lcg = (s) => () => {
   s = (s * 48271) % 2147483647;
@@ -136,6 +136,8 @@ const NET = {
     this.seq = 0;
     this.k = this.d = this.gn = this.shots = this.over = 0;
     this.pn = -1;
+    this.tm = this.full = 0;
+    this.lad = null;
     this.wt = "";
     this.t0 = Date.now();
     this.uns = this.room.onPeers(
@@ -217,10 +219,11 @@ const NET = {
         g.lk = lk;
         g.seq = Array.isArray(q.e) && q.e.length ? +q.e[q.e.length - 1][0] || 0 : 0;
         this.G.set(p.peer, g);
-        if (!COOP()) EN.push(g);
         if (this.t0 < Date.now() - 1500) HD.feed(cleanName(q.m[0]) + " joined");
       }
       g.nm = cleanName(q.m[0]);
+      g.tm = TEAM() ? clamp(q.g | 0, 0, 2) : 0;
+      if (!COOP()) sideOf(g);
       skinHear(g, q.w);
       g.k = clamp(q.m[2] | 0, 0, 99);
       g.d = clamp(q.m[3] | 0, 0, 99);
@@ -260,6 +263,7 @@ const NET = {
     if (COOP()) return WV.got(g, t, d);
     const V = (i) => V3(clamp(d[i], -200, 200), clamp(d[i + 1], -60, 120), clamp(d[i + 2], -200, 200));
     if (t === "h") {
+      if (!foeOf(g)) return;
       if (!P.alive || state !== "play" || DU) return;
       const dm = clamp(+d[0], 0, 95),
         f = d[1] | 0,
@@ -479,6 +483,7 @@ const NET = {
     }
     this.out.clear();
     if (COOP()) return this.push();
+    teamTick();
     while (this.ev.length && (now - this.ev[0][4] > 1100 || this.ev.length > 26)) this.ev.shift();
     this.sn = (this.sn || 0) + 1;
     this.room
@@ -488,6 +493,7 @@ const NET = {
         s: this.pack(),
         m: [this.nm || ME.n, ME.i, this.k, this.d, this.gn, ME.o, BK.indexOf(ME.blade), ...(ME.c ? [ME.c] : [])],
         w: skinNet(),
+        g: this.tm || 0,
         e: this.ev.map((e) => e.slice(0, 4)),
       })
       .catch(() => {});
@@ -529,7 +535,7 @@ const NET = {
     clearFoes();
     for (const g of this.G.values()) {
       g.gone = 0;
-      if (!EN.includes(g)) EN.push(g);
+      sideOf(g);
       SC.add(g.g);
     }
     const k = this.map(this.gn);
@@ -546,7 +552,8 @@ const NET = {
     HD.round();
   },
   round(dt) {
-    const n = this.G.size;
+    const n = TEAM() ? [...this.G.values()].filter((g) => g.tm && foeOf(g)).length : this.G.size;
+    gunRung();
     if (this.over > 0) {
       this.over -= dt;
       if (this.over <= 0) {
@@ -556,20 +563,22 @@ const NET = {
       }
       return;
     }
-    let w = this.k >= WINS() ? { nm: "You", me: 1 } : null;
-    for (const g of this.G.values()) if (g.gn === this.gn && g.k >= WINS()) w = g;
+    const w = roomWon();
     if (w) {
       this.over = 6;
-      HD.banner(w.me ? "You win" : w.nm + " wins", "boss");
+      HD.banner(w.t, "boss");
       AU.play("finish", 0.8);
       return;
     }
     // no bots online: alone means waiting, and the moment somebody walks in the score starts fresh
-    if (this.pn === 0 && n > 0) {
+    // 2v2 starts fresh once more when the fourth one is in
+    const four = TEAM() && !this.full && this.G.size > 2;
+    if (four) this.full = 1;
+    if ((this.pn === 0 && n > 0) || four) {
       this.k = this.d = 0;
       this.over = 0;
       respawn();
-      HD.title((DUO() ? "1v1" : "FFA") + ", first to " + WINS());
+      HD.title(GUNG() ? "Gun game, a kill with every gun" : modeName() + ", first to " + WINS());
       AU.play("bell", 0.8);
     }
     this.pn = n;
@@ -594,7 +603,7 @@ function respawn() {
   const S = W.M.sp,
     far = (s) => {
       let m = 1e9;
-      for (const g of NET.G.values()) if (!g.off) m = Math.min(m, Math.hypot(s[0] - g.pos.x, s[1] - g.pos.z));
+      for (const g of NET.G.values()) if (!g.off && foeOf(g)) m = Math.min(m, Math.hypot(s[0] - g.pos.x, s[1] - g.pos.z));
       return Math.min(m, 30) + rnd(7);
     };
   let b = S[0],
@@ -1117,7 +1126,7 @@ function tags() {
     const v = g.c();
     v.y += 1.08;
     const d = v.distanceTo(CAM.position),
-      see = !g.off && !DU && !REPLAY.on && state === "play" && d < 60 && los(CAM.position.clone(), v);
+      see = !g.off && !DU && !REPLAY.on && state === "play" && ((TEAM() && !foeOf(g)) || (d < 60 && los(CAM.position.clone(), v)));
     v.project(CAM);
     const on = see && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
     if (g.to !== on) {

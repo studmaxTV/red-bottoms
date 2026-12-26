@@ -6,7 +6,7 @@ const P2P = {
   KEEP: 1000,
   GONE: 9000,
   WAIT: 24000,
-  CAP: (n) => (/-w/.test(n) ? 4 : /-d/.test(n) ? 2 : 8),
+  CAP: (n) => (/-[wt]/.test(n) ? 4 : /-d/.test(n) ? 2 : 8),
   rid: () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijklmnopqrstuvwxyz234567"[b & 31]).join(""),
   // browsers slow a hidden tab's timers to a crawl, and people tab out to send the link. A worker's clock keeps time
   clock(f, ms) {

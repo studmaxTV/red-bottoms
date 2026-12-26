@@ -10,7 +10,7 @@
     <meta property="og:title" content="Red Bottoms" />
     <meta property="og:description" content="Wires, wall runs, guns and blades. Join the room." />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <link rel="stylesheet" href="fonts/fonts.css?v=123" />
+    <link rel="stylesheet" href="fonts/fonts.css?v=124" />
     <style>
       :root {
         --r: #ff3346;
@@ -455,7 +455,7 @@
       };
     </script>
     <script>paintTitle();</script>
-    <script async src="heel.js?v=123" onload="heelOn()"></script>
+    <script async src="heel.js?v=124" onload="heelOn()"></script>
     <div id="shade"></div>
     <div id="grain"></div>
     <canvas id="hl" aria-hidden="true"></canvas>
@@ -1928,6 +1928,20 @@
       #tags .lo u {
         background: #ff4a3c;
       }
+      #tags .mt b {
+        color: #9fe3c0;
+      }
+      #tags .mt u {
+        background: #3fae7c;
+      }
+      #board .tt:nth-child(n + 2) {
+        margin-top: 0.35em;
+      }
+      #board .tt span {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
       #board {
         display: none;
         position: absolute;
@@ -3196,7 +3210,9 @@
         <nav class="ls" id="orow">
           <button id="ocw" data-t="Up to 4 of you against the waves.">Co-op</button
           ><button id="odu" data-t="You and one friend. First to five.">1v1</button
-          ><button id="omk" data-t="Up to 8. Everybody for themselves.">FFA</button>
+          ><button id="otm" data-t="Two against two. First side to fifteen.">2v2</button
+          ><button id="omk" data-t="Up to 8. Everybody for themselves.">FFA</button
+          ><button id="ogg" data-t="Up to 8. Every kill hands you the next gun.">Gun game</button>
         </nav>
         <div class="sd">
           <label for="onm">Your name<input id="onm" maxlength="14" autocomplete="off" spellcheck="false" /></label>
@@ -3227,60 +3243,61 @@
         <button id="mn" class="bk">Menu</button>
       </div>
     </section>
-    <link rel="stylesheet" href="menu.css?v=123" />
-    <link rel="stylesheet" href="creator.css?v=123" />
-    <link rel="stylesheet" href="cyber.css?v=123" />
-    <link rel="stylesheet" href="sig.css?v=123"><link rel="stylesheet" href="pause.css?v=123"><link rel="stylesheet" href="emblem.css?v=123">
-    <script src="cyber.js?v=123"></script>
-    <script src="three.min.js?v=123"></script>
-    <script src="peerjs.min.js?v=123"></script>
-    <script src="relay.js?v=123"></script>
-    <script src="p2p.js?v=123"></script>
-    <script src="core.js?v=123"></script>
-    <script src="body.js?v=123"></script>
-    <script src="data.js?v=123"></script>
-    <script src="tint.js?v=123"></script>
-    <script src="heads.js?v=123"></script>
-    <script src="custom.js?v=123"></script>
-    <script src="hug.js?v=123"></script>
-    <script src="maps.js?v=123"></script>
-    <script src="world.js?v=123"></script>
-    <script src="maps2.js?v=123"></script>
-    <script src="maps3.js?v=123"></script>
-    <script src="maps4.js?v=123"></script>
-    <script src="maps5b.js?v=123"></script>
-    <script src="maps5a.js?v=123"></script>
-    <script src="maps5c.js?v=123"></script>
-    <script src="hands.js?v=123"></script>
-    <script src="lips.js?v=123"></script>
-    <script src="cloth.js?v=123"></script>
-    <script src="play.js?v=123"></script>
-    <script src="emobeat.js?v=123"></script>
-    <script src="emopix.js?v=123"></script>
-    <script src="emodance.js?v=123"></script>
-    <script src="guard.js?v=123"></script>
-    <script src="poses.js?v=123"></script>
-    <script src="emomus.js?v=123"></script>
-    <script src="emotes.js?v=123"></script>
-    <script src="carry.js?v=123"></script>
-    <script src="wings.js?v=123"></script>
-    <script src="idles.js?v=123"></script>
-    <script src="strikes.js?v=123"></script>
-    <script src="heavy.js?v=123"></script>
-    <script src="input.js?v=123"></script>
-    <script src="foes.js?v=123"></script>
-    <script src="more.js?v=123"></script>
-    <script src="net.js?v=123"></script>
-    <script src="coop.js?v=123"></script>
-    <script src="live.js?v=123"></script>
-    <script src="ui.js?v=123"></script>
-    <script src="emblem.js?v=123"></script>
-    <script src="encore.js?v=123"></script>
-<script src="arms.js?v=123"></script>
-    <script src="skins.js?v=123"></script>
-    <script src="sfx.js?v=123"></script>
-    <script src="sig.js?v=123"></script>
-    <script src="sigui.js?v=123"></script>
-    <script src="modes.js?v=123"></script>
+    <link rel="stylesheet" href="menu.css?v=124" />
+    <link rel="stylesheet" href="creator.css?v=124" />
+    <link rel="stylesheet" href="cyber.css?v=124" />
+    <link rel="stylesheet" href="sig.css?v=124"><link rel="stylesheet" href="pause.css?v=124"><link rel="stylesheet" href="emblem.css?v=124">
+    <script src="cyber.js?v=124"></script>
+    <script src="three.min.js?v=124"></script>
+    <script src="peerjs.min.js?v=124"></script>
+    <script src="relay.js?v=124"></script>
+    <script src="p2p.js?v=124"></script>
+    <script src="core.js?v=124"></script>
+    <script src="body.js?v=124"></script>
+    <script src="data.js?v=124"></script>
+    <script src="tint.js?v=124"></script>
+    <script src="heads.js?v=124"></script>
+    <script src="custom.js?v=124"></script>
+    <script src="hug.js?v=124"></script>
+    <script src="maps.js?v=124"></script>
+    <script src="world.js?v=124"></script>
+    <script src="maps2.js?v=124"></script>
+    <script src="maps3.js?v=124"></script>
+    <script src="maps4.js?v=124"></script>
+    <script src="maps5b.js?v=124"></script>
+    <script src="maps5a.js?v=124"></script>
+    <script src="maps5c.js?v=124"></script>
+    <script src="hands.js?v=124"></script>
+    <script src="lips.js?v=124"></script>
+    <script src="cloth.js?v=124"></script>
+    <script src="play.js?v=124"></script>
+    <script src="emobeat.js?v=124"></script>
+    <script src="emopix.js?v=124"></script>
+    <script src="emodance.js?v=124"></script>
+    <script src="guard.js?v=124"></script>
+    <script src="poses.js?v=124"></script>
+    <script src="emomus.js?v=124"></script>
+    <script src="emotes.js?v=124"></script>
+    <script src="carry.js?v=124"></script>
+    <script src="wings.js?v=124"></script>
+    <script src="idles.js?v=124"></script>
+    <script src="strikes.js?v=124"></script>
+    <script src="heavy.js?v=124"></script>
+    <script src="input.js?v=124"></script>
+    <script src="foes.js?v=124"></script>
+    <script src="more.js?v=124"></script>
+    <script src="net.js?v=124"></script>
+    <script src="rooms.js?v=124"></script>
+    <script src="coop.js?v=124"></script>
+    <script src="live.js?v=124"></script>
+    <script src="ui.js?v=124"></script>
+    <script src="emblem.js?v=124"></script>
+    <script src="encore.js?v=124"></script>
+<script src="arms.js?v=124"></script>
+    <script src="skins.js?v=124"></script>
+    <script src="sfx.js?v=124"></script>
+    <script src="sig.js?v=124"></script>
+    <script src="sigui.js?v=124"></script>
+    <script src="modes.js?v=124"></script>
   </body>
 </html>
