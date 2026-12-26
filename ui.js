@@ -230,7 +230,7 @@ function menuHeel() {
   c.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
   try {
     if (!MHL) {
-      MHL = SIG.on ? new BHeel(c, { cell: innerHeight < 520 ? 3 : Math.max(4, Math.round(innerHeight / 180)) }) : new Holo(c, { color: "#ff2433" });
+      MHL = SIG.on ? new BHeel(c, { cell: innerHeight < 520 ? 2 : Math.max(3, Math.round(innerHeight / 290)) }) : new Holo(c, { color: "#ff2433" });
       MHL.show("Red Bottoms", { callouts: [] });
     }
     MHL.resume();
@@ -2315,11 +2315,14 @@ function menuPose(dt) {
   r.root.visible = r.mesh.visible = true;
   r.root.position.copy(P.pos);
   r.zero();
-  if (!cl && menuIdle(r, dt)) return deck(r, dt, false);
-  if (cl) idleOff(r), (r.mi = null);
+  // on the block picture you see her face and nothing may pass in front of it: hands down, no tricks
+  const calm = SIG.on && !cl;
+  if (!cl && !calm && menuIdle(r, dt)) return deck(r, dt, false);
+  if (cl || calm) idleOff(r), (r.mi = null);
   POSE.stand(r, G.time);
-  r.rot(B.head, 0, 1, 0, cl ? 0 : -6);
-  const up = k === "rifle" || k === "dual";
+  r.rot(B.head, 0, 1, 0, cl ? 0 : calm ? -4 + 7 * Math.sin(G.time * 0.37) : -6);
+  if (calm) r.rot(B.head, 1, 0, 0, 3 * Math.sin(G.time * 0.29 + 1));
+  const up = !calm && (k === "rifle" || k === "dual");
   if (bl) {
     if (ME.fist) {
       r.limb(B.uaR, B.laR, [-0.42, -0.6, 0.5], [0.12, 0.75, 0.62]);
@@ -2335,7 +2338,8 @@ function menuPose(dt) {
     r.limb(B.uaR, B.laR, [-0.46, -0.7, 0.2], [-0.16, 1, 0.26]);
     r.limb(B.uaL, B.laL, [0.5, -0.85, 0.1], [0.2, -0.75, 0.6]);
   } else {
-    if (cl && !mi) r.limb(B.uaR, B.laR, [-0.42, -0.5, 0.7], [-0.25, -0.05, 1]);
+    if (calm) r.limb(B.uaR, B.laR, [-0.36, -0.93, -0.05], [-0.16, -0.96, 0.2]);
+    else if (cl && !mi) r.limb(B.uaR, B.laR, [-0.42, -0.5, 0.7], [-0.25, -0.05, 1]);
     else r.limb(B.uaR, B.laR, [-0.5, -0.86, 0.12], [-0.22, -0.72, 0.66]);
     r.limb(B.uaL, B.laL, [0.45, -0.9, -0.15], [0.35, -0.6, 0.5]);
   }
@@ -2351,7 +2355,7 @@ function menuPose(dt) {
   if (r.tm) r.tm.visible = true;
   if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
-  r.noW = mi; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
+  r.noW = mi || calm; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
   placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
   if (!bl && up && r.gun[1]) {
     r.hand(B.haL, r.gun[1].position, 0.85);

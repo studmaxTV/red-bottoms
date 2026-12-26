@@ -5,7 +5,7 @@ const SIG = {
   on: !!window.SIGNAL,
   t: 0,
   // her face in blocks. [across, down, how many metres fit in the height of the screen, fade from x, to x]
-  AT: { menu: [0.725, 0.4, 0.4, 0.4, 0.5], dif: [0.75, 0.46, 0.45, 0.5, 0.64], online: [0.84, 0.45, 0.46, 0.64, 0.78] },
+  AT: { menu: [0.8, 0.43, 0.52, -1, -0.5], dif: [0.75, 0.46, 0.45, 0.5, 0.64], online: [0.84, 0.45, 0.46, 0.64, 0.78] },
   // screens with her or a gun in colour: where the halo sits
   GIRL: { classes: [0.5, 0.36], gal: [0.3, 0.36], mine: [0.5, 0.36] },
   DIM: { opts: 1, keysp: 1 },
@@ -44,9 +44,9 @@ const SIG = {
     try { f(); } finally { for (const o of off) o.visible = true; SC.background = bg; }
   },
   // plain studio light, so her colours are her colours whatever map is loaded
-  studio(f) {
+  studio(f, side) {
     const u = G.uni, K = ["uSky", "uGnd", "uSun"], was = K.map((k) => u[k].value.clone()), fd = u.uFogD.value, dk = u.uDark.value, lc = u.uLC.value.map((v) => v.clone());
-    u.uSky.value.setRGB(0.66, 0.62, 0.68); u.uGnd.value.setRGB(0.42, 0.34, 0.36); u.uSun.value.setRGB(1.12, 1.04, 1.0); u.uFogD.value = 0; u.uDark.value = 0;
+    side ? (u.uSky.value.setRGB(0.34, 0.32, 0.36), u.uGnd.value.setRGB(0.12, 0.1, 0.1), u.uSun.value.setRGB(1.5, 1.4, 1.34)) : (u.uSky.value.setRGB(0.66, 0.62, 0.68), u.uGnd.value.setRGB(0.42, 0.34, 0.36), u.uSun.value.setRGB(1.12, 1.04, 1.0)); u.uFogD.value = 0; u.uDark.value = 0;
     for (const v of u.uLC.value) v.set(0, 0, 0);
     try { f(); } finally { K.forEach((k, i) => u[k].value.copy(was[i])); u.uFogD.value = fd; u.uDark.value = dk; u.uLC.value.forEach((v, i) => v.copy(lc[i])); }
   },
@@ -80,9 +80,9 @@ const SIG = {
      o=vec3(0.);float l=clamp(dot(a.rgb,vec3(.34,.38,.28))*ex,0.,1.);bool red=a.r>a.g*1.9&&a.r>.2;float w=iw(m),ed=0.;
      ed=max(ed,step(iw(m+vec2(3.,3.)),w*.93));ed=max(ed,step(iw(m+vec2(-3.,3.)),w*.93));ed=max(ed,1.-step(.4,texture2D(g,(m+vec2(3.,0.))/r).a));ed=max(ed,1.-step(.4,texture2D(g,(m-vec2(3.,0.))/r).a));
      if(e.x<1.5&&e.y<1.5&&n2<f*1.2){
-      if(red||l<.46){float pr=.24+l*2.1+(red?.45:0.)+ed*.9;if(n<pr)o=n<pr*.35?vec3(.72,.04,.06):n<pr*.7?vec3(.50,.03,.05):vec3(.30,.015,.03);}
-      else if(n<.06+(.74-l)*1.1)o=vec3(.66,.04,.07);
-      else o=vec3(.99,.91,.87)*(.62+.40*l);
+      if(red||l<.46){float pr=.14+l*1.8+(red?.45:0.)+ed*.75;if(n<pr)o=n<pr*.35?vec3(.72,.04,.06):n<pr*.7?vec3(.50,.03,.05):vec3(.30,.015,.03);}
+      else if(n<.05+(.80-l)*1.35)o=n2<.5?vec3(.66,.04,.07):vec3(.42,.02,.05);
+      else o=vec3(.95,.86,.83)*(.48+.52*l);
       if(ed>.5&&l<.46&&n<.55)o=mix(vec3(1.,.10,.13),vec3(1.,.72,.66),step(n,.16));
      }else if(l>=.46&&!red&&n>.62&&e.x>1.5&&e.y<1.5)o=vec3(.40,.28,.28)*f;
     }
@@ -113,7 +113,7 @@ const SIG = {
     const F = this.face(), G_ = this.GIRL[u];
     if (!F && !G_ && !this.dim(u)) return false;
     this.gl();
-    const w = innerWidth, h = innerHeight, cell = Math.max(1, Math.round(h / (F ? 540 : u === "mine" ? 500 : 360))), W_ = Math.ceil(w / cell), H_ = Math.ceil(h / cell), U = this.m.uniforms;
+    const w = innerWidth, h = innerHeight, cell = Math.max(1, Math.round(h / (u === "mine" ? 500 : 360))), W_ = Math.ceil(w / cell), H_ = Math.ceil(h / cell), U = this.m.uniforms;
     if (this.rt.width !== W_ || this.rt.height !== H_) this.rt.setSize(W_, H_);
     U.r.value.set(W_, H_); U.cell.value = cell; U.s.value = G.time % 971; U.k.value = F ? 1 : G_ ? 2 : 0; U.ex.value = 1;
     let sc = SC, cam = CAM;
@@ -127,12 +127,16 @@ const SIG = {
     U.nr.value = cam.near; U.fr.value = cam.far;
     if (F || G_) {
       const R_ = R, cc = R_.getClearColor(new T3.Color()), ca = R_.getClearAlpha(), go = () => { R_.setRenderTarget(this.rt); R_.setClearColor(0, 0); R_.clear(); R_.render(sc, cam); };
-      this.studio(() => (sc === SC ? this.hide(go, !!F) : go()));
+      // her face alone: what she carries would only stick out behind her
+      const arms = F ? [RG.sw, RG.sw2, RG.scb, ...(RG.gun || []), ...(RG.frg || [])].filter((o) => o && o.visible) : [];
+      for (const o of arms) o.visible = false;
+      this.studio(() => (sc === SC ? this.hide(go, !!F) : go()), !!F);
+      for (const o of arms) o.visible = true;
       // how pale is she? The blocks need the same bone on every girl
       if (F && (!this.exT || (this.exT -= raw) <= 0)) {
         this.exT = 1.5; const n = 16, X = clamp(Math.round(F[0] * W_) - 8, 0, W_ - n), Y = clamp(Math.round((1 - F[1]) * H_) - 14, 0, H_ - n), b = new Uint8Array(n * n * 4);
         R_.readRenderTargetPixels(this.rt, X, Y, n, n, b); const L = []; for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 100) L.push((b[i] * 0.34 + b[i + 1] * 0.38 + b[i + 2] * 0.28) / 255); L.sort((a, b) => a - b);
-        if (L.length > 30) this.ex = clamp(0.92 / Math.max(0.05, L[(L.length * 0.85) | 0]), 0.8, 6);
+        if (L.length > 30) { const e = clamp(0.84 / Math.max(0.05, L[(L.length * 0.9) | 0]), 0.6, 5); this.ex = this.exK === RG.k ? Math.min(this.ex, e) : e; this.exK = RG.k; }
       }
       R_.setRenderTarget(null); R_.setClearColor(cc, ca);
     }
@@ -140,7 +144,7 @@ const SIG = {
     R.setRenderTarget(null); R.render(this.qs, this.qc);
     return true;
   },
-  face() { const u = UI.cur; return u === "menu" && innerWidth < innerHeight ? [0.5, 0.5, 0.66, -1, -0.5] : (u === "dif" || u === "online") && innerWidth < innerHeight ? 0 : u === "menu" && innerHeight < 520 && innerWidth > innerHeight * 1.9 ? [0.82, 0.42, 0.44, 0.66, 0.76] : this.AT[u]; },
+  face() { const u = UI.cur; return u === "menu" && innerWidth < innerHeight ? [0.5, 0.5, 0.66, -1, -0.5] : (u === "dif" || u === "online") && innerWidth < innerHeight ? 0 : u === "menu" && innerHeight < 520 && innerWidth > innerHeight * 1.9 ? [0.84, 0.46, 0.54, -1, -0.5] : this.AT[u]; },
   halo(x, X, Y, S, t, k0 = 1, disc = 0) {
     const r = (i, k = 1) => { const s = Math.sin(i * 91.7 + k * 13.3) * 43758.5; return s - Math.floor(s); };
     x.save();

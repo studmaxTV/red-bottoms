@@ -702,16 +702,18 @@ BHeel.make = function () {
     var a = v(T[i]), b = v(T[i + 1]), c = v(T[i + 2]), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(n[0], n[1], n[2]);
     if (l < 1e-9) continue; sum += l; A.push([sum, a, u, w, [n[0] / l, n[1] / l, n[2] / l]]);
   }
-  var N = 30000, k = 0, SV = m.parts[1].V, low = function (x) { var b = 9, y = 0, i; for (i = 0; i < SV.length; i += 3) if (abs(SV[i] - x) < b) { b = abs(SV[i] - x); y = SV[i + 1]; } return b < .08 ? y : -9; }; r();
+  var N = 110000, k = 0, SV = m.parts[1].V, low = function (x) { var b = 9, y = 0, i; for (i = 0; i < SV.length; i += 3) if (abs(SV[i] - x) < b) { b = abs(SV[i] - x); y = SV[i + 1]; } return b < .08 ? y : -9; }; r();
   for (i = 0; i < N; i++) {
     var q = sum * (i + r()) / N; while (k < A.length - 1 && A[k][0] < q) k++;
     var e = A[k], s = r(), t = r(); if (s + t > 1) { s = 1 - s; t = 1 - t; }
     var x = e[1][0] + e[2][0] * s + e[3][0] * t, y = e[1][1] + e[2][1] * s + e[3][1] * t, z = e[1][2] + e[2][2] * s + e[3][2] * t, n = e[4], strap = y > 1.6 && x < -.5 && y > 1.5;
     /* the stiletto itself reads from every side: a little thicker than the needle it is drawn from */
-    if (y < 1.0 && x < -.9) { var hw = lerp(2.1, 1.35, clamp(y, 0, 1)), hx = lerp(-1.14, -1.09, clamp(y, 0, 1)); x = hx + (x - hx) * hw; z *= hw; }
+    if (y < 1.0 && x < -.9) { var hw = lerp(1.55, 1.15, clamp(y, 0, 1)), hx = lerp(-1.14, -1.09, clamp(y, 0, 1)); x = hx + (x - hx) * hw; z *= hw; }
+    /* the spikes on the ankle strap: longer than the drawn ones, so they stay spikes when the picture turns to blocks */
+    var spk = 0; if (strap) { var ex = (x + .93) / .33, ez = z / .225, er = Math.hypot(ex, ez); if (er > 1.075) { var up = 1.075 + (er - 1.075) * 1.35; y += (er - 1.075) * .95; x = -.93 + ex / er * up * .33; z = ez / er * up * .225; spk = 1; } }
     /* whatever lies on the bottom of the shoe is the red sole */
     if (!strap && abs(n[1]) > .45 && abs(y - low(x) - .01) < .035) P.push(x, y - .01, z, 0, -1, 0, 1);
-    else P.push(x, y, z, n[0], n[1], n[2], strap ? 2 : 0);
+    else P.push(x, y, z, n[0], n[1], n[2], spk ? 4 : strap ? 2 : 0);
   }
   /* the sole: its own even sheet of points, just under the foot */
   var S = m.parts[1], D = S.D;
@@ -730,9 +732,9 @@ BHeel.prototype = {
     if (c.width !== w * C || c.height !== h * C) { c.width = w * C; c.height = h * C; }
     if (!this.Z || this.Z.length !== n) { this.Z = new Float32Array(n); this.K = new Float32Array(n); this.M = new Uint8Array(n); }
     this.t += dt; this.av *= Math.exp(-dt * 2); this.ay += this.av * dt * .4;
-    var t = this.t, Z = this.Z, K = this.K, M = this.M, ph = t * .5 + 2.3, yaw = this.still ? .5 : ph + this.ay, roll = 0, pit = .16, a = cos(yaw), b = sin(yaw), cr = cos(roll), sr = sin(roll), cp = cos(pit), sp = sin(pit), born = clamp(t / 1.3, 0, 1);
+    var t = this.t, Z = this.Z, K = this.K, M = this.M, ph = t * .5 + 2.3, yaw = this.still ? .5 : ph + this.ay, roll = 0, pit = .27, a = cos(yaw), b = sin(yaw), cr = cos(roll), sr = sin(roll), cp = cos(pit), sp = sin(pit), born = clamp(t / 1.3, 0, 1);
     Z.fill(-9); K.fill(0); M.fill(0);
-    var f = min(w / 3.55, h / 2.72), ox = w * .5, oy = h * .53, lx = -.42, ly = .62, lz = .66;
+    var f = min(w / 3.55, h / 3.02), ox = w * .5, oy = h * .565, lx = -.42, ly = .62, lz = .66;
     for (i = 0; i < P.length; i += 7) {
       var X = P[i] - .28, Y = P[i + 1] - .76, zz = P[i + 2], y1 = Y * cr - zz * sr, z1 = Y * sr + zz * cr, x2 = X * a + z1 * b, z2 = -X * b + z1 * a, y3 = y1 * cp - z2 * sp, z3 = y1 * sp + z2 * cp, pr = 7 / (7 - z3), gx = Math.floor(ox + x2 * f * pr), gy = Math.floor(oy - y3 * f * pr);
       if (gx < 0 || gy < 0 || gx >= w || gy >= h) continue; var q = gy * w + gx; if (z3 < Z[q]) continue;
@@ -750,7 +752,8 @@ BHeel.prototype = {
         var l = K[q], e = 0; if (i && !M[q - 1] || !M[q + 1] || j && !M[q - w] || !M[q + w]) e = 1;
         if (kd === 2) x.fillStyle = hot || l > .62 && r < .5 ? "#ff5a50" : r < .12 ? "#8e0710" : r < .55 ? "#f0141c" : "#d00a10";
         else if (kd === 4) { if (r > .5 && !e) continue; x.fillStyle = r < .16 ? "#a50a12" : "#4a0509"; }
-        else if (kd === 3) x.fillStyle = l > .5 ? "#eed8d0" : "#b3121a";
+        else if (kd === 5) x.fillStyle = l > .45 || r > .7 ? "#fff6f0" : "#c9aaa4";
+        else if (kd === 3) x.fillStyle = l > .62 ? "#ff3a3f" : e ? "#8e0710" : "#d00a10";
         else if (hot) x.fillStyle = "#ffffff";
         else if (l < .3) { if (r > .75 && !e) continue; x.fillStyle = e ? "#d00a10" : r < .3 ? "#a50a12" : "#6a060c"; }
         else if (r < .5 - l * .55) x.fillStyle = "#a50a12";
