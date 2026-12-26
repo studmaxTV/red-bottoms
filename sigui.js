@@ -171,6 +171,7 @@ const SGO = {
     ["Play", ["Difficulty", "diff", ["Easy", "Normal", "Sinister"]], ["View", "fp", ["Third person", "First person"]], ["Hook key also dashes", "fd", ["Off", "On"]], ["Hit words", "nums", ["Off", "On"]], ["Grab marker", "hint", ["Off", "On"]]],
     ["Sound", ["Music", "mus", 0, 1, 0.05, 100, "%", 0.5], ["Sounds", "sfx", 0, 1, 0.05, 100, "%", 0.8]],
     ["Picture", ["Sharpness", "px3", 180, 600, 20, 1, " lines", 440], ["Screen shake", "shake", 0, 1.5, 0.1, 100, "%", 1]],
+    ["Keybinds"],
   ],
   row([t, k, a, z, st, m, un, df, no]) {
     const o = k === "px3" ? "px" : k, d = el("div", "o"),
@@ -204,7 +205,13 @@ const SGO = {
   },
   build() {
     const tb = el("nav", "sg-tabs"), pg = el("div", "sg-pg"),
-      dr = (i) => { this.at = i; [...tb.children].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-pressed", i === j); }); pg.replaceChildren(...this.P[i].slice(1).map((r) => this.row(r))); for (const e of pg.querySelectorAll("button,input")) e._dr(); };
+      dr = (i) => { this.at = i; [...tb.children].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-pressed", i === j); }); if (this.P[i][0] === "Keybinds") {
+        // the keys live here now, with their own way back to how they were
+        REB = null;
+        pg.replaceChildren($("kbl"), $("kbr"));
+        drawBinds();
+      } else pg.replaceChildren(...this.P[i].slice(1).map((r) => this.row(r)));
+      $("opts").classList.toggle("kt", this.P[i][0] === "Keybinds"); for (const e of pg.querySelectorAll("button,input")) e._dr && e._dr(); };
     tb.append(...this.P.map((p, i) => Object.assign(el("button", "", p[0]), { onclick: () => { dr(i); AU.play("tick", 0.22, 1.5); }, _dr() {} })));
     $("ob").replaceChildren(tb, pg);
     this.dr = dr;

@@ -721,7 +721,7 @@ const ARM = {
     this.mark();
     this.tell(k);
     AU.init();
-    AU.play(s < 2 ? gunSnd(k) : bladeSnd(k, "slash1"), 0.6);
+    s < 2 ? gunFire(k, 0.6) : bladeSwing(k, "slash1", 0.6);
   },
   // ---- top: whose class it is and everything she carries
   strip() {
@@ -1967,7 +1967,7 @@ function buildOptions() {
 }
 const root = () => (LIVE.on ? "live" : state === "pause" ? "pause" : "menu");
 function openOptions() {
-  for (const e of $("ob").querySelectorAll("button,input")) e._dr();
+  for (const e of $("ob").querySelectorAll("button,input")) e._dr && e._dr();
   $("ob").scrollTop = 0;
   if (SIG.on) SGO.dr(SGO.at);
   show(["opts"]);
@@ -1998,6 +1998,11 @@ function drawBinds() {
   }
 }
 function openKeys() {
+  if (SIG.on) {
+    openOptions();
+    SGO.dr(SGO.P.length - 1);
+    return;
+  }
   UI.back = UI.cur === "opts" ? "opts" : root();
   REB = null;
   drawBinds();

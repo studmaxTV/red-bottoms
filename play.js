@@ -411,6 +411,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   put(rig.sw, 0, B.haR, rig.blade, 1);
   put(rig.sw2, 0, B.haL, rig.blade2, -1);
   if (rig.sw) scabTick(rig);
+  flailTick(rig);
   rackBelt(rig);
   if (rig.hn) {
     const po = rig.gk && GUNS[rig.gk].pose;
@@ -1481,8 +1482,8 @@ function doSlash(up) {
   if (!up) P.combo++;
   P.rel = 0;
   P.bq = 0;
-  if ((up || c[2] > 70) && !ME.fist && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.92, 1.06));
-  if (snd("b_" + ME.blade)) AU.play("b_" + ME.blade, 0.65, up || c[2] > 70 ? 0.88 : i % 2 ? 1.08 : 1);
+  if ((up || c[2] > 70) && !ME.fist && !/^(katana|cleaver|sickle|kunai|rapier|stakes|mhook)$/.test(ME.blade) && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.86, 1));
+  if (snd("b_" + ME.blade) || BMIX[ME.blade]) bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1);
   else if (ME.k === "riot") AU.play("saw", P.slash.hits > 3 ? 0.42 : 0.26, P.slash.hits > 3 ? 1 : 1.2);
   else if (ME.fist) AU.play("punch", 0.55, c[2] > 60 ? 0.8 : 1.1);
   else
@@ -1566,6 +1567,34 @@ function slashHit() {
     AU.play(cutSnd(ME.blade, ME.fist ? "thud" : "hit"), 0.8);
     style(s.dn ? "Spiked" : P.ground ? (s.up ? "Launcher" : "Slash") : "Air slash", P.ground ? 12 : 20);
   }
+}
+// both fists and a heel into the floor. The further she fell, the more of it they get
+function groundPound(vy) {
+  const k = clamp((-vy - 10) / 30, 0.25, 1), R = 3 + 2.4 * k;
+  P.noSl = 1;
+  P.slide = 0;
+  P.vel.x = P.vel.z = 0;
+  P.land = { t: 0, d: 0.5, k: 1 };
+  AU.play("boom", 0.45 + 0.3 * k, 0.8);
+  AU.play("haymaker", 0.8, 0.7);
+  ring(P.pos, R, [1, 0.25, 0.2], 0.35);
+  FXV.shake += 0.16 + 0.2 * k;
+  FXV.stop = Math.max(FXV.stop, 0.05);
+  squash(-13);
+  spray(P.pos.clone().setY(P.pos.y + 0.1), 16, { v: 7, l: 0.5, s: 0.09, c: [0.3, 0.24, 0.32], g: 14 });
+  let n = 0;
+  for (const e of EN) {
+    if (e.dead) continue;
+    const d = V3().subVectors(e.pos, P.pos), l = Math.hypot(d.x, d.z);
+    if (l - (e.r || 0.4) > R || Math.abs(d.y) > 2.2) continue;
+    n++;
+    e.hit((40 + 70 * k) * (1 - 0.45 * clamp(l / R, 0, 1)), d.setY(0.4).normalize(), { p: e.c(), mel: 1 });
+    if (!e.big && !e.heavy && !e.dead) {
+      e.vel.set(d.x * 5, 8 + 3 * k, d.z * 5);
+      e.stun = Math.max(e.stun, 0.9);
+    }
+  }
+  style(n > 1 ? "Ground pound x" + n : "Ground pound", n ? 25 + 15 * n : 6, !n);
 }
 // ---- blades meeting: both bounce. Do it twice, or in the air, and it becomes a slice battle
 function clash(e) {
@@ -2674,7 +2703,8 @@ function shoot() {
   P.slash = null;
   P.am[P.gi]--;
   NET.shots++;
-  P.aimT = 1.1;
+  if (P.aimT <= 0.05) P.aup = G.time; // her arms were down: they snap up now
+  P.aimT = 1.7;
   P.shotCd = GN.rof;
   if (GN.burst) {
     if (P.bq <= 0) P.bq = GN.burst;
@@ -2688,7 +2718,7 @@ function shoot() {
   FXV.shake += GN.sh * (P.zm > 0.5 ? 0.4 : 0.7);
   P.kick = Math.min(0.09, P.kick + GN.kk * 0.011 * (P.zm > 0.5 ? 0.6 : 1));
   if (P.rel <= 0 && GN.rof < 0.1) P.yaw += rnd(-1, 1) * GN.kk * 0.0022;
-  AU.play(gunSnd(P.gk), GN.rof < 0.1 ? 0.5 : 0.8);
+  gunFire(P.gk, GN.rof < 0.1 ? 0.5 : 0.8);
   const mz = muzzle(L),
     bigF = GN.rof > 0.15,
     sc = GN.scope && P.zm > 0.5;
@@ -2831,8 +2861,8 @@ function stickOn(e, p) {
 const PR = []; // things that fly: v speed, g fall, r how fat, bl blast, bo bounces, sp spin
 const PJ = {
   eye: { m: "eyep", v: 36, g: 9, r: 0.26, bo: 5 },
-  rocket: { m: "rocketp", v: 54, g: 0, r: 0.14, bl: 2.7 },
-  flare: { m: "flarep", v: 58, g: 3, r: 0.16, bl: 2.6 },
+  rocket: { m: "rocketp", v: 62, g: 0, r: 0.34, bl: 2.7 },
+  flare: { m: "flarep", v: 96, g: 0.8, r: 0.16, bl: 2.6 },
 };
 function flyPJ(q, dt) {
   const J = PJ[q.k];
@@ -3131,7 +3161,20 @@ function updP(dt) {
   if (!p.rail) AU.hold("grind", 0);
   if (!p.rail && !p.grab) {
     // slide: as long as the key is held
-    const wantS = I.slide && p.alive;
+    if (!I.slide) p.noSl = 0;
+    // hold it in the air: she comes down like a hammer. Let go before the floor and she only drops
+    if (I.slide && !p.ground && p.alive && p.dashT <= 0 && !p.rail && !p.sigA && !p.grab && p.air > 0.1 && (p.gp > 0 || p.pos.y - floorY(p.pos) > 1.6)) {
+      if (!p.gp) (AU.play("whoosh", 0.6, 0.7), (p.tr = null), (p.slash = null));
+      p.gp = (p.gp || 0) + dt;
+      p.vel.y = Math.max(-42, Math.min(p.vel.y, -8) - 85 * dt);
+      const q = Math.exp(-dt * 3);
+      p.vel.x *= q;
+      p.vel.z *= q;
+    } else if (!p.ground && p.gp) {
+      p.vel.y = Math.max(p.vel.y, -9);
+      p.gp = 0;
+    }
+    const wantS = I.slide && p.alive && !p.noSl;
     if (wantS && p.ground && p.dashT <= 0 && !p.sigA) {
       if (p.slide <= 0) {
         if (sp > 4.2) {
@@ -3203,8 +3246,6 @@ function updP(dt) {
               AU.play("thud", 0.8);
               style("Slide kick", 35);
             }
-        if (Math.random() < 0.6)
-          parts.push({ p: p.pos.clone().setY(p.pos.y + 0.05), v: V3(rnd(-1, 1), 1, rnd(-1, 1)), t: 0, l: 0.3, s: 0.07, c: [0.3, 0.26, 0.36], g: 1 });
       } else {
         const f = 1 - Math.exp(-dt * 12);
         p.vel.x += (w.x * 3.7 - p.vel.x) * f;
@@ -3338,6 +3379,10 @@ function updP(dt) {
         p.vel.y = 6.4;
         p.tr = null;
       }
+    }
+    if (p.ground && p.gp) {
+      if (!was && p.gp > 0.1 && I.slide) groundPound(vy);
+      p.gp = 0;
     }
     if (p.ground) {
       // cars, drums, canvas and ropes throw you
@@ -3587,9 +3632,11 @@ function animP(dt, w, sp) {
   if (!p.ground || sp > 1 || aiming || w.lengthSq() > 0.02 || p.slide > 0) {
     // anything she is told to do ends what she was doing with her hands
     p.idle = 0;
+    if (p.fid) p.idOut = G.time;
     p.fid = null;
   }
   else p.idle += dt;
+  p.still = !p.ground || sp > 1 || aiming || p.slide > 0 ? 0 : (p.still || 0) + dt;
   p.fph = !p.ground && p.vel.y < -8 ? (p.fph || 0.01) + dt * 9.5 : 0;
   if (p.skid > 0 && (p.skid -= dt) <= 0) p.skid = 0;
   if (
@@ -3740,6 +3787,12 @@ function animP(dt, w, sp) {
       free = false;
       own = true;
       k = 40;
+    } else if (p.gp > 0 && !on) {
+      r.tag = "pound";
+      POSE.pound(r, p.gp);
+      free = false;
+      own = true;
+      k = 42;
     } else if (p.slide > 0 && on) {
       // the first moment is a dive, after that she is flat and pulls herself along
       const u = crouch ? 0 : clamp(sp / 9, 0.35, 1),
@@ -3750,6 +3803,7 @@ function animP(dt, w, sp) {
       p.lay = (p.lay || 0) + dt;
       // down through her knees first, then flat: one movement, not two
       if (rev) POSE.backslide(r, G.time, u);
+      else if (!crouch) POSE.slide(r, G.time);
       else if (crouch && !fp && p.lay < 0.15) POSE.crouch(r);
       else POSE.prone(r, p.ph, crouch ? clamp(sp / 1.5, 0, 1) : 0, u);
       own = true;
@@ -3839,7 +3893,7 @@ function animP(dt, w, sp) {
       k = 26;
     } else if (p.idle > 2.6 && free) {
       if (!p.fid) {
-        const n = idlePick(r, p.lf);
+        const n = idlePick(r, p.lf, p.still);
         p.lf = n;
         p.fid = { n, t: 0 };
       }
@@ -3970,6 +4024,7 @@ function animP(dt, w, sp) {
     }
   } else if (aiming) {
     r.tagA = "aim";
+    if (G.time - (p.aup ?? -9) < 0.16) (k = Math.max(k, 62)), (r.soft = 1);
     if (!(p.rail && p.rail.u > 0.5 && !fp)) {
       const y = ay - (p.swapT > 0 ? p.swapT * 5 : 0) + (fp && p.sprint && p.aimT <= 0 ? -0.35 : 0);
       // one hand on the gun when she really runs, the other goes on pumping
@@ -4005,6 +4060,8 @@ function animP(dt, w, sp) {
     idb = idleArms(r, p.fid, ME.two);
     r.tagA = "fid" + p.fid.n;
   } else if (r.slow || r.gunAway || r.fg === IDFG) idleOff(r);
+  // out of an idle she drops her arms at once, not slowly through a T
+  if (G.time - (p.idOut ?? -9) < 0.2) (k = Math.max(k, 44)), (r.soft = 1);
   if (p.bkT > 0) {
     p.bkT -= dt;
     if (fp || melee || p.block || gb || p.rail || p.roll > 0 || p.tr || I.fire) p.bkT = 0;
@@ -4062,7 +4119,7 @@ function animP(dt, w, sp) {
                 : 0.25
             : p.tr
               ? 0.75
-              : clamp((v - 12) / 12, 0, 0.9),
+              : I.slide || p.slide > 0 ? 0 : clamp((v - 12) / 12, 0, 0.9),
     );
   }
   trail(r, (sl && sl.t < sl.d * 0.8) || (p.sigA && (p.sigA.k === "ribs" || (p.sigA.ph && p.sigA.k !== "riot" && p.sigA.k !== "spine"))), [1, 0.4, 0.5]);

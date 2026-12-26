@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 21,
+const VER = 22,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -863,6 +863,7 @@ class Ghost extends Human {
     } else if (st === 1) {
       this.ph += dt * sp * 2.6;
       if (sp > 4 && aim && !sl && lz < -0.3) POSE.backslide(r, this.t, clamp(sp / 9, 0.35, 1));
+      else if (sp > 4) POSE.slide(r, this.t);
       else POSE.prone(r, this.ph, sp > 4 ? 0 : clamp(sp / 1.5, 0, 1), sp > 4 ? clamp(sp / 9, 0.35, 1) : 0);
       kk = 20;
       this.gnd = true;
@@ -1031,7 +1032,7 @@ class Ghost extends Human {
     else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
-      AU.play(snd("b_" + this.cfg.blade) || this.cfg.fist ? bladeSnd(this.cfg.blade, "punch") : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, 1, this.pos);
+      bladeSwing(this.cfg.blade, this.cfg.fist ? "punch" : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, this.pos);
     }
     this.ws = sl;
     const stl = r.stl ? steelPose(r, dt, this.cfg.two, on && !walk && !sl) : 0;
@@ -1073,7 +1074,7 @@ class Ghost extends Human {
           c: GP.col,
         });
       flash(o, [GP.col[0] * 2, GP.col[1] * 1.7, GP.col[2] * 1.5], 8, 0.07);
-      AU.play(gunSnd(this.gkk), 0.6, 1, this.pos);
+      gunFire(this.gkk, 0.6, this.pos);
       if (L && r.gun[1]) r.recL = 0.25;
       else r.recR = 0.25;
     }

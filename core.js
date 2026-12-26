@@ -1374,15 +1374,21 @@ const POSE = {
     r.foot(B.ftR, 60);
   },
   slide(r, t = 0) {
-    r.off.y = -0.6;
-    r.rot(B.root, 1, 0, 0, -40);
-    r.rot(B.root, 0, 1, 0, -24);
-    r.rot(B.chest, 1, 0, 0, 24);
-    r.rot(B.chest, 0, 1, 0, 20);
-    r.limb(B.ulL, B.llL, [0.1, -0.2, 1], [0.05, -0.28, 1]);
-    r.limb(B.ulR, B.llR, [-0.45, 0.2, 0.9], [0.15, -1, -0.15]);
-    r.foot(B.ftL, -34);
-    r.foot(B.ftR, 20);
+    const w = Math.sin(t * 17) * 0.8;
+    r.off.y = -0.8;
+    r.rot(B.root, 1, 0, 0, -34 + w);
+    r.rot(B.root, 0, 1, 0, -20);
+    r.rot(B.spine, 1, 0, 0, 10);
+    r.rot(B.chest, 1, 0, 0, 14);
+    r.rot(B.chest, 0, 1, 0, 14);
+    r.rot(B.head, 1, 0, 0, 12);
+    r.limb(B.ulL, B.llL, [0.12, 0.02, 1], [0.05, -0.16, 1]);
+    r.limb(B.ulR, B.llR, [-0.34, 0.5, 0.8], [0.1, -0.86, 0.42]);
+    r.foot(B.ftL, -26);
+    r.foot(B.ftR, 4);
+    // one hand on the ground behind her, the other for balance. A gun or a blade takes them over
+    r.limb(B.uaL, B.laL, [0.5, -0.62, -0.62], [0.3, -0.8, -0.5]);
+    r.limb(B.uaR, B.laR, [-0.62, -0.2, 0.5], [-0.3, 0.35, 0.9]);
   },
   // sideways on a rail, knees soaking up the bumps
   grind(r, t, b) {
@@ -1930,24 +1936,25 @@ const TRK = [
       [1, PZ.open, { rx: -360 }],
     ]),
   },
-  /*2 butterfly*/ {
+  /*2 side flip, tucked*/ {
     m: 1,
     c: clip([
       [0, PZ.coil],
-      [0.18, PZ.star, { rz: -30, ry: 44, rx: 22 }],
-      [0.5, PZ.star, { rz: -74, ry: 182, rx: 30 }],
-      [0.78, PZ.star, { rz: -34, ry: 318, rx: 14 }],
-      [1, PZ.open, { rz: 0, ry: 360, rx: 0 }],
+      [0.14, PZ.stretch2, { rz: -18 }],
+      [0.34, PZ.tuck, { rz: -112, rx: 8 }],
+      [0.66, PZ.tuck, { rz: -262, rx: 8 }],
+      [0.86, PZ.coil, { rz: -338 }],
+      [1, PZ.open, { rz: -360 }],
     ]),
   },
-  /*3 aerial*/ {
+  /*3 over an edge that is not there: a dive that turns into a roll in the air*/ {
     m: 1,
     c: clip([
       [0, PZ.coil],
-      [0.16, PZ.split, { rz: -34 }],
-      [0.5, PZ.star, { rz: -180 }],
-      [0.8, PZ.split, { rz: -318 }],
-      [1, PZ.open, { rz: -360 }],
+      [0.2, PZ.dive, { rx: 46, rz: -14 }],
+      [0.44, PZ.tuck, { rx: 150, rz: -26 }],
+      [0.74, PZ.tuck, { rx: 290, rz: -12 }],
+      [1, PZ.open, { rx: 360, rz: 0 }],
     ]),
   },
   /*4 cork*/ {
@@ -1968,13 +1975,13 @@ const TRK = [
       [1, PZ.open, { rx: 360 }],
     ]),
   },
-  /*6 split leap, round once*/ {
+  /*6 tucked turn*/ {
     c: clip([
       [0, PZ.coil],
-      [0.2, PZ.split, { ry: 40, rx: -6 }],
-      [0.52, PZ.split, { ry: 170, rx: -4 }],
-      [0.8, PZ.kick, { ry: 310 }],
-      [1, PZ.open, { ry: 360 }],
+      [0.18, PZ.tuck, { ry: 60, rx: -8 }],
+      [0.6, PZ.tuck, { ry: 236, rx: -14 }],
+      [0.84, PZ.coil, { ry: 330, rx: -4 }],
+      [1, PZ.open, { ry: 360, rx: 0 }],
     ]),
   },
   /*7 double front*/ {
@@ -1996,13 +2003,13 @@ const TRK = [
       [1, PZ.open, { rx: -360 }],
     ]),
   },
-  /*9 kick through*/ {
+  /*9 gainer: goes on forwards while she turns backwards*/ {
     c: clip([
       [0, PZ.coil],
-      [0.22, PZ.kick, { rx: -24, ry: 30 }],
-      [0.45, PZ.kick, { rx: -60, ry: 120 }],
-      [0.74, PZ.tuck, { rx: -24, ry: 290 }],
-      [1, PZ.open, { rx: 0, ry: 360 }],
+      [0.16, PZ.stretch2, { rx: -20 }],
+      [0.4, PZ.tuck, { rx: -140 }],
+      [0.72, PZ.tuck, { rx: -290 }],
+      [1, PZ.open, { rx: -360 }],
     ]),
   },
 ];

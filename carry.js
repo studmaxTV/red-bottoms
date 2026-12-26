@@ -7,12 +7,12 @@ const CARRY = {
   sickle: { hip: 1, s: 0.88, t: 0.75, y: 0.05 },
   cleaver: { hip: 1, s: 0.92, t: 0.42, y: 0.05 },
   stakes: { hip: 1, s: 0.95, t: 0.72, y: 0.06 },
-  mhook: { hip: 1, s: 0.86, t: 0.7, y: 0.02 },
+  mhook: { hip: 1, s: 0.72, t: 0.7, y: 0.05, out: 0.035 },
   kunai: { hip: 1, s: 0.8, t: 0.8, y: 0.06 },
   katana: { sh: 1, s: 1, t: 1 },
   cross: { a: 40, g: 0.34, s: 1.3, o: 0.045 },
   chainsaw: { a: 44, g: 0.3, s: 1.12, o: 0.1 },
-  gscythe: { a: 38, g: 0.1, s: 1.05, o: 0.035, up: 1 },
+  gscythe: { a: 34, g: -0.12, s: 0.92, o: 0.035, up: 1 },
   bonesaw: { a: 40, g: 0.28, s: 1, o: 0.03 },
   flail: { a: 40, g: 0.3, s: 1.1, o: 0.17 },
   nailbat: { a: 42, g: 0.3, s: 1.22, o: 0.12 },
@@ -110,7 +110,7 @@ function stowAt(r, m, p, q) {
   if (K.hip) {
     // on the outside of the hip, a little behind the seam, edge to the back. It trails when she runs
     // a curved blade hangs with its curve round the thigh: its middle sits on the seam, not its grip
-    p.set(-(b.h + 0.012) * m, K.y * U, hipFwd(r, K)).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(-(b.h + 0.012 + (K.out || 0)) * m, K.y * U, hipFwd(r, K)).applyQuaternion(r.c[0]).add(r.p[0]);
     _cD.set(-0.06 * m, -1, -0.04 - 0.4 * mv - (S ? clamp(S.a, -0.25, 0.7) * 0.6 : 0)).normalize().applyQuaternion(r.c[0]);
     _cN.set(1, 0, 0).applyQuaternion(r.c[0]);
     cBasis(q, _cD, _cN);
@@ -120,7 +120,7 @@ function stowAt(r, m, p, q) {
   }
   if (K.sh) {
     // through the belt on her left, the grip in front, the tip low behind her
-    p.set(b.h + 0.045, 0.07 * U, 0.12).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(b.h + 0.012, 0.055 * U, 0.1).applyQuaternion(r.c[0]).add(r.p[0]);
     _cD.set(0.16, -0.5 + 0.12 * mv, -0.86 + (S ? S.b * 0.1 : 0)).normalize().applyQuaternion(r.c[0]);
     cBasis(q, _cD, _cN.set(1, 0, 0).applyQuaternion(r.c[0]));
     if (_cZ.y < 0) cBasis(q, _cD, _cN.negate());
@@ -168,7 +168,15 @@ function stowMix(r, s, m, e, h, qh) {
     _cqm.copy(_cq2.setFromUnitVectors(_cN.set(0, 1, 0).applyQuaternion(_cq), _cD).multiply(_cq));
     if (e < 0.5) s.quaternion.copy(_cq).slerp(_cqm, sst(e / 0.5));
     else s.quaternion.copy(_cqm).slerp(qh, sst((e - 0.5) / 0.5));
-    s.position.y += Math.sin(e * Math.PI) * 0.12;
+    // never through her: up over the shoulder on the outside, and something this big gets thrown round once on the way
+    const w = Math.sin(e * Math.PI);
+    s.position.y += w * 0.3 * r.U;
+    _cD.set(-0.42 * m * w * r.U, 0, -0.1 * w).applyQuaternion(r.c[B.chest]);
+    s.position.add(_cD);
+    if (/^(tomb|cross|gscythe|nailbat)$/.test(r.swk)) {
+      _cD.set(1, 0, 0).applyQuaternion(r.c[B.chest]);
+      s.quaternion.premultiply(_cq2.setFromAxisAngle(_cD, -Math.PI * 2 * sst(e)));
+    }
   }
 }
 // where her hand goes to take it

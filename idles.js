@@ -41,7 +41,11 @@ function plantDir(r, t, o) {
   if (K.dn) return o.set(0.05 + sw * 0.4, 1, -0.1).normalize();
   return o.set(-0.09 + sw * 0.5, 1, 0.03).normalize();
 }
+// each hand closed round the shaft from its own side, knuckles outwards
+const PLFG = [{ f: "grip", y: V3(-0.55, 0.12, 0.82), n: V3(0.8, 0.3, 0.52) }, { f: "grip", y: V3(0.55, 0.12, 0.82), n: V3(-0.8, 0.3, 0.52) }], PLF1 = [null, PLFG[1]];
 function plantHands(r, t, w) {
+  if (w > 0.3) r.fg = plantK(r).h.length > 1 ? PLFG : PLF1;
+  else if (r.fg === PLFG || r.fg === PLF1) r.fg = null;
   const K = plantK(r), d = plantDir(r, t, _i1);
   for (let i = 0; i < K.h.length; i++) {
     _i2.set(K.x * r.U, 0, K.z * r.U).addScaledVector(d, K.h[i] * r.U);
@@ -444,11 +448,11 @@ POSE.fidget = (r, n, u, st = { t: 0 }) => {
   } else POSE.planted(r);
 };
 // what can she do with what she carries. last: not the same thing twice
-function idlePick(r, last) {
+function idlePick(r, last, still = 0) {
   const g = GUNS[r.gk], pist = g.pose === "dual" || g.pose === "pistol" || r.gk === "cannon", L = [];
   let sum = 0;
   FID.forEach((F, i) => {
-    if (i === last || (F.pi && F.pi < 4 && !pist) || (F.ok && !F.ok(r)) || (F.bl && (!r.sw || r.fist || r.ab || r.swk === "stub"))) return;
+    if (i === last || (F.sit && still < 30) || (F.pi && F.pi < 4 && !pist) || (F.ok && !F.ok(r)) || (F.bl && (!r.sw || r.fist || r.ab || r.swk === "stub"))) return;
     const w = F.pp || 1;
     L.push([i, w]);
     sum += w;
@@ -495,7 +499,7 @@ function idleWep(r, st) {
 const IDFG = [{ f: "soft" }, { f: "soft" }];
 function idleOff(r) {
   r.slow = r.gunAway = 0;
-  if (r.fg === IDFG) r.fg = null;
+  if (r.fg === IDFG || r.fg === PLFG || r.fg === PLF1) r.fg = null;
 }
 // ---------------------------------------------------------------- the girl behind the main menu: always up to something
 // a heavy blade stands on the floor and carries her the whole time. Everything else comes and goes. true: she is posed and drawn

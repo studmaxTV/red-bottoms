@@ -44,3 +44,7 @@
   .mpw-b .emb { width: 42px; height: 42px; }
 }
 @media (max-aspect-ratio: 1/1) { #mpw { grid-template-columns: minmax(0, 1fr); } }
+/* smaller than its ring, drawn in the colours of the game */
+.emb .emo { inset: 9%; border-radius: 50%; }
+.emb .emo i { filter: contrast(1.12) saturate(0.92); image-rendering: pixelated; }
+@keyframes embu { 0% { transform: scale(1); filter: brightness(3.2) saturate(1); } 45% { transform: scale(1.16); filter: brightness(1.7) saturate(1.2); } 100% { transform: scale(1); filter: brightness(0.45) saturate(0.6); } }

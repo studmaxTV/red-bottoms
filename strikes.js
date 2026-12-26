@@ -4,7 +4,7 @@
 // how a blade is swung. h: how much of her body goes with it, two: both hands on the grip
 const HEFT = {
   cross: { h: 1.5, two: 1 }, tomb: { h: 1.6, two: 1 }, gscythe: { h: 1.45, two: 1 }, flail: { h: 1.3 }, nailbat: { h: 1.4, two: 1 }, chainsaw: { h: 1.25, two: 1 }, micstand: { h: 1.25, two: 1 },
-  katana: { h: 1.1 }, rapier: { h: 1.05 }, bonesaw: { h: 1.05 }, kunai: { h: 0.95 }, sickle: { h: 1 }, cleaver: { h: 1.05 }, stakes: { h: 0.9 }, mhook: { h: 1 }, armblade: { h: 1.1 },
+  katana: { h: 1.25 }, rapier: { h: 1.05 }, bonesaw: { h: 1.25 }, kunai: { h: 1.15 }, sickle: { h: 1.32 }, cleaver: { h: 1.4 }, stakes: { h: 1.2 }, mhook: { h: 1.34 }, armblade: { h: 1.35 },
 };
 const _s1 = V3(), _s2 = V3(), _s3 = V3(), _sQ = new T3.Quaternion();
 const hump = (u, a, b, c, d) => ramp(u, a, b) * (1 - ramp(u, c, d));
@@ -13,6 +13,8 @@ const heave = (u, lead = 0) => {
   const v = u + lead;
   return v < 0.14 ? -0.2 - 0.3 * sst(clamp(v / 0.14, 0, 1)) : v < 0.6 ? lerp(-0.5, 1.16, 1 - (1 - clamp((v - 0.14) / 0.44, 0, 1)) ** 2.6) : lerp(1.16, 0.8, ramp(v, 0.6, 1));
 };
+// one full turn you can follow with your eyes: a short wind up the other way, then round, and it is caught again
+const spinAt = (u) => (u < 0.12 ? 26 * sst(u / 0.12) : 26 - 386 * (1 - (1 - clamp((u - 0.12) / 0.8, 0, 1)) ** 1.7));
 // n: the kind of cut. u: how far through. odd: the other hand. x: { last, air }
 function meleePose(r, n, u, pit, two, odd, x = {}) {
   const H_ = r.fist ? { h: 0.95 } : HEFT[r.swk] || { h: 1 },
@@ -26,7 +28,7 @@ function meleePose(r, n, u, pit, two, odd, x = {}) {
     // all the way round, leaning out against the weight of it
     r.rot(B.spine, 1, 0, 0, 10);
     r.rot(B.root, 0, 0, 1, 15 * Math.min(A, 1.3) * hump(u, 0, 0.2, 0.7, 1));
-    r.rot(B.root, 0, 1, 0, -720 * (u < 0.86 ? clamp(u, 0, 1) * 1.03 : 0.886 + (u - 0.86) * 0.815));
+    r.rot(B.root, 0, 1, 0, spinAt(u));
     r.rot(B.head, 0, 1, 0, -26);
   } else {
     // hips first, then the ribs, the head stays on whoever is about to get it
@@ -51,9 +53,22 @@ function meleePose(r, n, u, pit, two, odd, x = {}) {
     // the last one of a chain is thrown with everything: she goes round with it and a heel comes after
     if (x.spin) r.rot(B.root, 0, 1, 0, x.spin);
   }
-  if (two && n === 4) {
-    swing(r, -1, 4, u, pit);
-    swing(r, 1, 4, u, pit);
+  if (n === 4) {
+    // arm and blade are thrown out by the turn and go all the way round with her. The blade trails a little behind the fist
+    const g = spinAt(u) * D2R, lift = lerp(0.42, -0.12, sst(clamp(u, 0, 1))) + pit * 0.4, o = 1 - 0.55 * ramp(u, 0.86, 1);
+    const dir = (a, y, v) => [Math.sin(a) * o, y, Math.cos(a) * o * v];
+    const R = g - 1.45, L = g + 1.45;
+    r.limb(B.uaR, B.laR, dir(R, lift, 1), dir(R + 0.12, lift + 0.05, 1));
+    r.blade.set(...dir(R + 0.42, lift + 0.08, 1)).normalize();
+    if (two) {
+      r.limb(B.uaL, B.laL, dir(L, -lift * 0.6, 1), dir(L + 0.2, -lift * 0.5, 1));
+      r.blade2.set(...dir(L + 0.55, -lift * 0.5, 1)).normalize();
+    } else if (H_.two) {
+      // both hands on something this heavy
+      const a = _s1.copy(r.rd[B.uaR]).applyQuaternion(r.q[B.uaR]).multiplyScalar(r.len[B.uaR]).add(r.p[B.uaR]);
+      a.addScaledVector(_s2.copy(r.rd[B.laR]).applyQuaternion(r.q[B.laR]), r.len[B.laR] * 0.85).addScaledVector(r.blade, -0.13 * r.U);
+      armTo(r, false, a, 1, 0.2, -0.8, 0.1);
+    } else r.limb(B.uaL, B.laL, dir(L, 0.05, 1), dir(L - 0.7, 0.3, 1));
   } else if (two) {
     swing(r, odd ? 1 : -1, odd && n !== 5 && n !== 3 && n !== 2 ? 0 : n, u, pit);
     const U = odd ? [B.uaR, B.laR] : [B.uaL, B.laL],
@@ -76,6 +91,7 @@ function meleePose(r, n, u, pit, two, odd, x = {}) {
 }
 // legs for a cut on her feet. side 1: the left foot steps in. Returns the extra turn her hips make
 POSE.strike = (r, n, u, side, last) => {
+  if (r.swk === "rapier") side = -1;
   const A = r.fist ? 0.95 : (HEFT[r.swk] || { h: 1 }).h,
     e = ramp(u, 0, 0.26);
   POSE.lunge(r, side, u);
@@ -274,3 +290,75 @@ POSE.airDir = (r, dt, mx, mz, sp, vy, k) => {
     r.blend(w, (z) => lay(z, o));
   }
 };
+// straight down: knees up, both fists over her head, then all of it through the floor
+POSE.pound = (r, t) => {
+  const e = sst(clamp(t / 0.18, 0, 1));
+  r.rot(B.root, 1, 0, 0, lerp(-10, 24, e));
+  r.rot(B.spine, 1, 0, 0, lerp(-24, 16, e));
+  r.rot(B.head, 1, 0, 0, 14);
+  r.limb(B.ulL, B.llL, [0.2, lerp(-0.7, 0.05, e), 1], [0.1, -1, -0.45]);
+  r.limb(B.ulR, B.llR, [-0.18, -0.95, lerp(0.2, -0.35, e)], [-0.1, -0.7, -0.8]);
+  r.limb(B.uaR, B.laR, [-0.4, 0.92, 0.12], [0.16, 1, 0.2]);
+  r.limb(B.uaL, B.laL, [0.4, 0.92, 0.12], [-0.16, 1, 0.2]);
+};
+// ---------------------------------------------------------------- the morning star: a ball on a chain is a ball on a chain
+const FLAIL = { g: null, y: 0.43, m: 0.7 };
+function flailParts(mesh) {
+  if (!FLAIL.g) {
+    const g = mesh.geometry, p = g.attributes.position.array, ix = g.index.array, S = [[], [], []];
+    for (let i = 0; i < ix.length; i += 3) {
+      const y = Math.min(p[ix[i] * 3 + 1], p[ix[i + 1] * 3 + 1], p[ix[i + 2] * 3 + 1]);
+      S[y > FLAIL.m ? 2 : y > FLAIL.y ? 1 : 0].push(ix[i], ix[i + 1], ix[i + 2]);
+    }
+    FLAIL.g = S.map((l) => {
+      const q = new T3.BufferGeometry();
+      for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+      q.setIndex(l);
+      return q;
+    });
+  }
+  const mk = (i) => { const m = new T3.Mesh(FLAIL.g[i], mesh.material); m.frustumCulled = false; return m; },
+    A_ = new T3.Group(), B_ = new T3.Group(), c = mk(1), b = mk(2);
+  mesh.geometry = FLAIL.g[0];
+  A_.position.y = FLAIL.y;
+  c.position.y = -FLAIL.y;
+  B_.position.y = FLAIL.m - FLAIL.y;
+  b.position.y = -FLAIL.m;
+  A_.add(c, B_);
+  B_.add(b);
+  mesh.add(A_);
+  return { A: A_, B: B_, p: [V3(), V3()], v: [V3(), V3()], t: -1 };
+}
+const _mfa = V3(), _mfb = V3(), _mfd = V3(), _mfq = new T3.Quaternion(), _mfq2 = new T3.Quaternion();
+function flailTick(r) {
+  const s = r.sw;
+  if (!s || r.swk !== "flail" || !s.visible) return;
+  const f = s.fl_ || (s.fl_ = flailParts(s)), now = G.time, dt = clamp(now - f.t, 0, 0.05), first = f.t < 0 || now - f.t > 0.4;
+  f.t = now;
+  r.root.updateMatrix();
+  const k = s.scale.y * r.root.scale.x, w = _mfq.copy(r.root.quaternion).multiply(s.quaternion), L = [(FLAIL.m - FLAIL.y) * k, 0.26 * k];
+  _mfa.set(0, FLAIL.y, 0).multiply(s.scale).applyQuaternion(s.quaternion).add(s.position).applyMatrix4(r.root.matrix);
+  if (first) { _mfd.set(0, -1, 0); f.p[0].copy(_mfa).addScaledVector(_mfd, L[0]); f.p[1].copy(f.p[0]).addScaledVector(_mfd, L[1]); f.v[0].set(0, 0, 0); f.v[1].set(0, 0, 0); }
+  // on her back it lies still, strapped down
+  const rest = 1 - sst(clamp((r.dk || 0) * 1.6, 0, 1)), n = 3, h = dt / n;
+  if (h > 0) for (let j = 0; j < n; j++) {
+    let top = _mfa;
+    for (let i = 0; i < 2; i++) {
+      const p = f.p[i], v = f.v[i];
+      v.y -= 24 * h;
+      v.multiplyScalar(Math.exp(-1.5 * h));
+      _mfb.copy(p).addScaledVector(v, h);
+      _mfd.subVectors(_mfb, top).normalize();
+      _mfb.copy(top).addScaledVector(_mfd, L[i]);
+      v.subVectors(_mfb, p).multiplyScalar(1 / h);
+      if (v.lengthSq() > 1600) v.setLength(40);
+      p.copy(_mfb);
+      top = p;
+    }
+  }
+  _mfq2.copy(w).conjugate();
+  _mfd.subVectors(f.p[0], _mfa).applyQuaternion(_mfq2).normalize().lerp(Y_, rest).normalize();
+  f.A.quaternion.setFromUnitVectors(Y_, _mfd);
+  _mfd.subVectors(f.p[1], f.p[0]).applyQuaternion(_mfq2).applyQuaternion(_mfq.copy(f.A.quaternion).conjugate()).normalize().lerp(Y_, rest).normalize();
+  f.B.quaternion.setFromUnitVectors(Y_, _mfd);
+}
