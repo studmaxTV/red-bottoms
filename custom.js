@@ -103,12 +103,12 @@ const CP = (() => {
       P(
         "shoes",
         "Boots",
-        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave|sixstrap:Six strap boots",
+        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave|sixstrap:Six strap boots|slouch:Slouch thigh boots|cuffed:Cuffed pirate boots",
       ),
       P(
         "extra",
         "Head piece",
-        "none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins|ushanka:Ushanka|widebrim:Wide brim|beret:Beret|devilhorns:Devil horns|royal:Stolen crown|cocktail:Cocktail hat and veil|cowboy:Cowboy hat|tophat:Top hat|peaked:Peaked cap|fedora:Fedora|catears:Latex cat ears|bunny:Bent bunny ears|plumes:Showgirl plumes|halfmask:Cracked half mask",
+        "none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins|ushanka:Ushanka|widebrim:Wide brim|beret:Beret|devilhorns:Devil horns|royal:Stolen crown|cocktail:Cocktail hat and veil|cowboy:Cowboy hat|tophat:Top hat|peaked:Peaked cap|fedora:Fedora|catears:Latex cat ears|bunny:Bent bunny ears|plumes:Showgirl plumes|halfmask:Cracked half mask|cowl:Monk hood",
       ),
       P(
         "extra2",
@@ -1208,13 +1208,13 @@ const CP_BAKED = {
   mask_4: { head: "hollow", hair: "bob", skin: "fair", top: "tank", bottom: "cargo", gloves: "wrap", shoes: "laced", c1: "soot", c2: "rust", blood: 1 },
   ash_4: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "wraps", outer: "boards", bottom: "hakama", gloves: "wrap", shoes: "ankle", c1: "coal", c2: "openvein", blood: 2 },
   ribs_5: { head: "hollow", hair: "side", skin: "porcelain", top: "navel", outer: "gunfur", bottom: "laceleg", shoes: "sixstrap", c1: "soot", c2: "openvein", blood: 0 },
-  vesper_5: { head: "priest", hair: "blunt", skin: "porcelain", top: "navel", outer: "sidecape", bottom: "garter", gloves: "opera", shoes: "lacehigh", c1: "soot", c2: "openvein", blood: 0 },
+  vesper_5: { head: "priest", hair: "blunt", skin: "porcelain", top: "navel", outer: "sidecape", bottom: "garter", gloves: "opera", shoes: "slouch", extra: "cowl", c1: "soot", c2: "openvein", blood: 0 },
   spine_5: { head: "paper", hair: "part", skin: "porcelain", top: "harness", outer: "marrow", bottom: "showgirl", gloves: "talon", shoes: "latexhigh", c1: "soot", c2: "openvein", blood: 1 },
   mask_5: { head: "hollow", hair: "bob", skin: "fair", top: "bustier", outer: "bomber", bottom: "stripes", gloves: "wrap", shoes: "sixstrap", c1: "driedblood", c2: "soot", blood: 0 },
-  ash_5: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "tank", outer: "pinned", bottom: "garter", gloves: "wrap", shoes: "sixstrap", c1: "coal", c2: "openvein", blood: 1 },
-  riot_4: { head: "stitch", hair: "nunb", skin: "grey", top: "ringsuit", bottom: "chaps", gloves: "opera", shoes: "sixstrap", extra2: "cross", c1: "soot", c2: "openvein", blood: 2 },
+  ash_5: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "corset", outer: "moto", bottom: "garter", gloves: "opera", shoes: "cuffed", c1: "soot", c2: "openvein", blood: 1 },
+  riot_4: { head: "stitch", hair: "nunb", skin: "grey", top: "navel", outer: "ripper", bottom: "showgirl", gloves: "opera", shoes: "cuffed", extra2: "cross", c1: "soot", c2: "openvein", blood: 2 },
   knox_4: { head: "brute", hair: "tail", skin: "brown", top: "crop", outer: "bomber", bottom: "flares", gloves: "box", shoes: "fight", c1: "soot", c2: "openvein", blood: 1 },
-  fang_4: { head: "grin", hair: "part", hairc: "auburn", skin: "fair", top: "cropslip", bottom: "stripes", gloves: "none", shoes: "sixstrap", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
+  fang_4: { head: "grin", hair: "part", hairc: "auburn", skin: "fair", top: "bustier", outer: "gunfur", bottom: "stripes", gloves: "black", shoes: "cuffed", extra2: "choker", c1: "driedblood", c2: "soot", blood: 1 },
   encore_4: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "ringsuit", outer: "sidecape", bottom: "stripes", gloves: "opera", shoes: "sixstrap", extra: "halfmask", c1: "soot", c2: "openvein", blood: 0 },
 };
 const cpBake = (k) => cpFiles().then((D) => cpBuild(D, cpFix(cpMake(CP_BAKED[k])))).then((a) => (A[k] = a));
