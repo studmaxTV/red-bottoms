@@ -143,10 +143,13 @@ function geo(d) {
   g.computeBoundingSphere();
   return g;
 }
+// every file carries the version of the page, so a browser never mixes an old picture with a new shape
+const FV_ = ((document.currentScript && document.currentScript.src.split("?")[1]) || "").replace(/^/, "?"),
+  fv = (f) => (FV_.length > 1 && !/[?:]/.test(f) ? f + FV_ : f);
 const loadTex = (f) =>
   new Promise((ok, no) =>
     new T3.TextureLoader().load(
-      f,
+      fv(f),
       (t) => {
         t.flipY = false;
         t.magFilter = T3.NearestFilter;
@@ -167,7 +170,7 @@ const fixG = (d, h) => {
   return g;
 };
 const getJ = (f) =>
-    fetch(f).then((r) => {
+    fetch(fv(f)).then((r) => {
       if (!r.ok) throw Error(f);
       return r.json();
     }),

@@ -1334,8 +1334,42 @@ function frame(now) {
   NET.tick(raw);
   PO.render(typeof stage === "function" ? stage() : SC, CAM);
 }
+// a plain screen that says what is wrong and what to do about it
+function stuck(t, h, fresh) {
+  let d = $("stk");
+  if (d) return;
+  d = document.createElement("div");
+  d.id = "stk";
+  d.setAttribute("role", "alert");
+  d.style.cssText = "position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(8,1,3,.94);color:#eadccb;font:20px/1.45 inherit";
+  const p = (s, c) => Object.assign(document.createElement("p"), { textContent: s, style: "margin:0;max-width:34em;" + c }),
+    b = (s, f) => Object.assign(document.createElement("button"), { textContent: s, onclick: f, style: "font:inherit;color:#fff;background:#8d0f1c;border:0;padding:12px 26px;cursor:pointer" }),
+    w = document.createElement("div");
+  w.style.cssText = "display:flex;gap:14px;flex-wrap:wrap;justify-content:center";
+  w.append(b("Try again", () => location.reload()));
+  if (fresh)
+    w.append(
+      b("Start fresh", () => {
+        try {
+          for (const k of Object.keys(localStorage)) if (/^rb_/.test(k)) localStorage.setItem("old" + k, localStorage[k]), localStorage.removeItem(k);
+        } catch {}
+        location.reload();
+      }),
+    );
+  d.append(p(t, "font-size:1.4em;color:#ff4a55"), p(h, ""), w);
+  document.body.append(d);
+}
 async function boot() {
-  R = new T3.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  try {
+    R = new T3.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  } catch (e) {
+    R = new T3.WebGLRenderer({ antialias: false });
+  }
+  // the browser can take the graphics away mid game. Say so instead of freezing
+  R.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    stuck("Your browser dropped the 3D graphics.", "Close every window of this browser, open it again and come back.");
+  });
   R.outputColorSpace = T3.LinearSRGBColorSpace;
   $("view").append(R.domElement);
   PO = new Post(R);
@@ -1458,5 +1492,6 @@ async function boot() {
 }
 boot().catch((e) => {
   console.error(e);
-  $("ltx").textContent = "Could not start: " + e.message + ". Reload to try again.";
+  if (/webgl/i.test(e.message)) stuck("Your browser has 3D graphics turned off.", "Close every window of this browser and open it again. If that does not help: browser settings, System, turn on graphics acceleration, then relaunch.");
+  else stuck("Could not start: " + e.message, "Try again first. If it keeps happening, start fresh: your girls are put aside, not deleted.", 1);
 });

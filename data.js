@@ -1186,11 +1186,12 @@ GIRLS.forEach((g) => Object.assign(g, BLADES[g.blade]));
 const BK = Object.keys(BLADES),
   okCls = (c) => c && GIRLS[c.g] && BLADES[c.b] && Array.isArray(c.guns) && c.guns.length === 2 && c.guns.every((k) => GUNS[k]);
 const CLS = (() => {
-  const s = SAVE.get("classes", []),
+  const s0 = SAVE.get("classes", []),
+    s = Array.isArray(s0) ? s0 : [],
     n = ["Bad habit", "Black mass", "Last breath", "Mercy kill", "Blood money", "Slow burn", "Kiss of death"];
   return n.map((t, i) => {
     const g = GIRLS[i];
-    return okCls(s[i]) ? { ...s[i], n: s[i].n && !/^(First|Second|Third|Fourth|Fifth|Sixth|Last) sin$/.test(s[i].n) ? s[i].n : t, o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: [...g.guns], b: g.blade };
+    return okCls(s[i]) ? { ...s[i], n: typeof s[i].n === "string" && s[i].n && !/^(First|Second|Third|Fourth|Fifth|Sixth|Last) sin$/.test(s[i].n) ? s[i].n : t, o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: [...g.guns], b: g.blade };
   });
 })();
 let CI = clamp(SAVE.get("ci", 1) | 0, 0, CLS.length - 1);

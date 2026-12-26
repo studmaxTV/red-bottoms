@@ -1397,7 +1397,7 @@ const MINE = {
   pic(e, s, i) {
     const n = s.opts.length,
       o = s.opts[(i + n) % n],
-      u = s.t === "part" && o.k !== "none" ? `itm/${s.k}_${o.k}.webp` : "";
+      u = s.t === "part" && o.k !== "none" ? fv(`itm/${s.k}_${o.k}.webp`) : "";
     if (e._u === u) return;
     e._u = u;
     e.style.visibility = "hidden";

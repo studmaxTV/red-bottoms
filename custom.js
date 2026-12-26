@@ -501,7 +501,7 @@ const cpImg = (f) =>
     const i = new Image();
     i.onload = () => ok(i);
     i.onerror = () => no(Error(f));
-    i.src = f;
+    i.src = fv(f);
   });
 let cpCv = null;
 function cpTile(D, i) {
