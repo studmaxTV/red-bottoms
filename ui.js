@@ -1164,9 +1164,9 @@ const wornSpec = (c) => {
   return cpFix(cpMake(o));
 };
 // which slot sits under which word. A slot nobody listed lands under Extras by itself
-const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Extras", "extra", "extra2"]],
+const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2"]],
   // where the camera looks for each: [height of the middle, how much height to show]
-  MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], extra2: [1.35, 0.95] };
+  MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], mask: [1.6, 0.5], extra2: [1.35, 0.95] };
 const FACE = [1.61, 0.5];
 const MINE = {
   spec: null,
@@ -1469,6 +1469,7 @@ const MINE = {
       r.solve(1 / 60, 30);
       if (r.tm || r.cl) r.tails(1 / 60, r.root.position, rootQ, cam.position);
     }
+    if (r.hn) handsTick(r, false);
     aim(r.p[B.head].y / 1.637);
     r.mat.uniforms.uRim.value.setRGB(0.12, 0.09, 0.11);
     r.mat.uniforms.uGlow.value = 0;
