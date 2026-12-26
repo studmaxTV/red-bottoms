@@ -10,10 +10,20 @@ const cpOwnSlots = () => {
   const opts = [{ k: "made", n: "As made", c: "" }, ...CP_PAL.cloth.map(([n, c]) => ({ k: n.toLowerCase().replace(/ /g, ""), n, c }))];
   return [...CP_OWN.flatMap((k) => [1, 2].map((i) => ({ k: k + "_" + i, n: i > 1 ? "Secondary" : "Primary", t: "own", of: k, opts }))), { k: "lips_1", n: "Lips", t: "own", of: "lips", opts }];
 };
+// what a piece looks like "as made" when its picture is drawn in plain grey: [main, trim]. null leaves it to the outfit colours
+const _sv = "#a9adba", _bn = "#c9bd9f", _gd = "#c8912c", _bk = "#1b191d", _rd = "#9c0f1a";
+const CP_MADE = {
+  mask: { muzzle: [_bk, _sv], veil: [_sv, _rd], bonejaw: [_bn, "#5a1418"], lacemask: [_bk, _rd], blademask: [_sv, _rd], studhalf: [_bk, _sv], ovals: [_gd, _rd], skullface: [_bn, _rd], batwing: [_bk, _rd], visor: ["#101014", _rd], bonehand: [_bn, _rd], blindfold: ["#b9af9f", _rd] },
+  extra: { oni: [_bn, _bk], halo: [_sv, _gd], fingers: [_bn, null], wire: [_sv, _rd], pins: [_bn, _rd], crest: [_bn, null], royal: [_sv, "#4a2a18"], bladecrown: [_sv, _bk], thorns: [_sv, _rd], halfmask: ["#d8d2c6", _rd] },
+  extra2: { cross: [_sv, null], iron: [_sv, _bk], fan: [_bn, null], spikes: [_sv, _bk], spine: [_bn, null], hands: [_bn, null], chain: [_sv, null], tanks: ["#6f737c", _rd], choker: [_bk, _rd], pearls: ["#dedad5", null], spikechoker: [_bk, _sv], bladechains: [_sv, _sv], pearlspike: ["#dedad5", _sv], cuban: [_gd, _rd], razors: [_sv, _sv], chainrig: [_sv, _sv], barbwrap: [_sv, _rd], razorcollar: [_bk, _sv], razorarms: [_sv, _sv] },
+};
 const cpOwn = (s, k, i) => {
   const q = CP.slots.find((a) => a.k === k + "_" + i),
     o = q && q.opts[s[q.k] | 0];
-  return o && o.c ? cpHex(o.c) : null;
+  if (o && o.c) return cpHex(o.c);
+  // metal, bone and gems come in their own colours until she picks others
+  const m = CP_MADE[k], z = m && CP.slots.find((a) => a.k === k), d = z && m[(z.opts[s[k] | 0] || {}).k], c = d && d[i - 1];
+  return c ? cpHex(c) : null;
 };
 const cpLum = (r, g, b) => r * 0.3 + g * 0.55 + b * 0.15;
 // colour T in the light the old texel had. f: how bright it was next to the rest of its kind

@@ -123,17 +123,17 @@ const CP = (() => {
       P(
         "extra",
         "Head piece",
-        "none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins|ushanka:Ushanka|widebrim:Wide brim|beret:Beret|devilhorns:Devil horns|royal:Stolen crown|cocktail:Cocktail hat and veil|cowboy:Cowboy hat|tophat:Top hat|peaked:Peaked cap|fedora:Fedora|catears:Latex cat ears|bunny:Bent bunny ears|plumes:Showgirl plumes|halfmask:Cracked half mask|cowl:Monk hood|bladecrown:Crown of blades|thorns:Thorn tiara",
+        "none:Nothing|horns:Broken horns|ram:Swept horns|oni:Horned band|halo:Halo of nails|fingers:Crown of fingers|wire:Barbed wire|crown:Black crown|crest:Bone crest|pins:Bone pins|ushanka:Ushanka|widebrim:Wide brim|beret:Beret|devilhorns:Devil horns|royal:Butcher's knife|cocktail:Cocktail hat and veil|cowboy:Cowboy hat|tophat:Top hat|peaked:Peaked cap|fedora:Fedora|catears:Latex cat ears|bunny:Bent bunny ears|plumes:Showgirl plumes|halfmask:Cracked half mask|cowl:Monk hood|bladecrown:Crown of blades|thorns:Thorn tiara",
       ),
       P(
         "extra2",
         "Neck and back",
-        "none:Nothing|cross:Chain and cross|beads:Prayer beads|iron:Iron collar|fan:Rib collar|spikes:Shoulder spikes|spine:Outer spine|hands:Gripping hands|chain:Chain and hook|tanks:Back tanks|choker:Velvet choker|pearls:Pearls|spikechoker:Spiked choker and cross|bladechains:Layered chains and blades|pearlspike:Pearls and spikes|cuban:Gold cuban chain|razors:Razor blade necklace|chainrig:Chain harness",
+        "none:Nothing|cross:Chain and cross|beads:Prayer beads|iron:Iron collar|fan:Rib collar|spikes:Shoulder spikes|spine:Outer spine|hands:Gripping skeleton hands|chain:Chain and hook|tanks:Back tanks|choker:Velvet choker|pearls:Pearls|spikechoker:Spiked choker and cross|bladechains:Layered chains and blades|pearlspike:Pearls and spikes|cuban:Gold cuban chain|razors:Razor blade necklace|chainrig:Chain harness|barbwrap:Barbed wire bondage|razorcollar:Razor blade collar|razorarms:Razor chains on both arms",
       ),
       c1,
       c2,
       { k: "blood", n: "Blood", t: "step", opts: ["Clean", "Spots", "Splashed", "Soaked", "Drenched"].map((n, i) => ({ k: "b" + i, n })) },
-      P("mask", "Face wear", "none:Nothing|muzzle:Spiked leather muzzle|veil:Chain veil|bonejaw:Bone jaw|lacemask:Black lace mask|blademask:Silver blade mask|studhalf:Studded half mask|ovals:Tinted oval glasses|skullface:Skull face plate|batwing:Batwing mask|rounds:Gold rounds|slims:Slim gold rims"),
+      P("mask", "Face wear", "none:Nothing|muzzle:Spiked leather muzzle|veil:Chain veil|bonejaw:Bone jaw|lacemask:Black lace mask|blademask:Silver blade mask|studhalf:Studded half mask|ovals:Tinted oval glasses|skullface:Skull face plate|batwing:Batwing mask|visor:Glass visor|bonehand:Skeleton hand on the jaw|blindfold:Blood blindfold"),
     ],
     colors: { hairc: CP_PAL.hair.map((a) => a[1]), skin: CP_PAL.skin.map((a) => a[1]), c1: CP_PAL.cloth.map((a) => a[1]), c2: CP_PAL.cloth.map((a) => a[1]) },
   };
