@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 22,
+const VER = 23,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -441,8 +441,8 @@ const NET = {
       r2(p.vel.z),
       A,
       r2(u),
-      (sl && sl.dm > 0) || (sl && p.sigA) ? sl.n : -1,
-      sl ? r2(sl.t / sl.d) : 0,
+      p.bf ? 6 : (sl && sl.dm > 0) || (sl && p.sigA) ? sl.n : -1,
+      p.bf ? r2(p.bf.t / HEEL_D) : sl ? r2(sl.t / sl.d) : 0,
       (p.ground ? 1 : 0) |
         (p.block ? 2 : 0) |
         (aim ? 4 : 0) |
@@ -686,7 +686,7 @@ class Ghost extends Human {
   unwind() {}
   swats() {
     const s = this.S_;
-    if (!(s[10] >= 0 && s[11] < SWAT_U) || this.cfg.fist || s[12] & 64) return false;
+    if (!(s[10] >= 0 && s[10] !== 6 && s[11] < SWAT_U) || this.cfg.fist || s[12] & 64) return false;
     t1.subVectors(P.pos, this.pos).setY(0).normalize();
     return t1.x * Math.sin(s[3]) + t1.z * Math.cos(s[3]) > 0.1;
   }
@@ -1040,12 +1040,20 @@ class Ghost extends Human {
     } else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
-      bladeSwing(this.cfg.blade, this.cfg.fist ? "punch" : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, this.pos);
+      if (s[10] === 6) AU.play("whoosh", 0.6, 0.9, this.pos);
+      else bladeSwing(this.cfg.blade, this.cfg.fist ? "punch" : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, this.pos);
     }
     this.ws = sl;
     const stl = r.stl ? steelPose(r, dt, this.cfg.two, on && !walk && !sl) : 0;
-    this.done(dt, sl ? 36 : stl ? Math.max(kk, 32) : kk);
-    placeWeapons(r, ay, az, sl || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || this.bkT > 0, bk, free);
+    const hl = s[10] === 6 && alive;
+    if (hl) {
+      // eased here, the wire is slower than the flip
+      this.hu = this.hu === undefined ? clamp(s[11], 0, 1) : Math.min(1, Math.max(this.hu + dt / HEEL_D * 0.9, Math.min(s[11], this.hu + dt / HEEL_D * 1.6)));
+      heelPose(r, this.hu, on);
+    } else this.hu = undefined;
+    this.done(dt, hl ? 50 : sl ? 36 : stl ? Math.max(kk, 32) : kk);
+    if (hl) heelTrail(r, this.hu);
+    placeWeapons(r, ay, az, (sl && !hl) || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || this.bkT > 0, bk, free);
     if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
     trail(r, sl || st === 9, [1, 0.1, 0.2]);

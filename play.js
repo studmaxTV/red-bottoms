@@ -1478,12 +1478,18 @@ const BRK = () => (P.brk > 0 ? 0.5 : 1);
 function doSlash(up) {
   if (P.stunT > 0 || P.sigA) return;
   if (P.slash && P.slash.t < P.slash.d * 0.55) return;
+  if (P.bf && !up) {
+    if (P.bf.t < 0.34) return;
+    P.bf = null;
+  }
   P.aimT = 0.7;
   P.tr = null;
   // launcher needs the floor. In the air the same key hammers them down instead
+  const heel = up && !!nearestFoe(4.4, 0.3);
   if (up) {
     if (P.upCd > 0) return;
     P.upCd = 0.55;
+    if (P.bf) return;
     if (!P.ground && P.air > 0.12) {
       P.rail = null;
       P.slash = { n: 2, t: 0, d: 0.34, dm: 74, rg: 3.3, kb: 3, hits: 1, done: 0, hit: false, set: new Set(), dn: 1, last: 0 };
@@ -1496,18 +1502,21 @@ function doSlash(up) {
       }
       return;
     }
+    // nobody within reach: over backwards, out of the way
+    if (!heel) return backflip();
   }
   // she was leaning on the stone: it gets shoved, and that is the first cut
   const lean = ME.blade === "tomb" && !up && !P.slash && P.fid && P.fid.n === 14 && RG.dk >= 1 && P.ground;
   const cont = lean || P.slash || G.time - P.slashEnd < 0.42,
-    cold = !cont && !ME.arm && !ME.fist && !P.block && !fpv() && P.brk <= 0 && G.time - (P.drew ?? -9) > 1.4;
+    cold = !cont && !up && !ME.arm && !ME.fist && !P.block && !fpv() && P.brk <= 0 && G.time - (P.drew ?? -9) > 1.4;
   P.drew = G.time;
   if (cold) AU.play("tick", 0.5, 0.7);
   if (!cont) P.combo = 0;
   if (lean) P.combo = 1;
   P.bsh = 0;
   const i = P.combo % ME.combo.length,
-    c = up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
+    kick = up && !fpv(),
+    c = kick ? [6, HEEL_D, 56, 3.1, 4, 1] : up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
   P.slash = {
     n: c[0],
     t: cold ? -(TOSS[ME.blade] || 0.15) : 0,
@@ -1526,10 +1535,11 @@ function doSlash(up) {
   if (!up) P.combo++;
   P.rel = 0;
   P.bq = 0;
-  if ((up || c[2] > 70) && !ME.fist && !/^(katana|cleaver|sickle|kunai|rapier|stakes|mhook)$/.test(ME.blade) && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.86, 1));
+  if (!kick && (up || c[2] > 70) && !ME.fist && !/^(katana|cleaver|sickle|kunai|rapier|stakes|mhook)$/.test(ME.blade) && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.86, 1));
   const wait = ME.blade === "tomb" && !up && !fpv() ? (c[0] === 0 ? 0.2 : cold ? TOSS.tomb : 0) : 0;
   if (ME.blade === "tomb" && !up && !fpv()) c[0] === 0 ? later(c[1] * TIP.hit, () => (AU.play(snd("h_stone", "thud"), 0.6, 1.15), AU.play("thud", 0.5, 0.8))) : cold && (AU.play("v_toss", 0.6, 0.8), later(TOSS.tomb - 0.05, () => AU.play("v_catch", 0.7, 0.8)));
-  if (snd("b_" + ME.blade) || BMIX[ME.blade]) later(wait, () => bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1));
+  if (kick) (AU.play("whoosh", 0.8, 0.8), AU.play("slash3", 0.35, 1.3));
+  else if (snd("b_" + ME.blade) || BMIX[ME.blade]) later(wait, () => bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1));
   else if (ME.k === "riot") AU.play("saw", P.slash.hits > 3 ? 0.42 : 0.26, P.slash.hits > 3 ? 1 : 1.2);
   else if (ME.fist) AU.play("punch", 0.55, c[2] > 60 ? 0.8 : 1.1);
   else
@@ -1547,7 +1557,7 @@ function doSlash(up) {
     P.vel.z += Math.cos(P.yaw) * 3.4;
   }
   if (!P.ground && P.hang > 0 && P.vel.y < 1) P.vel.y = 1;
-  if (up) {
+  if (up && !kick) {
     P.vel.y = 9.6;
     P.ground = false;
     P.air = 1;
@@ -1610,8 +1620,9 @@ function slashHit() {
     }
     FXV.stop = Math.max(FXV.stop, s.dm > 70 ? 0.085 : 0.035);
     FXV.shake += 0.04 + s.dm * 0.0004;
-    AU.play(cutSnd(ME.blade, ME.fist ? "thud" : "hit"), 0.8);
-    style(s.dn ? "Spiked" : P.ground ? (s.up ? "Launcher" : "Slash") : "Air slash", P.ground ? 12 : 20);
+    if (s.n === 6) (AU.play(snd("h_fist", "thud"), 0.9, 0.85), AU.play("thud", 0.6, 0.7));
+    else AU.play(cutSnd(ME.blade, ME.fist ? "thud" : "hit"), 0.8);
+    style(s.dn ? "Spiked" : s.up ? "Launcher" : P.ground ? "Slash" : "Air slash", P.ground ? 12 : 20);
   }
 }
 // both fists and a heel into the floor. The further she fell, the more of it they get
@@ -3322,7 +3333,7 @@ function updP(dt) {
     const onW = p.wallT > 0;
     let gr = (p.vel.y > 0 && I.jumpH ? 25 : p.vel.y > 0 ? 31 : 33) * (TW.k === "moon" ? 0.42 : 1);
     // air blades hold you up for a moment, on a budget
-    if (p.slash && !p.ground && p.hang > 0 && !p.slash.dn) {
+    if (p.slash && !p.ground && p.hang > 0 && !p.slash.dn && !p.bf) {
       gr = 8;
       p.hang -= dt;
     }
@@ -3536,12 +3547,13 @@ function updP(dt) {
     p.rail = null;
     p.pos.set(W.M.spawn[0], 3, W.M.spawn[1]);
   }
+  heelTick(dt);
   if (p.slash) {
     const s = p.slash;
     s.t += dt;
     p.aimT = Math.max(p.aimT, 0.35);
     const HW = !s.up && !s.dn && !fpv() && (HV_HIT[ME.blade] || 0)[s.n],
-      w0 = s.d * (HW ? HW[0] : 0.16),
+      w0 = s.d * (HW ? HW[0] : s.n === 6 ? 0.2 : 0.16),
       w1 = s.d * (HW ? HW[1] : s.hits > 1 ? 0.95 : 0.62);
     if (s.t > w0 && s.t < w1) {
       if (s.hits > 1) {
@@ -4145,6 +4157,14 @@ function animP(dt, w, sp) {
     if (r.gun.length < 2 && e > 0.3) r.limbC(B.uaL, B.laL, [0.34, -1, -0.04], [0.12, -0.8, 0.42]);
     k = 30;
   }
+  // the heel launch and the backflip take her whole body
+  const hl = fp ? -1 : p.bf ? p.bf.t / HEEL_D : sl && sl.n === 6 ? sl.t / sl.d : -1;
+  if (hl >= 0) {
+    heelPose(r, hl, on);
+    r.stiffA = 1;
+    r.lk = 0;
+    if (hl > 0.2) gnd = false;
+  }
   r.quick = I.fire || p.zm > 0;
   r.pre = !!(sl && sl.t < 0);
   if (!(p.slide > 0 && p.ground)) {
@@ -4160,7 +4180,7 @@ function animP(dt, w, sp) {
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);
   if (fp) r.drop = -r.lo;
-  placeWeapons(r, ay, az, (melee && !(sl && sl.t < (GRIP[r.swk] ? -0.1 : -0.02))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
+  placeWeapons(r, ay, az, (melee && !(sl && (sl.n === 6 || sl.t < (GRIP[r.swk] ? -0.1 : -0.02)))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
   if (p.fid && !fp && free) idleWep(r, p.fid);
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);
@@ -4181,7 +4201,8 @@ function animP(dt, w, sp) {
               : I.slide || p.slide > 0 ? 0 : clamp((v - 12) / 12, 0, 0.9),
     );
   }
-  trail(r, (sl && sl.t < sl.d * 0.8) || (p.sigA && (p.sigA.k === "ribs" || (p.sigA.ph && p.sigA.k !== "riot" && p.sigA.k !== "spine"))), [1, 0.4, 0.5]);
+  if (hl >= 0) heelTrail(r, hl);
+  trail(r, (sl && sl.n !== 6 && sl.t < sl.d * 0.8) || (p.sigA && (p.sigA.k === "ribs" || (p.sigA.ph && p.sigA.k !== "riot" && p.sigA.k !== "spine"))), [1, 0.4, 0.5]);
   deck(r, dt, fp);
   tailP(dt);
   const ra = p.rage > 0 ? 0.35 + 0.2 * Math.sin(G.time * 20) : 0,

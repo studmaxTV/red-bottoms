@@ -49,7 +49,7 @@ const ACT = [
   ["grab", "Hook", "KeyF", "Flips you on a rail"],
   ["slash", "Slash", "Mouse1", "Deflects in the air"],
   ["block", "Parry", "Mouse3", "Hold to guard"],
-  ["up", "Launch", "KeyQ", "Spikes them in the air"],
+  ["up", "Launch", "KeyQ", "Kicks them up. Nobody there: backflip"],
   ["sig", "Ability", "KeyE"],
   ["fin", "Finisher", "KeyX"],
   ["rel", "Reload", "KeyR"],

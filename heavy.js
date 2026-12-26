@@ -318,3 +318,65 @@ function plantLock(r) {
     }
   }
 }
+
+// ---------------------------------------------------------------- the launch: low, then a heel goes up through them and she goes all the way over
+// nobody in reach: the same flip carries her back and away. n 6 on the wire
+const HEEL_D = 0.6, HEEL_UP = 0.11;
+const HEEL = clip([
+  [0, { rx: 16, y: -0.1, sx: 16, lL: [0.3, -0.75, 0.75, 0.15, -1, -0.3], lR: [-0.3, -0.85, -0.5, -0.15, -0.6, -0.9], aL: [0.6, -0.7, 0.4, 0.4, -0.9, 0.3], aR: [-0.6, -0.6, -0.6, -0.6, -0.8, -0.4] }],
+  [0.14, { rx: 26, y: -0.34, sx: 26, hx: -24, lL: [0.4, -0.35, 0.9, 0.2, -1, -0.35], lR: [-0.45, -0.6, -0.7, -0.3, -0.35, -1], aL: [0.35, -0.95, 0.25, 0.2, -1, 0.2], aR: [-0.8, -0.3, -0.7, -0.7, 0.3, -0.7] }],
+  [0.3, { rx: -30, y: 0, sx: -14, hx: -10, lL: [0.1, -1, -0.2, 0.05, -1, -0.4], lR: [-0.12, -0.1, 1, -0.08, 0.25, 1], fR: 40, aL: [0.5, -0.8, -0.3, 0.3, -1, -0.2], aR: [-0.8, -0.2, -0.6, -0.7, -0.4, -0.7] }],
+  [0.44, { rx: -105, sx: -20, cx: -14, lR: [-0.08, 0.5, 1, -0.05, 0.7, 1], lL: [0.12, -0.9, 0.2, 0.06, -1, -0.5], aL: [0.5, 0.8, -0.4, 0.3, 1, -0.3], aR: [-0.6, 0.7, -0.4, -0.4, 1, -0.3] }],
+  [0.62, { rx: -215, sx: -10, lR: [-0.1, -0.3, 1, -0.05, -0.4, 1], lL: [0.14, -0.3, 0.9, 0.06, -1, -0.2], aL: [0.7, 0.2, -0.4, 0.5, 0.1, -0.7], aR: [-0.7, 0.2, -0.4, -0.5, 0.1, -0.7] }],
+  [0.82, { rx: -335, sx: 4, lL: [0.16, 0, 1, 0.08, -1, -0.4], lR: [-0.16, -0.8, 0.2, -0.08, -1, -0.5], aL: [0.9, 0.1, 0.2, 0.7, 0.3, 0.5], aR: [-0.9, 0.1, 0.2, -0.7, 0.3, 0.5] }],
+  [1, { rx: -360, sx: 6, lL: [0.16, -0.3, 0.9, 0.08, -1, -0.5], lR: [-0.16, -0.95, -0.1, -0.08, -0.8, -0.7], aL: [0.9, -0.1, 0.3, 0.6, 0.4, 0.6], aR: [-0.9, -0.1, 0.3, -0.6, 0.4, 0.6] }],
+]);
+// takes the place of everything that was posed before it. on: still on the floor
+function heelPose(r, u, on) {
+  r.zero();
+  r.tw = 0;
+  r.tag = r.tagA = "heel";
+  lay(r, sample(HEEL, clamp(u, 0, 1)));
+  r.pl = on && u < 0.25 ? 2 : 0;
+  r.lk = 0;
+}
+// a red streak behind the kicking heel. After solve
+function heelTrail(r, u) {
+  if (u < 0.16 || u > 0.7) return void (r.hlp = null);
+  r.root.updateMatrix();
+  const p = r.hand(B.ftR, V3(), 1).applyMatrix4(r.root.matrix);
+  if (r.hlp && r.hlp.distanceToSquared(p) < 4) {
+    const q = r.hlp;
+    for (let i = 0; i < 4; i++) parts.push({ p: q.clone().lerp(p, i / 4), v: V3(), t: 0, l: 0.2, s: 0.1, c: [1, 0.03, 0.09], g: 0, add: 1 });
+  }
+  r.hlp = p;
+}
+function backflip() {
+  P.bf = { t: 0, up: 0 };
+  P.upCd = 0.95;
+  P.inv = Math.max(P.inv, 0.42);
+  P.aimT = Math.max(P.aimT, 0.6);
+  P.tr = P.land = P.slash = P.fid = null;
+  P.slide = P.roll = P.dashT = P.fwd = P.bsh = 0;
+  AU.play("whoosh", 0.55, 1.15);
+}
+// both flips leave the floor a moment after the key
+function heelTick(dt) {
+  const s = P.slash, b = P.bf, q = b || (s && s.n === 6 ? s : null);
+  if (!q) return;
+  if (b) b.t += dt;
+  if (!q.off && q.t >= HEEL_UP) {
+    q.off = 1;
+    P.vel.y = b ? 7.6 : 8.2;
+    if (b) {
+      const f = flat(), w = wish(), x = w.x * f.z - w.z * f.x; // she can bend it to one side
+      P.vel.x = -f.x * 11.5 + f.z * x * 6;
+      P.vel.z = -f.z * 11.5 - f.x * x * 6;
+    }
+    P.ground = false;
+    P.air = 1;
+    squash(4);
+    AU.play("jump", 0.6, 0.9);
+  }
+  if (b && (b.t >= HEEL_D || (b.off && b.t > 0.3 && P.ground) || P.rail || P.sigA || !P.alive || DU || P.stunT > 0)) P.bf = null;
+}
