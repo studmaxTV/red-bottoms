@@ -1,0 +1,35 @@
+/* the pause screen, alone and online: what you can do on the left, your classes dealt out as cards along the bottom */
+#pause .in, #live .in { position: absolute !important; inset: 0 !important; width: auto !important; max-width: none !important; max-height: none !important; padding: 5vh 4vw 0 !important; display: grid !important; grid-template: auto auto minmax(0, 1fr) auto auto / auto minmax(0, 1fr); align-content: start; justify-items: start; gap: 0 !important; overflow: visible !important; text-align: left; clip-path: none !important; }
+#pause { background: linear-gradient(180deg, #0009 0, #0003 30%, #0008 58%, #000e 80%) !important; }
+#live { background: linear-gradient(180deg, #0007 0, #0002 30%, #0007 58%, #000d 80%) !important; }
+:is(#pause, #live) :is(h2, #rst, #lvs, .ls) { grid-column: 1; }
+:is(#pause, #live) h2 { margin: 0 0 0.12em !important; line-height: 0.95; }
+:is(#pause, #live) .ls { display: grid !important; grid-template-columns: auto !important; justify-items: start; gap: 0.15em !important; margin-top: 0.8em; align-self: start; }
+#pause #qt { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; margin: 0 !important; }
+.deckc { grid-column: 1/-1; grid-row: 5; width: 100%; padding: 0 0 3.4vh; }
+.deckc p { margin: 0 0 0.45em !important; }
+.deckc p span { color: #ff4a50; margin-left: 0.5em; }
+.cll { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; width: 100%; max-width: calc(170px * 9); }
+.cll button { position: relative; display: block; min-width: 0; min-height: 0; margin: 0; padding: 0 0 8px; text-align: left; background: #0a0304e8; border: 0; box-shadow: inset 0 0 0 1px #5b1420; cursor: pointer; transition: translate 0.12s; }
+.cll button::before, .cll button::after { display: none !important; }
+.cll .fc { display: block; width: 100%; height: 13vh; background: #1c0305 center 22%/cover no-repeat; -webkit-mask: linear-gradient(#000 65%, #0000); mask: linear-gradient(#000 65%, #0000); filter: saturate(0.55) brightness(0.75); }
+.cll b { display: block; margin: -0.75em 0 0; padding: 0 9px; position: relative; font: 400 25px/1 var(--bl); color: #eed8d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 #000, 0 0 8px #000; }
+.cll .cw { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; padding: 6px 9px 0; }
+.cll .cw .pic { display: block; width: 100%; height: 4.2vh; min-height: 24px; filter: brightness(0.85); }
+.cll .cw .pic:nth-child(3) { grid-column: 1/3; height: 3.2vh; }
+.cll button:hover, .cll button:focus-visible { translate: 0 -6px; box-shadow: inset 0 0 0 2px #eed8d0; outline: 0; }
+.cll .on { background: #7c0a12; box-shadow: inset 0 0 0 2px #ff1d25; }
+.cll .on .fc, .cll button:hover .fc { filter: none; }
+.cll .on .pic { filter: none; }
+@media (max-height: 560px) {
+  :is(#pause, #live) .in { padding: 10px 20px 0 !important; }
+  :is(#pause, #live) h2 { font-size: 34px !important; }
+  :is(#pause, #live) .ls { grid-template-columns: auto auto !important; gap: 0 26px !important; margin-top: 4px; }
+  .cll { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 112px; overflow-x: auto; padding-top: 6px; touch-action: pan-x; }
+  .cll .fc { height: 54px; } .cll .cw { display: none; } .cll b { font-size: 21px; }
+  .deckc { padding-bottom: 10px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cll { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; overflow-x: auto; padding-top: 6px; touch-action: pan-x; }
+  #pause #qt { grid-column: 1/-1; grid-row: 4; justify-self: start; margin-bottom: 16px !important; }
+}

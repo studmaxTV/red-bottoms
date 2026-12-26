@@ -44,6 +44,15 @@ function backOf(r) {
   } catch (e) {}
   return (g.bk = o);
 }
+const hipFwd = (r, K) => {
+  if (K.zf === undefined && r.sw) {
+    const g = r.sw.geometry || (r.sw.children[0] && r.sw.children[0].geometry);
+    if (!g) return 0;
+    g.boundingBox || g.computeBoundingBox();
+    K.zf = clamp(((g.boundingBox.min.z + g.boundingBox.max.z) / 2) * K.s + 0.045, 0.02, 0.17);
+  }
+  return K.zf || 0;
+};
 const cBasis = (q, y, x) => {
   // y: to the tip, x: about where the flat side looks
   _cX.copy(x).addScaledVector(y, -x.dot(y)).normalize();
@@ -55,8 +64,9 @@ function stowAt(r, m, p, q) {
   const K = CARRY[r.swk] || CARRY0, b = backOf(r), S = r.sg, U = r.U, mv = r.cmv || 0;
   if (K.hip) {
     // on the outside of the hip, a little behind the seam, edge to the back. It trails when she runs
-    p.set(-(b.h + 0.028) * m, K.y * U, -0.035).applyQuaternion(r.c[0]).add(r.p[0]);
-    _cD.set(-0.1 * m, -1, -0.12 - 0.5 * mv - (S ? clamp(S.a, -0.25, 0.7) * 0.7 : 0)).normalize().applyQuaternion(r.c[0]);
+    // a curved blade hangs with its curve round the thigh: its middle sits on the seam, not its grip
+    p.set(-(b.h + 0.012) * m, K.y * U, hipFwd(r, K)).applyQuaternion(r.c[0]).add(r.p[0]);
+    _cD.set(-0.06 * m, -1, -0.04 - 0.4 * mv - (S ? clamp(S.a, -0.25, 0.7) * 0.6 : 0)).normalize().applyQuaternion(r.c[0]);
     _cN.set(1, 0, 0).applyQuaternion(r.c[0]);
     cBasis(q, _cD, _cN);
     // Z must look behind her
@@ -153,7 +163,45 @@ function scabbard() {
   }
   return new T3.Mesh(SCAB[0], SCAB[1]);
 }
+// a leather loop on the belt that holds a small blade by its grip, one on each hip
+let FROG = null;
+function frogs(r) {
+  const K = CARRY[r.swk], on = !!(K && K.hip) && r.sw.visible && !(r === RG && fpv()) && !r.noW;
+  if (!on && !r.frg) return;
+  if (!FROG) {
+    const G = [], add = (w, h, d, x, y, z, c) => {
+      const q = new T3.BoxGeometry(w, h, d).toNonIndexed(), n = q.attributes.position.count;
+      q.translate(x, y, z);
+      const a = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) a.set(c, i * 4);
+      G.push([q.attributes.position.array, q.attributes.normal.array, a]);
+    }, L = [0.05, 0.03, 0.04, 0.5], M_ = [0.62, 0.55, 0.45, 1], R_ = [0.5, 0.03, 0.05, 0.9];
+    // back plate against her hip, two bands round the grip, a buckle
+    add(0.012, 0.19, 0.075, 0.026, 0.025, 0, L);
+    for (const y of [-0.03, 0.05]) {
+      add(0.06, 0.03, 0.01, 0, y, 0.034, R_); add(0.06, 0.03, 0.01, 0, y, -0.034, R_); add(0.01, 0.03, 0.074, -0.03, y, 0, R_);
+      add(0.006, 0.022, 0.026, -0.037, y, 0, M_);
+    }
+    const J = (i, k) => { const o = new Float32Array(G.reduce((s, g) => s + g[i].length, 0)); let n = 0; for (const g of G) { o.set(g[i], n); n += g[i].length; } return new T3.BufferAttribute(o, k); };
+    const g = new T3.BufferGeometry();
+    g.setAttribute("position", J(0, 3)); g.setAttribute("normal", J(1, 3)); g.setAttribute("acol", J(2, 4));
+    g.setAttribute("uv", new T3.BufferAttribute(new Float32Array((g.attributes.position.count) * 2).fill(0.5), 2));
+    FROG = [g, ps2(null)];
+    FROG[1].side = T3.DoubleSide;
+  }
+  if (!r.frg) { r.frg = [new T3.Mesh(FROG[0], FROG[1]), new T3.Mesh(FROG[0], FROG[1])]; r.root.add(...r.frg); }
+  r.frg.forEach((f, i) => {
+    f.visible = on;
+    if (!on) return;
+    const m = i ? -1 : 1, b = backOf(r);
+    stowAt(r, m, f.position, f.quaternion);
+    // upright on the belt, the plate towards her
+    f.quaternion.copy(r.c[0]);
+    f.scale.set(m, 1, 1);
+  });
+}
 function scabTick(r) {
+  frogs(r);
   const K = CARRY[r.swk];
   if (!K || !K.sh) {
     if (r.scb) r.scb.visible = false;

@@ -49,11 +49,13 @@ const MPICK = {
     $("sg-mnm").textContent = q.n;
     $("sg-mtx").textContent = q.t || "";
     const p = $("sg-mpic");
-    p.style.backgroundImage = `url(mpc_${q.k || "any"}.webp)`;
-    p.classList.remove("gone");
+    // straight to the real map. Only "any map" has nothing to fly through
+    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp)";
+    p.classList.toggle("gone", !!q.k && this.ok2 === 1);
+    this.ok2 = q.k ? 1 : 0;
     this.want = q.k;
     this.ok = 0;
-    this.wt = 0.28;
+    this.wt = 0.06;
     AU.play("tick", 0.22, 1.5);
   },
   // the real map, once you rest on it for a moment. She steps out of the picture, the camera drifts
@@ -251,7 +253,7 @@ function sigWire() {
   SGO.build();
   SGN.build();
   $("sca").onclick = () => MPICK.open("story");
-  $("str").onclick = () => MPICK.open("train");
+  $("str").onclick = () => { window.__s = 0; begin("train"); };
   $("dco").onclick = () => { SGN.pick("coop"); openOnline(); };
   $("ojn").onclick = () => { window.__s = 0; goOnline($("ocd").value); };
 }

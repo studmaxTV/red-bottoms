@@ -337,7 +337,13 @@ const LIVE = {
     const on = this.next >= 0 ? this.next : CI;
     $(id).replaceChildren(
       ...CLS.map((c, i) => {
-        const b = el("button", i === on ? "on" : "", c.n);
+        // a card: who she is, what she carries
+        const b = el("button", i === on ? "on" : ""), f = el("i", "fc"), w = el("span", "cw");
+        if (c.c) MINE.face(c, (u) => (f.style.backgroundImage = `url(${u})`));
+        else f.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp)`;
+        w.append(...[...c.guns, c.b].map((k) => pic(el("i", "pic"), k)));
+        b.append(f, el("b", "", c.n), w);
+        b.setAttribute("aria-label", c.n);
         b.setAttribute("aria-pressed", i === on ? "true" : "false");
         b.onclick = () => this.pick(i);
         return b;
@@ -381,18 +387,16 @@ const liveMenu = () => LIVE.open();
   };
   add(
     "live",
-    `<section id="live" class="scr"><div class="in"><h2>Still live</h2><p id="lvs"></p><nav class="ls"><button class="bk" id="lvr">Back to the fight</button><button id="lvi">Copy invite link</button><button id="lvo">Options</button><button id="lvk">Keybinds</button><button id="lvq">Leave</button></nav><p class="cap">Change class</p><div class="row cll" id="lcl"></div><p id="lclt" class="cap"></p></div></section>`,
+    `<section id="live" class="scr"><div class="in"><h2>Still live</h2><p id="lvs"></p><nav class="ls"><button class="bk" id="lvr">Back to the fight</button><button id="lvi">Copy invite link</button><button id="lvo">Options</button><button id="lvk">Keybinds</button><button id="lvq">Leave</button></nav><div class="deckc"><p class="cap">Change class <span id="lclt"></span></p><div class="cll" id="lcl"></div></div></div></section>`,
   );
   if (!$("dnm")) $("deal").insertAdjacentHTML("afterbegin", `<p id="dnm"><b>Sable</b><i></i></p>`);
   if (!$("rpl"))
     document.body.insertAdjacentHTML("beforeend", `<div id="rpl"><b>How <span id="rpn"></span> got you</b><i>${TOUCH ? "Tap" : "Space"} to skip</i></div><div id="trn"><b></b><span></span></div>`);
-  if (!$("pcl")) $("pause").querySelector(".ls").insertAdjacentHTML("afterend", `<p class="cap">Change class</p><div class="row cll" id="pcl"></div><p id="pclt" class="cap"></p>`);
+  if (!$("pcl")) $("pause").querySelector(".ls").insertAdjacentHTML("afterend", `<div class="deckc"><p class="cap">Change class <span id="pclt"></span></p><div class="cll" id="pcl"></div></div>`);
   document.head.insertAdjacentHTML(
     "beforeend",
     `<style id="livecss">
 #lvr{color:#fff3dc!important}#live{background:linear-gradient(90deg,#050103cc,#05010366)}#live .in{max-height:100vh;overflow:auto}
-.cll button{min-height:44px;padding:4px 12px;font:400 17px/1.1 var(--sc);border:1px solid #7c6a58;background:#0a0407cc}.cll .on{border-color:var(--w);background:var(--d)}.cll button:focus,.cll button:hover{border-color:var(--r);color:#ffb3b0}
-#lclt:empty,#pclt:empty{display:none}
 #rpl,#trn{position:fixed;left:0;right:0;text-align:center;pointer-events:none;display:none;font:400 30px/1.1 var(--sc);text-shadow:0 2px 0 #000,0 0 12px #000;z-index:4}#rpl{bottom:9vh}#rpl.on,#trn.on{display:block}#rpl i,#trn span{display:block;font:400 18px/1.4 var(--sc);color:#d9c3a8}#trn{top:12px}#trn b{font-weight:400;font-size:40px}
 #dnm{position:absolute;left:0;right:0;top:3vh;text-align:center;font:400 22px/1.2 var(--sc);text-shadow:0 2px 0 #000,0 0 12px #000}#dnm b{display:block;font:400 min(9vh,64px)/1 var(--bl);color:var(--r)}#dnm i{font-style:normal}
 .rep #hud{opacity:0}.rep #touch{opacity:0}

@@ -3245,13 +3245,30 @@ function updP(dt) {
       gr = 0;
       p.glide = 1;
     }
+    // a wall right beside you while you fly past counts, you do not have to bump into it
+    if (!p.ground && p.wallK <= 0.02 && p.alive && w.lengthSq() > 0.2 && p.dashT <= 0 && sp > 4 && p.run < 2) {
+      let bd = 0.62;
+      for (const b of near(p.pos.x, p.pos.z)) {
+        if (b.edge || slim(b) || b.y1 - p.pos.y < 1.4 || b.y0 > p.pos.y + 0.5) continue;
+        const inX = p.pos.x > b.x0 && p.pos.x < b.x1, inZ = p.pos.z > b.z0 && p.pos.z < b.z1;
+        let nx = 0, nz = 0, d = 9;
+        if (inZ) { nx = p.pos.x < b.x0 ? -1 : 1; d = (nx < 0 ? b.x0 - p.pos.x : p.pos.x - b.x1) - p.r; }
+        else if (inX) { nz = p.pos.z < b.z0 ? -1 : 1; d = (nz < 0 ? b.z0 - p.pos.z : p.pos.z - b.z1) - p.r; }
+        if (d < bd && d > -0.3 && p.vel.x * nx + p.vel.z * nz < 1.5) {
+          bd = d;
+          p.wn = { x: nx, z: nz, top: b.y1, b };
+          p.wallK = 0.06;
+        }
+      }
+    }
     if (!p.ground && p.wallK > 0 && p.wn && p.alive && w.lengthSq() > 0.2 && p.dashT <= 0 && !p.sigA) {
       const into = -(w.x * p.wn.x + w.z * p.wn.z),
         ta = V3(-p.wn.z, 0, p.wn.x);
-      if (ta.x * w.x + ta.z * w.z < 0) ta.negate();
-      const al = ta.x * w.x + ta.z * w.z;
+      // which way along it: the keys say, or how you are already flying when you look nearly straight at it
+      if (Math.abs(ta.x * w.x + ta.z * w.z) > 0.3 ? ta.x * w.x + ta.z * w.z < 0 : ta.x * p.vel.x + ta.z * p.vel.z < 0) ta.negate();
+      const al = Math.max(ta.x * w.x + ta.z * w.z, ta.x * p.vel.x + ta.z * p.vel.z > 4.5 ? 0.31 : 0);
       // walls carry you sideways only, never straight up
-      if (al > 0.45 && into > -0.25 && p.run < 2) {
+      if (al > 0.3 && into > -0.35 && p.run < 2) {
         if (!onW) {
           p.vel.y = Math.max(p.vel.y, 2.8);
           style("Wall run", 14);
@@ -3261,7 +3278,8 @@ function updP(dt) {
         const s = clamp(sp, p.sprint ? 13.6 : 11, 17);
         p.vel.x = ta.x * s - p.wn.x * 1.5;
         p.vel.z = ta.z * s - p.wn.z * 1.5;
-        p.vel.y = Math.max(p.vel.y, -1.2);
+        // the speed of a jump does not turn into height here
+        p.vel.y = clamp(p.vel.y, -1.2, 3.6);
         gr = 5;
         p.wallT = 0.1;
         p.wmode = p.wn.x * -Math.cos(p.yaw) + p.wn.z * Math.sin(p.yaw) > 0 ? "l" : "r";

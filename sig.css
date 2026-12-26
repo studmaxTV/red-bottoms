@@ -2,9 +2,11 @@
    Only alive under html.sig (sig.js puts it there). Panels have no boxes: space and a red block under the chosen thing do that work */
 @font-face { font-family: Jq; src: url(fonts/jacquard-24.woff2) format("woff2"); font-display: block; }
 /* its capitals A, O, P and U read as other letters, so those four come from the other blackletter */
-@font-face { font-family: Jq; src: url(fonts/pirata.woff2) format("woff2"); size-adjust: 80%; font-display: block; unicode-range: U+41, U+4F, U+50, U+55; }
-@font-face { font-family: T5; src: url(fonts/tiny5.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: Bc; src: url(fonts/bitcount.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: Jq; src: url(fonts/pirata.woff2) format("woff2"); size-adjust: 80%; font-display: block; unicode-range: U+41, U+4F-52, U+55; }
+@font-face { font-family: T5; src: url(fonts/grenze.woff2) format("woff2"); size-adjust: 116%; font-display: block; }
+@font-face { font-family: Bc; src: url(fonts/jacquard-24.woff2) format("woff2"); size-adjust: 118%; font-display: block; }
+@font-face { font-family: Bc; src: url(fonts/pirata.woff2) format("woff2"); size-adjust: 94%; font-display: block; unicode-range: U+41, U+4F-52, U+55; }
+@font-face { font-family: Bc; src: url(fonts/grenze.woff2) format("woff2"); size-adjust: 125%; font-display: block; unicode-range: U+20-40, U+5B-60; }
 .sig {
   --bl: Jq, "Old English Text MT", serif; --p8: Jq, serif; --sc: T5, monospace; --rm: T5, monospace; --dt: Bc, T5, monospace;
   --rd: #d00a10; --hot: #ff1d25; --dk: #3a0508; --bone: #eed8d0; --mut: #c99a94; --hair: #d00a1040; --glass: #000; --x: none; --cold: #28c4ff;
@@ -26,11 +28,11 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig .hd2 h2 { font-size: min(4.6em, 10vh) !important; margin: 0; }
 .sig :is(.tx, #best, #pwl, #gsk p, .cap, .sm, #rst, #lvs), .sig .scr p { color: var(--mut) !important; font-family: T5, monospace; font-size: max(16px, 1.15em); line-height: 1.2; letter-spacing: 0.02em; }
 /* ---- things you press */
-.sig .scr .ls button { font: 400 1.5em/1 var(--dt); text-transform: uppercase; letter-spacing: 0.02em; color: var(--bone); text-shadow: 0.09em 0 #8d070d; padding: 0.22em 0.4em 0.26em; margin-left: -0.4em; min-height: 0; transition: none; width: max-content; }
+.sig .scr .ls button { font: 400 1.5em/1 var(--dt); text-transform: none; letter-spacing: 0.02em; color: var(--bone); text-shadow: 0.09em 0 #8d070d; padding: 0.22em 0.4em 0.26em; margin-left: -0.4em; min-height: 0; transition: none; width: max-content; }
 .sig .scr .ls button::after, .sig .scr .ls button::before { display: none !important; }
 .sig .scr .ls :is(button:hover, button:focus, .on) { background: var(--rd) !important; color: #000 !important; text-shadow: none !important; }
 .sig :is(#menu, #pause, #live, #dif) .ls { gap: 0.1em !important; }
-.sig .scr .bk, .sig #no, .sig .big, .sig #ojn { font: 400 1.25em/1 var(--dt) !important; text-transform: uppercase; letter-spacing: 0.02em; clip-path: none !important; background: #000 !important; color: var(--bone) !important; box-shadow: inset 0 0 0 2px var(--rd) !important; padding: 0.55em 0.9em 0.6em !important; min-height: 44px; border: 0; }
+.sig .scr .bk, .sig #no, .sig .big, .sig #ojn { font: 400 1.25em/1 var(--dt) !important; text-transform: none; letter-spacing: 0.02em; clip-path: none !important; background: #000 !important; color: var(--bone) !important; box-shadow: inset 0 0 0 2px var(--rd) !important; padding: 0.55em 0.9em 0.6em !important; min-height: 44px; border: 0; }
 .sig .scr .bk::before, .sig #no::before { width: 0.55em; height: 0.7em; clip-path: polygon(0 40%, 33% 40%, 33% 20%, 66% 20%, 66% 0, 100% 0, 100% 100%, 66% 100%, 66% 80%, 33% 80%, 33% 60%, 0 60%); background: var(--rd) !important; }
 .sig .big { background: var(--rd) !important; color: #fff !important; }
 .sig .scr :is(.bk, .big, #no):is(:hover, :focus), .sig #ojn:hover, .sig #ojn:focus { background: var(--bone) !important; color: #000 !important; box-shadow: inset 0 0 0 2px var(--bone) !important; outline: 0; }
@@ -100,7 +102,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 }
 .sig #gn { font-size: 4.4em !important; line-height: 1 !important; }
 .sig #pwl { min-height: 0; margin: 0 0 0.9em !important; }
-.sig #pwn { font: 400 1.25em/1.2 var(--dt); color: var(--hot) !important; text-transform: uppercase; }
+.sig #pwn { font: 400 1.25em/1.2 var(--dt); color: var(--hot) !important; text-transform: none; }
 .sig #gg { grid-template-columns: repeat(5, 1fr) !important; gap: 0.35em; }
 .sig #gg button { aspect-ratio: 1 !important; background-color: #1c0305; background-position: center; box-shadow: none !important; filter: brightness(0.85); }
 .sig #gg button b { font: 400 16px/1 T5; padding: 0 0 0.15em; background: none !important; color: transparent; }
@@ -136,7 +138,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #gsh > * { flex: none; }
 .sig #g3d { flex: 1 1 40% !important; }
 .sig #gdp { image-rendering: pixelated; }
-.sig #gdk { color: var(--hot) !important; font: 400 16px/1.2 var(--dt); text-transform: uppercase; }
+.sig #gdk { color: var(--hot) !important; font: 400 16px/1.2 var(--dt); text-transform: none; }
 .sig #gdn { font-size: 3.4em !important; line-height: 1.05 !important; }
 .sig #gdt { font-size: max(16px, 1.15em); }
 .sig #gda, .sig #gvs, .sig #gwh { display: none !important; }
@@ -153,7 +155,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig .dn::before { -webkit-mask: linear-gradient(#000 0 0) center 45%/100% 34% no-repeat; mask: linear-gradient(#000 0 0) center 45%/100% 34% no-repeat; }
 .sig #gac { position: absolute; left: 9.6em; bottom: 1.4em; z-index: 3; gap: 0.7em !important; }
 .sig #gac .big { font-size: 1.25em !important; }
-.sig #gac #gcm { font: 400 1.25em/1 var(--dt) !important; text-transform: uppercase; background: #000; border: 0; box-shadow: inset 0 0 0 2px var(--rd); color: var(--bone) !important; padding: 0.55em 0.9em 0.6em !important; min-height: 44px; }
+.sig #gac #gcm { font: 400 1.25em/1 var(--dt) !important; text-transform: none; background: #000; border: 0; box-shadow: inset 0 0 0 2px var(--rd); color: var(--bone) !important; padding: 0.55em 0.9em 0.6em !important; min-height: 44px; }
 .sig #gac #gcm:is(:hover, :focus) { background: var(--bone); color: #000 !important; box-shadow: none; }
 .sig #gtk.has { background: #000 !important; color: var(--mut) !important; box-shadow: inset 0 0 0 2px #5a040a !important; }
 .sig #gpn { padding: 0.4em 1.2em 0 0.4em !important; }
@@ -225,7 +227,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #opts, .sig #keysp { background: #000000ec !important; }
 .sig #ob { display: block; width: min(46em, 92vw); overflow: visible; height: auto; margin-top: 2vh; }
 .sig .sg-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4em; margin-bottom: 1.8em; }
-.sig .sg-tabs button { font: 400 max(16px, 1.45em)/1 var(--dt); text-transform: uppercase; min-height: 46px; color: var(--mut); box-shadow: inset 0 -3px 0 #3a0508; }
+.sig .sg-tabs button { font: 400 max(16px, 1.45em)/1 var(--dt); text-transform: none; min-height: 46px; color: var(--mut); box-shadow: inset 0 -3px 0 #3a0508; }
 .sig .sg-tabs .on { background: var(--rd); color: #fff; box-shadow: none; }
 .sig .sg-tabs button:is(:hover, :focus):not(.on) { color: #fff; box-shadow: inset 0 -3px 0 var(--bone); }
 .sig .sg-tabs .on:focus { background: var(--hot); }
@@ -276,7 +278,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig .sg-in input:focus + i { opacity: 1; animation: sgcur 0.9s steps(1) infinite; }
 .sig .sg-in:focus-within { background-image: repeating-linear-gradient(90deg, var(--rd) 0 calc(var(--w) - 3px), #0000 0 var(--w)); }
 @keyframes sgcur { 50% { opacity: 0.15; } }
-.sig #ocd { text-transform: uppercase; } .sig #online .sg-in input::placeholder { color: #6a2a2c; }
+.sig #ocd { text-transform: none; } .sig #online .sg-in input::placeholder { color: #6a2a2c; }
 .sig label[for="ocd"] .sg-in { font-size: max(28px, 2.6em); }
 .sig #ost { grid-column: 1/3; justify-self: start; text-align: left; min-height: 2.4em; max-width: 34em; margin: 0; }
 .sig #ohl { display: none !important; }
@@ -308,11 +310,8 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 
 /* ---- over a match: the fight stays in view, only the words get a dark column */
 .sig #pause, .sig #live { background: linear-gradient(90deg, #000000f2 0, #000000d0 26em, #00000040 44em, #0000) !important; }
-.sig :is(#pause, #live) .in { background: none !important; box-shadow: none !important; border: 0 !important; padding-left: 4.4em; }
+.sig :is(#pause, #live) .in { background: none !important; box-shadow: none !important; border: 0 !important; }
 .sig #pause::before, .sig #pause::after { display: none !important; }
-.sig :is(#pcl, #lcl) { justify-content: flex-start; gap: 6px; max-width: 24em; }
-.sig .cll button { font: 400 16px/1 T5; border: 0; background: #1c0305; color: var(--mut); }
-.sig .cll .on { background: var(--rd); color: #fff; }
 .sig #over { background: linear-gradient(#000000c0, #000000e8) !important; }
 .sig #over :is(dt, #osb) { font-family: T5, monospace; background: none; } .sig #over dt { color: var(--mut); } .sig #over dd { font-family: var(--dt); }
 .sig #dl3 { background: #000000e0; border: 0; } .sig #dl3 button { font-family: T5, monospace; } .sig #dl3 button + button { border: 0; } .sig #dl3 button:is(:hover, :focus) { background: var(--rd); }

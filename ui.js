@@ -21,7 +21,6 @@ function pic(e, k, sk) {
   e.classList.toggle("no", no);
   if (no) return e;
   e.style.background = 'url("' + skinPic(k, sk || skinOn(k)) + '") center/contain no-repeat';
-  SIG.put(e, skinPic(k, sk || skinOn(k)), 128, 64);
   return e;
 }
 // ---------------------------------------------------------------- which screen is up, and what is chosen on it
@@ -2161,25 +2160,26 @@ function wire() {
   if (SIG.on) sigWire();
 }
 // ---------------------------------------------------------------- hits: a drawn Japanese word instead of a number
-// b soft hit, B heavy hit: marks.webp. In blood, marks2.webp: h head, s blade, k kill, H killed by the head. [x, y, w, h] on the sheet
+// b soft hit, B heavy hit: marks.webp. In red and black, marks3.webp: h head, s blade, k kill, H killed by the head. [x, y, w, h] on the sheet
 const MARKS = {
-    h: [[2, 2, 187, 183], [191, 2, 197, 165], [390, 2, 182, 208]],
-    k: [[574, 2, 202, 197], [778, 2, 197, 205]],
-    H: [[2, 212, 192, 215]],
-    s: [[196, 212, 207, 181], [405, 212, 187, 185]],
+    // red and black: the same words on marks3.webp
+    h: [[2, 2, 344, 113], [350, 2, 216, 106], [570, 2, 214, 103], [788, 2, 227, 93]],
+    k: [[2, 2, 344, 113], [350, 2, 216, 106], [788, 2, 227, 93]],
+    H: [[2, 2, 344, 113], [570, 2, 214, 103]],
+    s: [[2, 415, 229, 90], [235, 415, 216, 87], [455, 415, 216, 85], [675, 415, 190, 85]],
     B: [[2, 298, 344, 113], [350, 298, 216, 106], [570, 298, 214, 103], [788, 298, 227, 93]],
     b: [[2, 415, 229, 90], [235, 415, 216, 87], [455, 415, 216, 85], [675, 415, 190, 85], [869, 415, 117, 85], [2, 509, 185, 82]],
   },
-  MARKZ = { b: 0.46, B: 0.6, h: 0.78, s: 0.64, k: 0.98, H: 1.06 },
+  MARKZ = { b: 0.29, B: 0.36, h: 0.38, s: 0.31, k: 0.42, H: 0.46 },
   markL = {};
-new Image().src = "marks2.webp";
+new Image().src = "marks3.webp";
 function hitWord(n) {
   if (!n.ko && n.e && n.e.dead) {
     n.ko = 1;
     n.t = G.time;
   }
   const k = n.ko ? (n.h ? "H" : "k") : n.h ? "h" : n.sl ? "s" : n.d > 75 ? "B" : "b",
-    red = k !== "b" && k !== "B";
+    red = k !== "b" && k !== "B" && k !== "s";
   if (n.k !== k) {
     n.k = k;
     n.t1 = G.time;
@@ -2193,7 +2193,7 @@ function hitWord(n) {
     s.width = c[2] + "px";
     s.height = c[3] + "px";
     s.margin = `${-c[3] / 2}px 0 0 ${-c[2] / 2}px`;
-    s.backgroundImage = red ? "url(marks2.webp)" : "";
+    s.backgroundImage = red ? "url(marks3.webp)" : "";
     s.backgroundPosition = `${-c[0]}px ${-c[1]}px`;
   }
   const a = G.time - n.t1,
@@ -2201,7 +2201,7 @@ function hitWord(n) {
   // blood does not float in: it hits the glass, digs in too deep, shakes and stays
   if (red) {
     n.r = n.r0 * 0.6 + 7 * Math.exp(-a * 16) * Math.sin(a * 95);
-    return (z * (a < 0.06 ? 2.7 - (a / 0.06) * 1.84 : 1 - 0.14 * Math.exp(-(a - 0.06) * 20) * Math.cos((a - 0.06) * 42))).toFixed(3);
+    return (z * (a < 0.06 ? 1.7 - (a / 0.06) * 0.84 : 1 - 0.14 * Math.exp(-(a - 0.06) * 20) * Math.cos((a - 0.06) * 42))).toFixed(3);
   }
   // slams in too big, tilts, settles
   return (z * (1 + 1.1 * Math.exp(-a * 24))).toFixed(3);
