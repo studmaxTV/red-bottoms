@@ -1,0 +1,46 @@
+/* the power emblems: nine small 3D objects in a ring of thorns. emb/<power>.webp is 28 pictures of one slow turn, emb/all.webp the first picture of each,
+   both drawn from models in code. The turn is one stepped transform, so it costs no repaint */
+.emb { display: block; position: relative; flex: none; width: 4em; height: 4em; border-radius: 50%; font-style: normal; pointer-events: none; }
+.emb i { display: block; position: absolute; inset: 0; margin: 0; }
+.emb .emf { inset: 8%; border-radius: 50%; background: radial-gradient(#1d060b 30%, #080103 66%, #0000 67%), conic-gradient(#ff1c2c var(--p, 360deg), #1a070b 0); }
+.emb .emr, .emb .eml { background: center/100% 100% no-repeat; }
+.emb .emr { filter: brightness(0.42); }
+.emb .eml { -webkit-mask: conic-gradient(#000 var(--p, 360deg), #0000 0); mask: conic-gradient(#000 var(--p, 360deg), #0000 0); }
+.emb .emo { inset: -3%; overflow: hidden; }
+.emb .emo i { inset: 0 auto 0 0; width: 2800%; background: 0 0/100% 100% no-repeat; }
+.emb .emo i.st { width: 900%; }
+.emb.go .emo i:not(.st) { animation: embt 3.1s steps(28) infinite; }
+@keyframes embt { to { transform: translateX(-100%); } }
+/* in a fight: dark and still until the ring is full */
+#sg:not(.rdy) .emo i, #tsg:not(.rdy) .emo i { animation: none; }
+#sg:not(.rdy) .emo, #tsg:not(.rdy) .emo { filter: brightness(0.45) saturate(0.6); }
+/* used: the object flares out and the thorns fly off the ring */
+.emb.use .emo { animation: embu 0.42s cubic-bezier(0.1, 0.8, 0.3, 1); }
+.emb.use::before, .emb.use::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--er) center/100% 100% no-repeat; animation: embr 0.5s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.emb.use::before { background: repeating-conic-gradient(#ff2636 0 4deg, #0000 9deg 30deg); -webkit-mask: radial-gradient(#0000 38%, #000 40%, #0000 70%); mask: radial-gradient(#0000 38%, #000 40%, #0000 70%); }
+@keyframes embu { 0% { transform: scale(1); filter: brightness(3.2) saturate(1); } 45% { transform: scale(1.34); filter: brightness(1.7) saturate(1.2); } 100% { transform: scale(1); filter: brightness(0.45) saturate(0.6); } }
+@keyframes embr { from { transform: scale(0.95); opacity: 1; } to { transform: scale(1.5) rotate(38deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .emb.go .emo i { animation: none !important; } .emb.use *, .emb.use::before, .emb.use::after { animation-duration: 0.01s !important; } }
+#sg .emb, #tsg .emb { position: absolute; inset: 0; width: auto; height: auto; }
+#sg.pop { animation-duration: 0.3s; }
+/* phone: the emblem is the button */
+#touch #tsg, #touch #tsg.rdy { background: none !important; box-shadow: none !important; }
+#touch #tsg { opacity: 0.85; }
+#touch #tsg.rdy { opacity: 1; }
+#touch #tsg .emb { inset: -5%; }
+#touch #tsg.dn .emb { transform: scale(0.92); }
+/* the girl maker's Power page */
+.mpw-b { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 0.55em; }
+.mpw-b span { grid-column: 1/-1; }
+.mpw-b .emb { width: 52px; height: 52px; margin: -0.15em 0 -0.1em -0.2em; }
+.mpw-b span { margin-top: 0.1em; }
+/* the class screen: beside the name of her power */
+#pwl { position: relative; padding-left: 58px; }
+#pwl .emb { position: absolute; left: 0; top: 0; width: 50px; height: 50px; }
+.mpw-b:not(.on) .emb {  --p: 0deg; }
+#mpw { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #mpw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mpw-b .emb { width: 42px; height: 42px; }
+}
+@media (max-aspect-ratio: 1/1) { #mpw { grid-template-columns: minmax(0, 1fr); } }

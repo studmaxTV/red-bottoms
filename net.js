@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 18,
+const VER = 19,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -178,12 +178,14 @@ const NET = {
   map(gn) {
     if (DUO()) {
       const i = CODE.indexOf(this.code[1]),
-        n = MAPK.length;
-      if (i >= 0) return i < n ? MAPK[i] : MAPK[((i - n) * 5 + gn * 4) % n];
+        n = MAPK.length,
+        L = MAPL();
+      if (i >= 0) return i < n ? MAPK[i] : L[((i - n) * 5 + gn * 4) % L.length];
     }
     let h = 7;
     for (const c of this.code) h = (h * 31 + c.charCodeAt(0)) % 9973;
-    return MAPK[(h + gn * 4) % MAPK.length];
+    const L = MAPL();
+    return L[(h + gn * 4) % L.length];
   },
   // ---- what comes in
   hear(ps) {

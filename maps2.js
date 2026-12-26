@@ -118,8 +118,10 @@ function ride(e, dt) {
     }
   }
   if (b.belt) {
-    e.pos.x += b.belt[0] * dt;
-    e.pos.z += b.belt[1] * dt;
+    // the men keep their feet better than you, or they would walk on the spot for ever
+    const k = e === P ? 1 : 0.45;
+    e.pos.x += b.belt[0] * dt * k;
+    e.pos.z += b.belt[1] * dt * k;
     e.blt = b.belt; // it still has you when you step off
   }
 }
@@ -338,7 +340,7 @@ const post = (x, y0, z, y1, r = 0.11) => {
     6,
   );
   cone(x, y1, z, r * 1.7, 0.34, 6, "_w", { tint: IRON });
-  if (y1 - y0 > 2) cyl(x, y0, z, r * 2.2, 0.22, 6, "_w", { tint: IRON });
+  if (y1 - y0 > 2 && !W.M.lite) cyl(x, y0, z, r * 2.2, 0.22, 6, "_w", { tint: IRON });
   W.col.push({ x0: x - r, y0, z0: z - r, x1: x + r, y1: y1 + 0.1, z1: z + r, thin: 1, nog: 1 });
 };
 function gallows(x, y, z, use) {
@@ -431,7 +433,7 @@ function finish(M) {
   grid();
   // wires: a post at any end that is only holding on to the air
   for (const r of [...W.rails]) {
-    if (r.mv || r.edge) continue;
+    if (r.mv || r.edge || r.held || r.legs) continue;
     for (const e of [0, 1]) {
       const v = r.p[e ? r.p.length - 1 : 0],
         w = r.p[e ? r.p.length - 2 : 1],
@@ -550,7 +552,7 @@ function edges() {
 }
 // every wire end that touches nothing. Tests call this; it should always be empty
 const loose = () =>
-  W.rails.flatMap((r, i) => (r.mv || r.edge ? [] : [r.p[0], r.p[r.p.length - 1]].filter((v) => !heldUp(v, 0.55)).map((v) => [i, ...v.toArray().map((q) => +q.toFixed(1))])));
+  W.rails.flatMap((r, i) => (r.mv || r.edge || r.held || r.legs ? [] : [r.p[0], r.p[r.p.length - 1]].filter((v) => !heldUp(v, 0.55)).map((v) => [i, ...v.toArray().map((q) => +q.toFixed(1))])));
 // ---------------------------------------------------------------- more ink: textures for the new maps, same pens as the old ones
 function tex2(T) {
   const word = (txt, bg, fg, w = 256, h = 64, up) =>

@@ -191,7 +191,9 @@ class Foe {
     this.nt -= dt;
     if (this.nt <= 0) {
       this.nt = 0.12;
-      if (this.ground || this.node < 0 || this.wall) this.node = navAt(this.pos, 0.9);
+      // a head against the floor above means the way is not up here: look again from below
+      if (this.ground || this.node < 0 || this.wall || this.bonk) this.node = navAt(this.pos, 0.9);
+      this.bonk = 0;
       this.see = los(this.c(), chest());
     }
     const N = NV.L[this.node],
@@ -224,7 +226,13 @@ class Foe {
       }
       if (up > 0.6) {
         climb = true;
-        if (al < 0.95 || this.wall) this.vel.y = Math.max(this.vel.y, 9);
+        if (al < 1.25 || this.wall) this.vel.y = Math.max(this.vel.y, 9);
+        // straight up first, then over the edge: a ledge or a balcony stops a head that leans in early
+        if (al < 1.6 && up > 0.9 && Math.abs(T.x - N.x) + Math.abs(T.z - N.z) < 1.5) {
+          const X = N.x - (T.x - N.x) * 0.08 - this.pos.x, Z = N.z - (T.z - N.z) * 0.08 - this.pos.z;
+          wx = clamp(X * 1.5, -1, 1);
+          wz = clamp(Z * 1.5, -1, 1);
+        }
       }
     } else if (direct && far) {
       if (l < near_) {
@@ -2142,8 +2150,10 @@ function spawn(k, cfg) {
   const n = navAt(p, 0);
   if (n >= 0) p.set(NV.L[n].x, NV.L[n].y + 0.05, NV.L[n].z);
   else p.y = floorY(p) + 0.05;
-  if (k === "eye") p.y += rnd(5, 8);
-  else if (k === "angel") p.y += 5;
+  // flyers start in the air, but not inside the balcony above
+  const up = n >= 0 ? Math.max(0, NV.L[n].ce - NV.L[n].y - 2.2) : 99;
+  if (k === "eye") p.y += Math.min(up, rnd(5, 8));
+  else if (k === "angel") p.y += Math.min(up, 5);
   const e = makeFoe(k, p, cfg);
   WV.tag(e);
   EN.push(e);

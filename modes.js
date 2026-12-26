@@ -32,12 +32,12 @@ RD.score = (src) => {
 };
 const STAGES = [
   { m: "block", b: "rider" },
-  { m: "roofs", b: "rivals" },
+  { m: MAPOFF.includes("roofs") ? "cross" : "roofs", b: "rivals" },
   { m: "freeway", b: "demons" },
   { m: "church", b: "angel" },
   { m: "keep", b: "queen" },
   { m: "vein", b: "bloodeye" },
-  { m: "yard", b: "reaper", only: 1 },
+  { m: MAPOFF.includes("yard") ? "thorn" : "yard", b: "reaper", only: 1 },
 ];
 const POOL = [
   ["hollow", "hollow", "hollow", "gun", "stray"],
@@ -751,6 +751,7 @@ function hud(dt) {
   if (last.sk !== ME.sig + BIND.sig) {
     last.sk = ME.sig + BIND.sig;
     $("sgk").replaceChildren(ME.sig, el("b", "", keyName(BIND.sig)));
+    EMB.hud(ME);
   }
   if (!TOUCH) put("fin", keyName(BIND.fin));
   put("sc", stats.score.toLocaleString());
@@ -767,8 +768,9 @@ function hud(dt) {
   const sg = 1 - clamp(P.sig / sigCD, 0, 1),
     sq = Math.round(sg * 50) / 50;
   if (last.sq !== sq) {
+    if (last.sq === 1 && sq < 0.2) EMB.use();
     last.sq = sq;
-    $("sg").style.setProperty("--p", sq * 360 + "deg");
+    EMB.fill(sq);
     if (sq === 1) pulse($("sg"));
   }
   cls("sg", "rdy", sq === 1);
@@ -1132,7 +1134,7 @@ function begin(m) {
   }
   if (RD.mode === "train") return TRAIN.begin();
   if (RD.mode === "duel") {
-    const k = RD.pm || pick(MAPK);
+    const k = RD.pm || pick(MAPL());
     if (W.map !== k) loadMap(SC, k);
     HD.title(MAPS[k].n);
     duelRound();

@@ -15,7 +15,7 @@ const MPICK = {
   open(m) {
     this.mode = m;
     const st = STAGES.map((s, i) => ({ k: s.m, n: MAPS[s.m].n, s: i, t: i ? "Skip ahead to stage " + (i + 1) : "From the beginning" })),
-      all = MAPK.map((k) => ({ k, n: MAPS[k].n, t: "" }));
+      all = MAPL().map((k) => ({ k, n: MAPS[k].n, t: "" }));
     this.L = m === "story" || m === "coop" ? st : m === "train" ? [{ k: "gym", n: "The gym", t: "Dummies, every gun, and a clock if you want one" }] : m === "ffa" ? all : [{ k: "", n: "Any map", t: "Let the devil pick" }, ...all];
     this.at = 0;
     this.want = "";

@@ -790,7 +790,8 @@ const q4 = (tex, a, b, c, d, uw = 1, vh = 1, o = {}) => {
     q.c.push(C.x * t[0], C.y * t[1], C.z * t[2], 0);
     q.u.push(u, v);
   });
-  q.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  q.i.push(k, k + 1, k + 2);
+  if (c[0] !== d[0] || c[1] !== d[1] || c[2] !== d[2]) q.i.push(k, k + 2, k + 3); // the tip of a cone needs only one
 };
 function box(x, y, z, w, h, d, tex = "conc", o = {}) {
   const m = o.m || 2,
@@ -843,6 +844,7 @@ const cone = (x, y, z, r, h, n, tex = "tile", o = {}) => {
 };
 const cyl = (x, y, z, r, h, n, tex, o = {}) => (h > 2.5 && r > 0.5 && n > 5 && (W.rnd = W.rnd || []).push([x, z, r]), 0) || cone(x, y, z, r, h, n, tex, { r1: o.r1 ?? r, ...o });
 const tubeq = (P, r, tex, o = {}, m = 5) => {
+  if (W.M && W.M.lite && (Array.isArray(r) ? r[0] : r) < 0.15) m = 3; // thin pipes on a big map
   for (let k = 0; k < P.length - 1; k++) {
     const a = V3(...P[k]),
       b = V3(...P[k + 1]),
@@ -982,6 +984,12 @@ function chain(x, y, z, top, use = 1) {
   for (let i = 0; i < n; i++) {
     const a = y + 0.35 + i * 0.42,
       k = i % 2;
+    // a big map hangs a lot of these: flat links do
+    if (W.M && W.M.lite) {
+      const t = { tint: use ? [0.9, 0.05, 0.09] : [0.22, 0.19, 0.28] }, X = k ? 0.1 : 0, Z = k ? 0 : 0.1;
+      for (const g of [1, -1]) q4("_w", [x + X * g, a - 0.04, z + Z * g], [x + X * g * 0.45, a - 0.04, z + Z * g * 0.45], [x + X * g * 0.45, a + 0.4, z + Z * g * 0.45], [x + X * g, a + 0.4, z + Z * g], 1, 1, t);
+      continue;
+    }
     tubeq(
       k
         ? [
@@ -1123,6 +1131,7 @@ const setSky = (k, sd = [-0.45, 0.72, -0.5]) => {
 const MAPS = {
   block: {
     n: "The Block",
+    lite: 1,
     sky: "night",
     spawn: [0, -24, 0],
     moon: [0.25, 0.4, 1],
@@ -1298,7 +1307,38 @@ const MAPS = {
       carAt("green", 14.5, -36.3, Math.PI / 2);
       carAt("green", -25, -43.4, -Math.PI / 2);
       carAt("blue", 30.5, -36.4, -Math.PI / 2);
-      bound(-49.5, 49.5, -47.2, 46);
+      // no gaps to lose somebody in behind the towers: low houses between them, and the map ends at their backs
+      for (const [x, w, L] of [[-48, 10, [[-15, 2], [1, 2], [21, 2], [43, 2.6]]], [38, 10.6, [[-16, 2], [2, 2], [22, 2], [44, 1.6]]]])
+        for (const [z, d] of L) (box(x, 0, z, w, 4.6, d, "brick", { m: 3, top: "tar", mt: 4 }), box(x < 0 ? x : x + 2, 4.6, z, w - 2, 5, d, "brick2", { m: 3 }));
+      for (const s of [1, -1]) {
+        // garages behind the courts, flat roofs to run
+        const X = (a, w) => (s > 0 ? a : -a - w);
+        box(X(20, 14.4), 0, 39.4, 14.4, 3.2, 6.2, s > 0 ? "brickB" : "brick2", { m: 3, top: "tar", mt: 4 });
+        for (let i = 0; i < 3; i++) face("shut", "s", 39.4, s * (22.8 + i * 4.5), 0.05, 3, 2.5);
+        box(X(28.6, 3), 3.2, 41.4, 3, 1.7, 2.6, "brick", { top: "tar" });
+        W.ramps.push({ x0: X(17.4, 2.6), x1: X(17.4, 2.6) + 2.6, z0: 34.4, z1: 40.6, a: "z", y0: 0.05, y1: 3.2, b: -0.1 });
+        for (let i = 0; i < 8; i++) box(X(17.4, 2.6), Math.max(0, 0.4 * i - 0.8), 34.4 + i * 0.775, 2.6, Math.min(0.4 * (i + 1), 1.2), 0.775, "conc", { nc: 1, cell: 9 });
+        box(X(17.4, 2.6), 0, 40.6, 2.6, 3.2, 4.9, "conc", { m: 2 });
+        box(X(25, 5), 0, 35.2, 5, 1.1, 0.8, "conc", { m: 1.4 });
+        box(X(21.4, 1), 0, 31.8, 1, 1.15, 3.4, "hedge", { m: 1.4 });
+        box(X(31.4, 1), 0, 32.6, 1, 1.15, 3.6, "hedge", { m: 1.4 });
+        // the side streets, one long block of low things on each
+        box(X(33.4, 0.9), 0, 6.4, 0.9, 1.05, 4, "conc", { m: 1.4 });
+        box(X(33.4, 0.9), 0, 18, 0.9, 1.05, 4, "conc", { m: 1.4 });
+        box(X(33, 1.5), 0, 25, 1.5, 1.45, 2.8, "metal", { m: 1.2 });
+        box(X(23, 4), 0, -2.6, 4, 1.05, 0.9, "conc", { m: 1.4 });
+        box(X(15, 0.9), 0, -1.6, 0.9, 1.1, 3.2, "hedge", { m: 1.4 });
+        box(X(31.6, 0.9), 0, -3.4, 0.9, 1.1, 3.6, "hedge", { m: 1.4 });
+        // the ends of the road are closed
+        box(X(44.4, 1.1), 0, -44.4, 1.1, 1.3, 10, "conc", { m: 1.6 });
+        box(X(38.6, 3), 0, -39.8, 3, 1.05, 1, "conc", { m: 1.4 });
+        box(X(38, 4.6), 0, -33.2, 4.6, 1.15, 0.9, "hedge", { m: 1.4 });
+      }
+      box(29.6, 0, -24, 1.5, 1.45, 2.8, "metal", { m: 1.2 });
+      box(32.4, 0, -14.6, 0.9, 1.05, 4, "conc", { m: 1.4 });
+      box(-3.6, 0, -44.6, 3.2, 1.05, 0.9, "conc", { m: 1.4 });
+      for (const [x, y, z] of [[25, 6.4, 33.4], [-25, 6.4, 33.4], [31.6, 6.4, 12], [-31.6, 6.4, 9.6], [31, 6.4, -9.6], [-36, 6.2, -35], [38.6, 6.2, -36], [-27.6, 6.6, -21.6], [6, 6.2, -40.2], [-14, 6.2, -40.2]]) chain(x, y, z, 19);
+      bound(-47.9, 47.9, -47.2, 45.4);
     },
     sp: [
       [0, -30],
@@ -1489,209 +1529,7 @@ const MAPS = {
       [5, -12],
     ],
   },
-  church: {
-    n: "Chain Cathedral",
-    hang: [-20, 20, 14.2, "wood"],
-    sky: "crypt",
-    spawn: [0, -31, 0],
-    moon: [0.0, 0.75, -1],
-    build() {
-      for (let i = -32; i < 32; i += 8)
-        for (let j = -40; j < 44; j += 8) quad(j < -10 ? "moss" : "stone", [i, 0, j + 8], [8, 0, 0], [0, 0, -8], [0, 1, 0], 2, 2, { cell: 2 });
-      W.col.push({ x0: -60, y0: -2, z0: -60, x1: 60, y1: 0, z1: 60 });
-      for (let i = 0; i < 5; i++) for (const s of [1, -1]) W.lamps.push({ x: s * 17.5, y: 6, z: -3 + i * 9, r: 13, c: [1.35, 0.05, 0.1] });
-      W.lamps.push(
-        { x: 0, y: 9, z: 39, r: 22, c: [1.5, 0.06, 0.12] },
-        { x: 0, y: 4, z: 29, r: 10, c: [1.2, 0.85, 0.4] },
-        { x: -9, y: 3, z: -20, r: 12, c: [0.5, 0.45, 0.9] },
-        { x: 10, y: 3, z: -26, r: 12, c: [0.5, 0.45, 0.9] },
-        { x: 0, y: 4, z: -9.5, r: 10, c: [1.3, 0.8, 0.3] },
-      );
-      // nave walls with red glass
-      for (const s of [1, -1]) {
-        const x = s > 0 ? 20 : -21.5;
-        box(x, 0, -8, 1.5, 15, 50, "stone", { m: 3 });
-        for (let i = 0; i < 5; i++) {
-          const z = -3 + i * 9;
-          face("glass", s > 0 ? "w" : "e", s > 0 ? 20 : -20, z, 1.6, 3.4, 6.6, { em: 1.2 });
-          q4(
-            "_w",
-            [s * 19.4, 0.03, z - 1.7],
-            [s * 19.4, 0.03, z + 1.7],
-            [s * 10.6, 0.03, z + 2.7],
-            [s * 10.6, 0.03, z - 2.7].map((v) => v),
-            1,
-            1,
-            { tint: [0.75, 0.0, 0.05], em: 0.55 },
-          );
-        }
-        // side galleries: a second floor to fight from
-        const gx = s > 0 ? 14.2 : -20;
-        box(gx, 5.2, -6, 5.8, 0.4, 42, "stone", { m: 3 });
-        for (let i = 0; i < 5; i++) {
-          const z = 1.5 + i * 8;
-          box(s > 0 ? 13.6 : -14.6, 0, z - 0.5, 1, 12.5, 1, "bone", { m: 2 });
-          for (const q of [1, -1])
-            tubeq(
-              [
-                [s * 14.1, 9.5, z],
-                [s * 14.1, 12, z + q * 1.6],
-                [s * 14.1, 13.4, z + q * 4],
-              ],
-              [0.4, 0.3, 0.25],
-              "bone",
-              {},
-              5,
-            );
-        }
-        for (let z = -6; z < 36; z += 1.6) box(gx + (s > 0 ? 0.1 : 5.55), 5.6, z, 0.12, 0.8, 0.12, "_w", { tint: Ink, cell: 9, nc: 1 });
-        box(gx + (s > 0 ? 0.02 : 5.5), 6.35, -6, 0.28, 0.14, 42, "bone", { m: 2, nc: 1 });
-      }
-      // facade with spires, the way in
-      for (const [x, w] of [
-        [-21.5, 17.5],
-        [4, 17.5],
-      ])
-        box(x, 0, -10, w, 13, 2, "stone", { m: 3 });
-      box(-4, 6.4, -10, 8, 6.6, 2, "stone", { m: 3 });
-      face("rose", "s", -10, 0, 7.4, 5, 5, { str: 1, off: 0.05 });
-      for (let i = 0; i < 9; i++) {
-        const x = -20 + i * 5;
-        if (Math.abs(x) > 3) face("glass", "s", -10, x, 2.4, 2.6, 5.6, { em: 1.2 });
-        const h = i === 4 ? 13 : 6 + 3 * (1 - Math.abs(i - 4) / 4) + (i % 2) * 1.6;
-        box(x - 0.9, 13, -9.9, 1.8, 1.6, 1.8, "stone", { m: 2 });
-        cone(x, 14.4, -9, 1.25, h, 4, "dark", { uw: 1, vh: 4 });
-      }
-      // altar
-      box(-14, 0, 33, 28, 1.2, 7, "stone", { m: 3 });
-      box(-3, 1.2, 35, 6, 1.2, 2.4, "bone", { m: 2 });
-      box(-21.5, 0, 40, 43, 20, 2, "dark", { m: 3 });
-      face("rose", "s", 40, 0, 5.5, 10, 10, { str: 1, off: 0.05 });
-      for (const x of [-13, 13]) face("glass", "s", 40, x, 3, 5, 10, { em: 1.2 });
-      W.ramps.push({ x0: -6, x1: 6, z0: 30.6, z1: 33.05, a: "z", y0: 0.05, y1: 1.22, b: 0 });
-      for (let i = 0; i < 4; i++) box(-6, 0, 30.6 + i * 0.6, 12, 0.3 * (i + 1), 2.45 - i * 0.6, "stone", { nc: 1, cell: 9, m: 2 });
-      still("coffin", 0, 2.4, 36.2, Math.PI / 2, 1.1);
-      // coffins for pews
-      for (let i = 0; i < 5; i++)
-        for (const s of [1, -1]) {
-          const z = 3 + i * 5.4;
-          if (i === 2) continue;
-          still("coffin", s * 7, 0, z, Math.PI / 2 + sr(-0.08, 0.08), 1.15);
-          W.col.push({ x0: s * 7 - 1.25, y0: 0, z0: z - 0.5, x1: s * 7 + 1.25, y1: 0.72, z1: z + 0.5 });
-        }
-      // broken roof ribs
-      for (let i = 0; i < 6; i++) {
-        const z = -6 + i * 8.5;
-        tubeq(
-          [
-            [-20, 14, z],
-            [-12, 19, z],
-            [-3, 22, z],
-          ],
-          [0.5, 0.4, 0.12],
-          "bone",
-          {},
-          5,
-        );
-        if (i % 2)
-          tubeq(
-            [
-              [20, 14, z],
-              [12, 19, z],
-              [4, 22, z],
-            ],
-            [0.5, 0.4, 0.12],
-            "bone",
-            {},
-            5,
-          );
-      }
-      for (const [x, y, z] of [
-        [0, 5.4, 2],
-        [-5, 8, 9],
-        [5, 8, 9],
-        [0, 7, 16],
-        [-9.5, 9, 22],
-        [9.5, 9, 22],
-        [0, 9, 27],
-      ])
-        chain(x, y, z, 21);
-      for (const [x, y, z] of [
-        [-3, 9, 5],
-        [3, 10, 12],
-        [-7, 12, 16],
-        [7, 11, 3],
-        [-11, 10, 8],
-        [11, 12, 14],
-        [2, 12, 22],
-      ])
-        chain(x, y, z, 21, 0);
-      // coffin garden
-      for (const [x, z, l] of [
-        [-14, -17, 0.1],
-        [-9, -24, -0.12],
-        [-17, -28, 0.14],
-        [13, -18, -0.1],
-        [17, -26, 0.1],
-        [8, -30, -0.13],
-        [-5, -17, 0.08],
-        [21, -15, 0.1],
-        [-23, -22, -0.1],
-      ])
-        grave(x, z, l);
-      for (const [x, z, h, l] of [
-        [-20, -16, 3.4, 0.2],
-        [-12, -31, 4, -0.18],
-        [19, -31, 4.4, 0.16],
-        [10, -22, 3, -0.22],
-        [25, -21, 3.6, 0.2],
-        [-26, -30, 3.8, 0.14],
-      ])
-        cross(x, z, h, l);
-      for (const [x, z, r] of [
-        [-7, -29, 0.4],
-        [14, -23, 1.3],
-        [-19, -22.5, 1.9],
-      ]) {
-        still("coffin", x, 0, z, r, 1.2);
-        W.col.push({ x0: x - 0.8, y0: 0, z0: z - 0.8, x1: x + 0.8, y1: 0.75, z1: z + 0.8 });
-      }
-      for (const [x, z] of [
-        [-27, -15],
-        [26, -28],
-        [-5, -34],
-        [28, -14],
-      ])
-        tree(x, z, 10, (x * 13 + z * 77 + 9999) | 0 || 5);
-      lamp(-3.6, -12.5, -1);
-      lamp(3.6, -12.5, 1);
-      for (const [x0, z0, w, d] of [
-        [-31, -38, 62, 0.1],
-        [-31, -38, 0.1, 28],
-        [31, -38, 0.1, 28],
-      ])
-        w > d
-          ? quad("fence", [x0, 0, z0], [w, 0, 0], [0, 3, 0], [0, 0, 1], w / 2, 1, { cell: 4 })
-          : quad("fence", [x0, 0, z0], [0, 0, d], [0, 3, 0], [1, 0, 0], d / 2, 1, { cell: 4 });
-      box(-34, 0, -9.8, 12.6, 9, 1.4, "stone", { m: 3 });
-      box(21.4, 0, -9.8, 12.6, 9, 1.4, "stone", { m: 3 });
-      bound(-31, 31, -38, 40);
-    },
-    sp: [
-      [0, -34],
-      [-24, -26],
-      [24, -24],
-      [-10, -14],
-      [12, -14],
-      [0, 0],
-      [-17, 20],
-      [17, 20],
-      [-10, 28],
-      [10, 28],
-      [-17, 2],
-      [17, 2],
-    ],
-  },
+  church: {}, // Chain Cathedral lives in maps5a.js
   vein: {
     n: "The Vein",
     sky: "red",
@@ -1919,6 +1757,7 @@ function spread(M, k) {
   for (const r of R) {
     rail(r.p.map((v) => [v.x * K, v.y * Y, v.z * K]));
     if (r.edge) W.rails[W.rails.length - 1].edge = 1;
+    if (r.legs) W.rails[W.rails.length - 1].legs = 1;
   }
   for (const c of W.rnd || []) for (let j = 0; j < 3; j++) c[j] *= K;
   for (const l of [...W.lamps, ...W.chains]) {
@@ -2257,7 +2096,7 @@ function navInit() {
           if (b.ce < a.y + 1.8 || dh < -14) continue;
           c += 0.3 - dh * 0.12;
         } else {
-          if (a.ce < b.y + 1.8 || dh > 22) continue;
+          if (a.ce < b.y + 1.8 || dh > (W.M.leap || 22)) continue;
           c += 1 + dh * 0.75;
         }
         inn[ib].push(ia, c);

@@ -429,6 +429,10 @@ function card() {
   });
   $("gn").textContent = herName();
   $("pwn").textContent = ME.sig;
+  {
+    const e = $("pwl").querySelector(".emb");
+    e ? EMB.put(e, EMB.key(ME), 1) : $("pwl").prepend(EMB.el(EMB.key(ME), 1));
+  }
   $("pwd").textContent = ME.sd;
   const c = CLS[CI];
   girlWall();
@@ -1473,7 +1477,7 @@ const MINE = {
     s.opts.forEach((o, i) => {
       const b = el("button", "mpw-b"),
         g = GP()[i];
-      b.append(el("b", "", o.n), el("span", "", MPOW[g.k] || MPOW[g.pw] || o.d));
+      b.append(EMB.el(EMB.key(g)), el("b", "", o.n), el("span", "", MPOW[g.k] || MPOW[g.pw] || o.d));
       b.onclick = () => this.set(s, i);
       $("mpw").append(b);
     });
@@ -1505,7 +1509,7 @@ const MINE = {
     this.pic($("mi0"), s, this.near(s, -1));
     this.pic($("mi1"), s, i);
     this.pic($("mi2"), s, this.near(s, 1));
-    [...$("mpw").querySelectorAll(".mpw-b")].forEach((b, j) => (b.classList.toggle("on", j === i), b.setAttribute("aria-pressed", j === i)));
+    [...$("mpw").querySelectorAll(".mpw-b")].forEach((b, j) => (b.classList.toggle("on", j === i), b.setAttribute("aria-pressed", j === i), EMB.put(b.firstChild, EMB.key(GP()[j]), j === i)));
     this.colours(T);
   },
   // one row of swatches per colour the piece has, all in sight. "As made" comes first and keeps the piece as it was drawn
@@ -1749,12 +1753,12 @@ function pickMap(ai) {
   if (SIG.on) return MPICK.open(ai ? "duel" : "duo");
   $("pkt").textContent = ai ? "Duel the AI" : "1v1";
   $("pkx").onclick = ai ? openStory : openOnline;
-  $("pkl").classList.toggle("few", MAPK.length < 11);
+  $("pkl").classList.toggle("few", MAPL().length < 11);
   const see = (k) => {
     $("mpp").style.background = `url(map_${k || "any"}.webp) center/cover no-repeat, #1c0206 url(map_any.webp) center/cover no-repeat`;
   };
   $("pkl").replaceChildren(
-    ...[{ k: "", n: "Any map" }, ...MAPK.map((k) => ({ k, n: MAPS[k].n }))].map((q) => {
+    ...[{ k: "", n: "Any map" }, ...MAPL().map((k) => ({ k, n: MAPS[k].n }))].map((q) => {
       const b = el("button", "", q.n);
       b.onfocus = () => see(q.k);
       b.onclick = () => {

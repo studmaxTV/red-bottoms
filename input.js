@@ -426,7 +426,7 @@ function camera(dt) {
     if (P.camD > hd) P.camD = Math.max(hd, P.camD - dt * 15);
     CAM.position.copy(pv).addScaledVector(f, -P.camD);
   }
-  if (W.pool === null && CAM.position.y < 0.15) CAM.position.y = 0.15;
+  if (W.pool === null && CAM.position.y < 0.15 + (W.M.pit || 0)) CAM.position.y = 0.15 + (W.M.pit || 0);
   cs.at = (cs.at || V3()).copy(CAM.position);
   // shake turns the picture around the crosshair, so the crosshair never lies
   const ro =

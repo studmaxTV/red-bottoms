@@ -52,7 +52,7 @@ const live=dt=>{const S=W.h3;if(!S||S.o!==W.obj)return;if(!S.n++){wire();return}
   if(m.on)m.on(CT,t0,st)}
  // floors that turn carry you round
  for(const d of S.spin||[])for(const e of F)if(e.ground&&Math.abs(e.pos.y-d.y)<.12){const x=e.pos.x-d.x,z=e.pos.z-d.z;if(x*x+z*z>d.r*d.r)continue;const a=d.w*st,c=cos(a),s=sin(a);e.pos.x=d.x+x*c+z*s;e.pos.z=d.z+z*c-x*s;if(e===P&&!e.net){P.yaw+=a;P.byaw+=a}}
- for(const q of S.pads){q.cd-=dt;for(const e of F){if(!e.ground||Math.abs(e.pos.y-q.y)>.6||(e.pos.x-q.x)**2+(e.pos.z-q.z)**2>(q.r+.2)**2||(e.pd3||0)>G.time)continue;if(e===P?false:e.boss||e.big)continue;e.pd3=G.time+.5;fling(e,q.d[0],q.v,q.d[1],0);if(e!==P)e.stun=.2;else{P.auto=0;style('Launch',18)}AU.play('spring',.6,1.1,e.pos);ring(V3(q.x,q.y+.2,q.z),2,[1,.15,.2],.3)}}
+ for(const q of S.pads){q.cd-=dt;for(const e of F){if(!e.ground||Math.abs(e.pos.y-q.y)>.6||(e.pos.x-q.x)**2+(e.pos.z-q.z)**2>(q.r+.2)**2||(e.pd3||0)>G.time)continue;if(e===P?false:e.boss||e.big)continue;e.pd3=G.time+(e===P?.5:9);fling(e,q.d[0],q.v,q.d[1],0);if(e!==P)e.stun=.2;else{P.auto=0;style('Launch',18)}AU.play('spring',.6,1.1,e.pos);ring(V3(q.x,q.y+.2,q.z),2,[1,.15,.2],.3)}}
  // deep water or blood: you wade. Jump, slash and grab still work
  for(const z of S.slow)for(const e of F){if(e.pos.y>z.y-.3||e.pos.x<z.x0||e.pos.x>z.x1||e.pos.z<z.z0||e.pos.z>z.z1){e.wet3=0;continue}if(!e.wet3){e.wet3=1;for(let i=0;i<9;i++)parts.push({p:V3(e.pos.x,z.y+.05,e.pos.z),v:V3(rnd(-3,3),rnd(2,5),rnd(-3,3)),t:0,l:.55,s:.09,c:z.c,g:14});if(e===P)AU.play('land',.35,.7)}if(e.ground){const k=Math.exp(-dt*(z.k||7));e.vel.x*=k;e.vel.z*=k;if(Math.hypot(e.vel.x,e.vel.z)>3&&Math.random()<.35)parts.push({p:V3(e.pos.x,z.y+.04,e.pos.z),v:V3(rnd(-1.4,1.4),rnd(1,2.6),rnd(-1.4,1.4)),t:0,l:.4,s:.07,c:z.c,g:12})}}
  for(const f of S.fx)f(CT,dt,t0)};
@@ -195,5 +195,7 @@ MAPS.pent={n:'Hell Penthouse',top:19,sky:'h_hell',spawn:[0,-24,0],moon:[-.45,.20
  for(const s of[1,-1])pad(s*20.5,.02,-7.2,17,[0,3],1.3,PK_);pad(0,.02,8.6,18.5,[0,4.5],1.2,PK_);
  cable([-25.6,8.4,-.4],[-16.4,7.1,10.8],.8,1);cable([25.6,8.4,-.4],[18.4,9.9,16.2],.6,1);cable([-25.6,8.3,-7.2],[25.6,8.3,-7.2],3,1);cable([3.6,15,27.4],[20,10.6,24.5],.8);cable([-3.6,15,27.4],[-23.6,12,22],.8);cable([-26,6.8,-25.5],[-25.6,8.4,-7.2],.8,1);cable([26,7,-25.5],[25.6,8.4,-7.2],.8,1);cable([-12.6,6,-25.8],[12.6,6.4,-25.8],1.4,1);for(const [x,y,z] of[[0,6.6,-13],[-14,7,4],[14,7,4]]){chain(x,y,z,24)}
  for(let i=0;i<4;i++)for(const s of[1,-1])lantern(s*(3+i*3.2),4.6,11.2,.8);bound(-31,31,-31,31)},sp:[[0,-24],[-20,-14],[20,-20],[-23,5],[23,5],[0,0],[-6,14],[6,14],[-13,22],[13,22],[-12,-9],[22,17],[0,-12]]};
+// the kit, for maps in later files
+window.K4={start,bake,stair,col,vine,rose,candles,lantern,angel,pad,part,twin,mover,bx,saw,smooth};
 }
 MAPK.push('thorn','pent');
