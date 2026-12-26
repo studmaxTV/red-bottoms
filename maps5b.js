@@ -171,7 +171,8 @@ const middle = () => {
 };
 // coffins that go round the clock all night, and a night tram nobody drives
 const rides = () => {
-  for (let i = 0; i < 6; i++)
+  // the six coffins that used to circle the clock are gone: too much in the air
+  for (let i = 0; i < 0; i++)
     mover(
       (t, m) => m.p.set(cos(t * 0.21 + i * 1.0472) * 15.4, 5.3 + 0.7 * sin(t * 0.5 + i * 2), sin(t * 0.21 + i * 1.0472) * 15.4),
       () => {
@@ -582,7 +583,6 @@ MAPS.cross = {
     dye(2, graves);
     dye(3, towers);
     streets();
-    phone();
     // ground last, when every lamp is known
     floorT("conc", 7, 54, -54, -7, 8, 4, 0, { cell: 4, tint: [0.92, 0.72, 0.52] });
     floorT("cob", -54, -7, -54, -7, 8, 4, 0, { cell: 4, tint: [1.2, 0.72, 0.7] });

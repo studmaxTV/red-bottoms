@@ -445,3 +445,10 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #opts #kbr { position: static !important; margin: 1em auto 0; display: block; }
 @media (max-height: 560px) { .sig #opts #kbl { max-height: 48vh; } }
 @media (max-aspect-ratio: 1/1) { .sig .sg-tabs { grid-template-columns: repeat(3, 1fr); } }
+
+/* the armory: one skin for several weapons */
+#gsk .pk { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.7em; padding: 0.1em 0 0.35em; }
+.sig #gsk .pk button { width: auto; padding: 0.45em 0.8em; box-shadow: inset 0 0 0 2px var(--rd); font: 400 16px/1 T5; color: var(--bone); }
+.sig #gsk .pk button.on { background: var(--rd); color: #fff; }
+.sig #gsk .pk span { font: 400 16px/1.1 T5; color: var(--mut); }
+.sig #gl button.pkd { box-shadow: inset 0 0 0 3px var(--rd) !important; background-color: #4a060d !important; }

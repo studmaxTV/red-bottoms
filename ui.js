@@ -14,7 +14,7 @@ const armsReady = Promise.resolve();
 // one cell of a weapon's skin strip
 function sheet(e, k, id) {
   const i = Math.max(0, SKINS.findIndex((s) => s.id === id));
-  e.style.background = `url("skn/${k}.webp?v=105") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
+  e.style.background = `url("skn/${k}.webp?v=126") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
 }
 function pic(e, k, sk) {
   const no = !(GUNS[k] || BLADES[k]);
@@ -285,17 +285,41 @@ function pickClass(i) {
   AU.play("reload", 0.4);
 }
 // ---- every girl on one wall. Hers, once made, sits last
+// the ones you made yourself: every class can wear any of them
+const HERS = {
+  L: (SAVE.get("hers", []) || []).filter((h) => h && typeof h.c === "string"),
+  max: 12,
+  put() { SAVE.set("hers", this.L); },
+  at(code) { return this.L.findIndex((h) => h.c === code); },
+  // a girl from before there was a list
+  old() {
+    let n = 0;
+    for (const c of CLS) if (c.cc && this.at(c.cc) < 0 && this.L.length < this.max) n = this.L.push({ c: c.cc, g: c.cg | 0, n: c.cn || "", ph: c.pk === c.cc ? c.ph : "" });
+    if (n) this.put();
+  },
+  wear(h) {
+    const c = CLS[CI];
+    c.c = c.cc = h.c;
+    c.g = c.cg = h.g | 0;
+    c.cn = h.n;
+    c.o = 0;
+    if (h.ph) (c.ph = h.ph), (c.pk = h.c);
+    else delete c.pk;
+  },
+  drop(i) {
+    const h = this.L.splice(i, 1)[0];
+    for (const c of CLS) if (c.cc === h.c) for (const k of ["c", "cc", "cg", "cn", "ph", "pk"]) delete c[k];
+    this.put();
+    saveCls();
+  },
+};
 const GP = () => (typeof PLAYABLE === "function" ? PLAYABLE() : GIRLS.filter((g) => !g.m));
 function pickGirl(i) {
   const c = CLS[CI];
   c.o = 0;
   if (i < 0) {
-    if (!c.cc || !ownOk()) {
-      MINE.open();
-      return;
-    }
-    c.c = c.cc;
-    c.g = c.cg | 0;
+    if (!HERS.L[-i - 1]) return MINE.open(1);
+    HERS.wear(HERS.L[-i - 1]);
   } else {
     delete c.c;
     c.g = i;
@@ -321,15 +345,29 @@ function girlWall() {
     }),
   );
   if (ownOk()) {
-    const b = el("button"),
-      n = (c.cc && c.cn) || NONAME;
-    b.append(el("b", "", n));
-    b.classList.toggle("nw", !c.cc);
-    b.setAttribute("aria-label", c.cc ? n : "Make your own");
-    if (c.cc) MINE.face(c, (u) => ((b.style.backgroundImage = `url(${u})`), SIG.put(b, u, 56, 56, 0)));
-    b.classList.toggle("on", !!c.c);
-    b.onclick = () => pickGirl(-1);
-    $("gg").append(b);
+    HERS.old();
+    HERS.L.forEach((h, j) => {
+      const b = el("button"),
+        n = h.n || NONAME,
+        q = { cc: h.c, cg: h.g, ph: h.ph, pk: h.ph ? h.c : "" };
+      b.append(el("b", "", n));
+      b.setAttribute("aria-label", n);
+      MINE.face(q, (u) => {
+        if (h.ph !== q.ph && q.ph) (h.ph = q.ph), HERS.put();
+        b.style.backgroundImage = `url(${u})`;
+        SIG.put(b, u, 56, 56, 0);
+      });
+      b.classList.toggle("on", c.c === h.c);
+      b.onclick = () => pickGirl(-1 - j);
+      $("gg").append(b);
+    });
+    if (HERS.L.length < HERS.max) {
+      const b = el("button", "nw");
+      b.append(el("b", "", "New girl"));
+      b.setAttribute("aria-label", "Make a new girl");
+      b.onclick = () => MINE.open(1);
+      $("gg").append(b);
+    }
   }
   if (f >= 0) $("gg").children[Math.min(f, $("gg").children.length - 1)].focus({ preventScroll: true });
 }
@@ -399,7 +437,7 @@ function outfits(c) {
     own = c.c && ownOk(),
     k = GIRLS[c.g].k,
     o = own
-      ? [["Made by you", () => MINE.open(), 1]]
+      ? [["Change her", () => MINE.open(), 1]]
       : Array.from({ length: nLook(k) }, (_, i) => [
           lookName(k, i),
           () => {
@@ -442,7 +480,7 @@ function card() {
     UI.slot = -1;
     ARM.strip();
   }
-  $("cmk").textContent = c.c ? "Change your own" : "Make your own";
+  $("cmk").textContent = "Make a new girl";
   document.documentElement.style.setProperty("--fl", `rgb(${ME.fl.map((v) => Math.round(Math.min(1, v * 1.15) ** 0.8 * 255)).join()})`);
 }
 // ---------------------------------------------------------------- the armory: every number is worked out from GUNS and BLADES with the game's own clock
@@ -684,6 +722,7 @@ const ARM = {
     if (SIG.on) CMPV.off();
     if (s !== UI.slot) {
       if (s > 1 !== UI.slot > 1) {
+        this.mul = this.mul ? new Set() : null;
         this.rk = [];
         this.kind = "";
         this.pin = "";
@@ -779,6 +818,13 @@ const ARM = {
           const was = b._w;
           b._w = 0;
           if (SIG.on && CMPV.st === 1) return k === this.pin ? 0 : CMPV.show(this.pin, k);
+          if (this.brw && this.mul) {
+            this.mul.has(k) ? this.mul.delete(k) : this.mul.add(k);
+            AU.play("tick", 0.3, this.mul.has(k) ? 1.5 : 0.9);
+            this.skl = "";
+            this.tell(k);
+            return this.mark();
+          }
           if ((TOUCH || (SIG.on && e.detail)) && !was) return;
           this.take();
         };
@@ -821,6 +867,9 @@ const ARM = {
     if (t && UI.cur === "gal" && !rk.length) t.scrollIntoView({ block: "nearest" });
   },
   // ---- the armory: what this weapon wears
+  walls() {
+    return [...$("gl").querySelectorAll("button")].map((b) => b._k);
+  },
   skins(k) {
     const has = typeof SKINS !== "undefined" && typeof skinOn === "function",
       on = has ? skinOn(k) || (SKINS[0] && SKINS[0].id) : "",
@@ -836,16 +885,13 @@ const ARM = {
       ...(has
         ? [
             (() => {
-              const b = el("button", "all"),
-                nm = (SKINS.find((s) => s.id === on) || {}).n || "";
-              b.append(el("b", "", "Put " + nm + " on every weapon"));
-              b.onclick = () => {
-                for (const w of [...Object.keys(GUNS), ...Object.keys(BLADES)]) setSkin(w, on);
-                AU.play("reload", 0.7);
-                b.firstChild.textContent = nm + " is on everything";
-                for (const t of $("gl").querySelectorAll("button")) t.firstChild.style.backgroundImage = `url("skn/${t._k}.webp?v=105")`, sheet(t.firstChild, t._k, on);
-              };
-              return b;
+              // tick the weapons on the wall, then press a skin: only those get it
+              const w = el("div", "pk"), M = this.mul, W = this.walls(), all = M && W.every((q) => M.has(q)),
+                mk = (t, go, c = "") => { const b = el("button", c, t); b.onclick = () => { go(); AU.play("tick", 0.3, 1.3); this.skl = ""; this.mark(); this.skins(this.sel); }; return b; };
+              w.append(mk(M ? "Done" : "Pick several", () => (this.mul = M ? null : new Set([this.sel])), M ? "on" : ""));
+              if (M) w.append(mk(all ? "Pick none" : "Pick all shown", () => W.forEach((q) => (all ? M.delete(q) : M.add(q)))));
+              w.append(el("span", "", M ? (M.size ? M.size + " picked. Now press a skin" : "Press the ones you want") : "One skin for as many as you like"));
+              return w;
             })(),
           ]
         : []),
@@ -857,11 +903,12 @@ const ARM = {
         b.setAttribute("aria-pressed", s.id === on);
         b.onmouseenter = b.onfocus = () => (say.textContent = s.t || "");
         b.onclick = () => {
-          setSkin(k, s.id);
+          const T = this.mul && this.mul.size ? [...this.mul] : [k];
+          for (const q of T) setSkin(q, s.id);
           AU.play("reload", 0.5);
-          this.lk = "";
+          this.lk = this.skl = "";
           this.skins(k);
-          for (const t of $("gl").querySelectorAll("button")) if (t._k === k) pic(t.firstChild, k);
+          for (const t of $("gl").querySelectorAll("button")) if (T.includes(t._k)) pic(t.firstChild, t._k);
         };
         return b;
       }),
@@ -879,7 +926,8 @@ const ARM = {
       const s = this.brw ? -1 : this.slotOf(c, b._k);
       b.classList.toggle("on", s >= 0);
       b.classList.toggle("now", !this.brw && s === UI.slot);
-      b.children[2].textContent = b._k === this.pin ? "Compare" : s >= 0 ? SLOT[s] : "";
+      b.children[2].textContent = b._k === this.pin ? "Compare" : this.brw && this.mul && this.mul.has(b._k) ? "Picked" : s >= 0 ? SLOT[s] : "";
+      b.classList.toggle("pkd", !!(this.brw && this.mul && this.mul.has(b._k)));
     }
   },
   // ---- the one in your hand
@@ -1226,14 +1274,20 @@ const MINE = {
   draft: {},
   zm: 1, // mouse wheel or pinch: how much closer than the usual view
   pn: 0, // and how far up or down she was dragged
-  open() {
+  open(nw) {
     if (!ownOk()) return;
     const c = CLS[CI],
-      d = this.draft[CI];
+      d = nw ? 0 : this.draft[CI];
+    // which of the saved ones this is. -1: a new one
+    this.id = nw ? -1 : d ? d.id : c.c ? HERS.at(c.c) : -1;
+    if (this.id < 0 && HERS.L.length >= HERS.max) this.id = c.c ? Math.max(0, HERS.at(c.c)) : 0;
+    $("mdl").style.display = this.id < 0 ? "none" : "";
+    $("mdl").textContent = "Delete";
+    $("mdl")._s = 0;
     this.hist = [];
     this.run = this.far = 0;
     this.g = d ? d.g : c.g;
-    this.cn = d ? d.cn : c.cn || "";
+    this.cn = d ? d.cn : nw ? "" : c.cn || "";
     this.spec = d ? cpFix(d.spec) : (c.c && cpParse(c.c)) || wornSpec(c);
     this.at = "head";
     this.ct = 0;
@@ -1393,7 +1447,7 @@ const MINE = {
   // ---- dress the girl on the stage. One outfit is sewn at a time, she keeps the old one until the new one is done, and only the newest wish counts
   apply() {
     this.want = cpCode(this.spec);
-    this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn };
+    this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn, id: this.id };
     $("mbr").classList.toggle("wt", !A["~" + this.want]);
     clearTimeout(this.tp);
     clearTimeout(this.ta);
@@ -1491,7 +1545,7 @@ const MINE = {
       first = 0;
       const v = i.value.replace(/\s+/g, " ").trim().slice(0, 14);
       this.cn = v === NONAME ? "" : v;
-      this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn };
+      this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn, id: this.id };
       this.head();
     };
     i.onkeydown = (e) => {
@@ -1604,7 +1658,7 @@ const MINE = {
     rootQ.identity();
     for (let i = 0; i < (V === BODY ? 60 : 24); i++) {
       r.zero();
-      if (V === BODY) girlPose(r, pz || 0, 0.4, 0);
+      if (V === BODY) girlPose(r, pz || "ribs", 0.4, 0);
       else {
       POSE.stand(r, 0.4, 1.1);
       r.limb(B.uaR, B.laR, [-0.5, -0.86, 0.12], [-0.22, -0.72, 0.66]);
@@ -1649,11 +1703,19 @@ const MINE = {
     const c = CLS[CI],
       code = cpCode(this.spec),
       z = $("mfc");
-    c.c = c.cc = code;
-    c.g = c.cg = this.g;
-    c.cn = this.cn;
+    const was = HERS.L[this.id], o = was ? was.c : "", h = was || { };
+    if (!was) HERS.L.push(h);
+    h.c = code;
+    h.g = this.g;
+    h.n = this.cn;
+    h.ph = "";
+    HERS.wear(h);
     if (A["~" + code]) this.shoot(code, FACE, z);
     this.keep(c, z);
+    if (c.pk === code) h.ph = c.ph;
+    HERS.put();
+    // every other class that wears her gets the new version
+    for (const q of CLS) if (o && q !== c && q.cc === o) { const on = q.c === o; q.cc = code; q.cn = h.n; q.cg = h.g; if (on) (q.c = code), (q.g = h.g); q.ph = h.ph; q.pk = h.ph ? code : ""; }
     delete this.draft[CI];
     saveCls();
     AU.play("deal", 0.7);
@@ -1683,7 +1745,7 @@ const MINE = {
   fq: Promise.resolve(),
   full(c, put) {
     const gk = c.c ? "" : GIRLS[c.g].k, id = gk || c.cc, h = this.FB.get(id);
-    if (gk) return put(`faces/${gk}_b.webp`);
+    if (gk) return put(`faces/${gk}_b.webp?v=126`);
     if (h) return put(h);
     this.fq = this.fq
       .then(() => loadCustom(c.cc))
@@ -1745,7 +1807,14 @@ const MINE = {
 };
 function wireMine() {
   $("cmk").style.display = ownOk() ? "" : "none";
-  $("cmk").onclick = () => MINE.open();
+  $("cmk").onclick = () => MINE.open(1);
+  $("mdl").onclick = () => {
+    const b = $("mdl");
+    if (!b._s) return (b._s = 1), (b.textContent = "Really delete?");
+    HERS.drop(MINE.id);
+    delete MINE.draft[CI];
+    MINE.leave();
+  };
   if (!ownOk()) return;
   $("mbk").onclick = () => MINE.leave();
   $("mra").onclick = () => MINE.random();
@@ -1833,7 +1902,7 @@ function pickMap(ai) {
   $("pkx").onclick = ai ? openStory : openOnline;
   $("pkl").classList.toggle("few", MAPL().length < 11);
   const see = (k) => {
-    $("mpp").style.background = `url(map_${k || "any"}.webp) center/cover no-repeat, #1c0206 url(map_any.webp) center/cover no-repeat`;
+    $("mpp").style.background = `url(map_${k || "any"}.webp?v=126) center/cover no-repeat, #1c0206 url(map_any.webp?v=126) center/cover no-repeat`;
   };
   $("pkl").replaceChildren(
     ...[{ k: "", n: "Any map" }, ...MAPL().map((k) => ({ k, n: MAPS[k].n }))].map((q) => {
@@ -2411,14 +2480,14 @@ function menuPose(dt) {
   const calm = SIG.on && !cl;
   if (!cl && !calm && menuIdle(r, dt)) return deck(r, dt, false);
   if (cl || calm) idleOff(r), (r.mi = null);
-  const gp = cl && !mi ? girlPose(r, poseOf(CLS[CI]), G.time, 1) : null;
+  const gp = cl && !mi ? girlPose(r, poseOf(CLS[CI]), G.time, 1, bl && !ME.fist) : null;
+  if (!gp) r.glam = null;
   if (!gp) POSE.stand(r, G.time), r.fg === _glF && (r.fg = null);
   if (!gp) r.rot(B.head, 0, 1, 0, cl ? 0 : calm ? -4 + 7 * Math.sin(G.time * 0.37) : -6);
   if (calm) r.rot(B.head, 1, 0, 0, 3 * Math.sin(G.time * 0.29 + 1));
   const up = !calm && (k === "rifle" || k === "dual");
-  if (gp && !(bl && (ME.fist || ME.two))) {
-    if (bl) r.blade.set(0.12, gp[3] > 0 ? 1 : -0.8, 0.35).normalize();
-  } else if (bl) {
+  if (gp && !(bl && ME.fist));
+  else if (bl) {
     if (ME.fist) {
       r.limb(B.uaR, B.laR, [-0.42, -0.6, 0.5], [0.12, 0.75, 0.62]);
       r.limb(B.uaL, B.laL, [0.42, -0.6, 0.5], [-0.12, 0.75, 0.62]);
@@ -2438,7 +2507,12 @@ function menuPose(dt) {
     else r.limb(B.uaR, B.laR, [-0.5, -0.86, 0.12], [-0.22, -0.72, 0.66]);
     r.limb(B.uaL, B.laL, [0.45, -0.9, -0.15], [0.35, -0.6, 0.5]);
   }
-  r.solve(dt, 12);
+  // another girl or another weapon: she is already standing there, nothing swings into place
+  const pk = gp ? CI + r.k + poseOf(CLS[CI]) + UI.hold + r.gk + ME.blade : "";
+  if (pk && r.glK !== pk) (r.glK = pk), (r.glN = 3);
+  if (!pk) r.glK = "";
+  if (r.glN > 0) r.glN--, settle(r, 12);
+  else r.solve(dt, 12);
   if (r.warm) settle(r, 12);
   // a little light of her own while you dress her
   {
@@ -2451,7 +2525,8 @@ function menuPose(dt) {
   if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
   r.noW = mi || calm; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
-  placeWeapons(r, gp ? gp[3] : up ? 1 : cl ? -0.1 : -0.62, gp ? gp[4] : up ? 0.14 : cl ? 1 : 0.78, bl, false);
+  placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
+  if (gp && !bl) girlHold(r);
   if (!bl && up && !gp && r.gun[1]) {
     r.hand(B.haL, r.gun[1].position, 0.85);
     r.gun[1].quaternion.setFromUnitVectors(Z, t1.set(0.1, -0.7, 0.7).normalize());

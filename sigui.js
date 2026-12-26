@@ -30,7 +30,7 @@ const MPICK = {
     $("pkl").replaceChildren(
       ...this.L.map((q, i) => {
         const b = el("button"), p = el("i");
-        SIG.put(p, `mpc_${q.k || "any"}.webp`, 104, 58, 0);
+        SIG.put(p, `mpc_${q.k || "any"}.webp?v=126`, 104, 58, 0);
         b.append(p, el("b", "", (q.s === undefined ? "" : q.s + 1 + ". ") + q.n));
         b.setAttribute("aria-label", q.n);
         b.onfocus = () => this.sel(i);
@@ -52,7 +52,7 @@ const MPICK = {
     $("sg-mtx").textContent = q.t || "";
     const p = $("sg-mpic");
     // straight to the real map. Only "any map" has nothing to fly through
-    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp)";
+    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp?v=126)";
     p.classList.toggle("gone", !!q.k && this.ok2 === 1);
     this.ok2 = q.k ? 1 : 0;
     this.want = q.k;

@@ -3530,9 +3530,15 @@ function updP(dt) {
         p.climb = p.run = 0;
         p.airT = Math.min(p.airT, 3);
         trick(pickT([0, 3, 4, 5, 7]), 0.64);
-        AU.play("chain", 0.9);
+        AU.play("chain", c.fx ? 0.4 : 0.9);
         ring(V3(c.x, c.y, c.z), 1.6, [1, 0.1, 0.2], 0.3, 0);
-        style("Chain swing", 30);
+        if (c.fx === "gong") {
+          c.cd = 2.2;
+          AU.play("gong", 1);
+          FXV.shake += 0.6;
+          for (let i = 1; i < 5; i++) setTimeout(() => ring(V3(c.x, c.y + 1, c.z), 3 + i * 3.4, [1, 0.25 / i, 0.1], 0.55, 0), i * 110);
+          style("Rang the bell", 120);
+        } else style("Chain swing", 30);
       }
   }
   if (W.pool !== null && p.pos.y < W.pool + 0.3) {
@@ -3560,6 +3566,12 @@ function updP(dt) {
     }
   }
   keepIn(p);
+  // slipped under the lowest floor there is: back on top, right where she was
+  if (W.M && W.M.pit !== undefined && p.pos.y < W.M.pit - 0.7) {
+    p.rail = null;
+    p.pos.y = 0.1;
+    p.vel.y = 0;
+  }
   if (p.pos.y < -14) {
     p.rail = null;
     p.pos.set(W.M.spawn[0], 3, W.M.spawn[1]);

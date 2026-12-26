@@ -56,14 +56,14 @@ build(){texs();const RED=[1.35,.10,.14],IR=[.20,.16,.24],VI=[.80,.68,1.62],CR=[1
  for(let k=0;k<16;k++){const d=k<4?1:.95**k;for(const s of[1,-1]){for(const z of[-18,0,18])glow(s*(k<4?16.5:14),k*TH+4,z,k<4?11.5:13,VI.map(v=>v*d));if(k<4)glow(0,k*TH+4,s*24,12,VI.map(v=>v*.8));else glow(0,k*TH+3,s*22,15,[.7*d,.1*d,.3*d])}}
  glow(0,5,17,15,CR);glow(0,14,17,16,CR);glow(0,7,0,17,[1.5,.85,.42]);glow(0,21,0,17,[.7,.5,1.1]);glow(0,3.4,-22,11,GO);for(const s of[1,-1]){glow(s*5,2.6,-12,9,GO);glow(s*5,2.6,10,9,GO);glow(s*9.8,-1.6,0,9,[1.6,.10,.12])}glow(0,-1.4,0,8,[1.4,.08,.1]);
  // the floor, with two burial trenches and a passage under the nave
- const F=(x0,z0,x1,z1,y0,o={})=>{box(x0,y0,z0,x1-x0,-y0,z1-z0,o.t||'dark',{m:2.6,cell:2.6,top:o.top||'stone',mt:2.6})};
+ const F=(x0,z0,x1,z1,y0,o={})=>{box(x0,y0,z0,x1-x0,-y0,z1-z0,o.t||'dark',{m:2.6,cell:2.6,top:o.top||'stone',mt:2.6,u:y0>-4})};
  F(-24,-31,24,-8,-5);F(-24,8,24,31,-5);F(-24,-8,-12.5,8,-5);F(12.5,-8,24,8,-5);F(-7,-8,7,-3,-5);F(-7,3,7,8,-5);F(-7,-3,7,3,-.7);
  box(-13,-5,-8.5,26,1.6,17,'dark',{m:2.6,cell:2.6,top:'cob'});
  for(const s of[1,-1]){const a=s>0?7:-12.5;const X=s*9.75;
   stair(s>0?10.4:-12.5,s>0?12.5:-10.4,-8,-2,0,-3.4,'stone');stair(s>0?7:-9.1,s>0?9.1:-7,2,8,-3.4,0,'stone');
   for(const x of[a-.05,a+5.55]){ride_([[x,.42,-7.9],[x,.42,7.9]],.07,RED);for(let z=-7.6;z<8;z+=1.9)box(x-.05,0,z,.1,.42,.1,'_w',{tint:IR,nc:1,cell:9})}
   // grate bridge over the middle of each trench
-  box(a,-.16,-.9,5.5,.16,1.8,'grate',{m:1,cell:9});
+  box(a,-.16,-.9,5.5,.16,1.8,'grate',{m:1,cell:9,u:1});
   coffin(X-1.0,-3.4,5.6,.1,1.05,[.5,.2,.22],{bn:1.12});coffin(X+1.1,-3.4,-.0,-.15,1.05,[.5,.2,.22],{bn:1.12});
   for(const z of[-5.6,2.2])candle(X-s*2.2,-3.4,z,.8);
   for(let i=0;i<4;i++)box(s>0?12.1:-12.5,-2.9+i%2*1.3,-1.4+i*1.35,.4,.9,1.1,'bone',{m:1,nc:1,cell:9})}
@@ -98,8 +98,13 @@ build(){texs();const RED=[1.35,.10,.14],IR=[.20,.16,.24],VI=[.80,.68,1.62],CR=[1
  // heavy chain from pillar to pillar
  links([-14.2,18.2,-18],[14.2,18.2,18],.62,3.4);links([14.2,18.2,-18],[-14.2,18.2,18],.62,3.4);for(const s of[1,-1]){links([-14.2,11.4,s*18],[14.2,11.4,s*18],.55,2.2);links([s*14.2,5.2,-18],[s*14.2,5.2,0],.42,1.6);links([s*14.2,5.2,18],[s*14.2,5.2,0],.42,1.6)}
  // the great bell hangs in the middle of everything
- {const y=10.4,B=[[.5,5.2],[1.3,4.9],[1.75,4.0],[2.0,2.6],[2.5,1.2],[3.5,.15],[3.7,0]];for(let i=0;i<B.length-1;i++)cone(0,y+B[i+1][1],0,B[i+1][0],B[i][1]-B[i+1][1],14,'metal',{r1:B[i][0],uw:.5,vh:1,tint:[1.7,1.45,1.5]});cone(0,y+5.2,0,.5,.01,10,'metal',{r1:0});for(const h of[1.5,2.9])tubeq(Array.from({length:15},(_,i)=>{const r=h<2?2.42:1.98;return[cos(i/14*TAU)*r,y+h,sin(i/14*TAU)*r]}),.09,'_w',{tint:[1.2,.75,.25]},3);
-  rimRail(0,y+.05,0,3.78,18);tubeq([[0,y+3,0],[0,y-.5,0]],.12,'_w',{tint:IR},5);cone(0,y-1.2,0,.5,.7,8,'_w',{tint:[1.2,.12,.16],r1:.2});
+ {const y=10.4,B=[[.5,5.2],[1.3,4.9],[1.75,4.0],[2.0,2.6],[2.5,1.2],[3.5,.15],[3.7,0]];for(let i=0;i<B.length-1;i++)cone(0,y+B[i+1][1],0,B[i+1][0],B[i][1]-B[i+1][1],14,'metal',{r1:B[i][0],uw:.5,vh:1,tint:[1.7,1.45,1.5]});cone(0,y+5.2,0,.5,.01,10,'metal',{r1:0});
+  // the inside of it: the same wall seen from below, dark at the top and lit red at the mouth, and a lip that joins the two
+  const IN=B.map(([r,h])=>[Math.max(.06,r-.2),h-(h>5?.25:0)]);for(let i=0;i<IN.length-1;i++)for(let j=0;j<14;j++){const a=j/14*TAU,b=(j+1)/14*TAU,p=(q,g)=>[cos(g)*q[0],y+q[1],sin(g)*q[0]],k=1-i/IN.length;q4('metal',p(IN[i+1],a),p(IN[i+1],b),p(IN[i],b),p(IN[i],a),.5,1,{tint:[1.25-.6*k,.62-.35*k,.7-.35*k],em:.5-.3*k})}
+  for(let j=0;j<14;j++){const a=j/14*TAU,b=(j+1)/14*TAU,p=(r,g)=>[cos(g)*r,y,sin(g)*r];q4('metal',p(3.7,a),p(3.7,b),p(3.5,b),p(3.5,a),.5,.2,{tint:[1.7,1.2,.6]});q4('metal',[0,y+4.95,0],[0,y+4.95,0],p(.3,a).map((v,i)=>i===1?y+4.95:v),p(.3,b).map((v,i)=>i===1?y+4.95:v),.2,.2,{tint:[.4,.3,.35]})}
+  // the clapper: hook it, or jump into it, and she rings
+  W.chains.push({x:0,y:y-1.0,z:0,cd:0,fx:'gong'});for(const h of[1.5,2.9])tubeq(Array.from({length:15},(_,i)=>{const r=h<2?2.42:1.98;return[cos(i/14*TAU)*r,y+h,sin(i/14*TAU)*r]}),.09,'_w',{tint:[1.2,.75,.25]},3);
+  rimRail(0,y+.05,0,3.78,18);tubeq([[0,y+4.9,0],[0,y-.7,0]],.13,'_w',{tint:IR},6);cone(0,y-1.5,0,.12,.45,10,'_w',{tint:[1.5,.10,.14],r1:.62});cone(0,y-1.05,0,.62,.5,10,'_w',{tint:[1.5,.10,.14],r1:.14});
   col(-1.9,y,-1.9,1.9,y+3,1.9,{nog:1});col(-1.1,y+3,-1.1,1.1,y+5,1.1,{nog:1});col(-3.2,y,-1.4,3.2,y+.7,1.4,{nog:1});col(-1.4,y,-3.2,1.4,y+.7,3.2,{nog:1});
   links([0,y+5.2,0],[0,46,0],1.0,0,[.5,.44,.62],{no:1});for(const [a,b] of[[1,1],[1,-1],[-1,1],[-1,-1]])links([a*1.5,y+4.2,b*1.5],[a*14,24,b*17.4],.34,1.5,[.5,.44,.62],{no:1});W.halo.push([0,y-1.2,0,[1.4,.15,.18]])}
  // four censers on long chains. They swing, and their hooks swing with them
@@ -180,4 +185,6 @@ RAILS.church=RAILS.chapel=()=>{};
 // ---------------------------------------------------------------- the lid: from a few metres under it something leans on you, harder the higher you are
 const lid=(e,dt)=>{const o=e.pos.y-(W.top-W.M.soft);if(o>0){e.vel.y-=(8+o*16)*dt;if(e.vel.y>9-o*2.2)e.vel.y=9-o*2.2}};
 const _wt=worldTick;worldTick=function(dt){_wt(dt);seeThrough(dt);if(!W.M||!W.M.soft)return;if(P.alive&&!P.rail&&!P.grab&&!P.ground)lid(P,dt);for(const e of EN)if(!e.dead&&!e.net&&!e.ground&&e.vel&&!e.pinned)lid(e,dt)};
+// the kit, for maps6.js
+window.K6={ride_,smooth,only,links,hook,far,candle,coffin,ash,col,tx};
 }

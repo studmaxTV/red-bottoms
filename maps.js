@@ -32,6 +32,33 @@ function ksMark(get, edge, fill, bg) {
       x.shadowBlur = 14;
     }
     x.translate(c.width / 2, c.height / 2);
+    if (!edge) {
+      // sprayed on: haze round it, thick paint, thin spots, and what ran down
+      x.rotate(-0.05);
+      const h2 = h * 0.8, w2 = w * 0.8, top = -h2 / 2 - h * 0.08, d = dye(fill);
+      x.shadowColor = fill; x.shadowBlur = 9; x.globalAlpha = 0.5;
+      x.drawImage(d, -w2 / 2, top, w2, h2);
+      x.shadowBlur = 0; x.globalAlpha = 1;
+      for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, 0]]) x.drawImage(d, -w2 / 2 + a, top + b, w2, h2);
+      const im2 = x.getImageData(0, 0, c.width, c.height), p = im2.data;
+      let q = 7;
+      const rn = () => (q = (q * 16807) % 2147483647) / 2147483647;
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.fillStyle = fill;
+      for (let i = 0; i < 15; i++) {
+        const a = Math.floor(rn() * c.width);
+        let b = c.height - 1;
+        while (b > 0 && p[(b * c.width + a) * 4 + 3] < 200) b--;
+        if (b < c.height * 0.35) continue;
+        const l = 5 + rn() * c.height * 0.24, r = 0.9 + rn() * 0.9;
+        x.fillRect(a - r / 2, b - 2, r, l);
+        x.beginPath(); x.arc(a, b - 2 + l, r * 0.95, 0, 7); x.fill();
+      }
+      for (let i = 0; i < 90; i++) { x.globalAlpha = 0.25 + rn() * 0.5; const a = c.width / 2 + (rn() - 0.5) * w * 1.25, b = c.height / 2 + (rn() - 0.5) * h; x.fillRect(a, b, 1 + rn() * 1.3, 1 + rn() * 1.3); }
+      x.globalAlpha = 1;
+      tex.needsUpdate = true;
+      return;
+    }
     if (!bg) x.rotate(-0.05);
     for (let a = 0; a < 8; a++) x.drawImage(wh, -w / 2 + Math.cos(a * 0.785) * 2.4, -h / 2 + Math.sin(a * 0.785) * 2.4, w, h);
     x.shadowBlur = 0;
@@ -475,7 +502,7 @@ function textures() {
   T.s3 = sign("BARBER", "#160810", "#ffe2c8");
   T.s4 = sign("24 HR", "#140a02", "#ffc93a");
   T.graf = cvs(256, 96, () => {});
-  ksMark(() => T.graf, "#f6ece2", "#e0142e");
+  ksMark(() => T.graf, "", "#e00a22");
   T.eye = cvs(128, 96, (x) => {
     x.fillStyle = "#c01020";
     x.beginPath();
@@ -804,7 +831,7 @@ function box(x, y, z, w, h, d, tex = "conc", o = {}) {
   quad(tex, [x + w, y, z + d], [0, 0, -d], [0, h, 0], [1, 0, 0], d / m, h / m, o);
   quad(tex, [x, y, z], [0, 0, d], [0, h, 0], [-1, 0, 0], d / m, h / m, o);
   quad(tt, [x, y + h, z + d], [w, 0, 0], [0, 0, -d], [0, 1, 0], w / mt, d / mt, o);
-  if (y > 0.3) quad(tex, [x, y, z], [w, 0, 0], [0, 0, d], [0, -1, 0], w / m, d / m, o);
+  if (y > 0.3 || o.u) quad(tex, [x, y, z], [w, 0, 0], [0, 0, d], [0, -1, 0], w / m, d / m, o);
 }
 // window or sign on a wall; windows come out crooked on purpose
 function face(tex, f, wall, c, y, w, h, o = {}) {
