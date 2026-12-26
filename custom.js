@@ -88,7 +88,7 @@ const CP = (() => {
       P(
         "outer",
         "Outer layer",
-        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe|hornyoke:Horned collar|ripper:Torn leather coat|gunfur:Fur collar gunslinger|bomber:Fur hood bomber|pinned:Slashed pinstripe|marrow:Bone coat|sidecape:One shoulder cape",
+        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe|hornyoke:Horned collar|ripper:Torn leather coat|gunfur:Fur collar gunslinger|bomber:Fur hood bomber|pinned:Slashed pinstripe|marrow:Bone coat|sidecape:Long black cape",
       ),
       P(
         "bottom",
@@ -1044,7 +1044,7 @@ async function cpBuild(D, s, only) {
     cpClear(out, (e) => e.l.k === "hair", (t) => t === "hair", (e) => /^(top|outer|bottom)$/.test(e.l.k), 0.013, 0.72, 1.5);
     cpDrape(out);
     cpClear(out, (e) => e.l.k === "bottom", (t) => t === "skt" || t === "fr", (e) => e.l.k === "shoes", 0.022, 0, 0.95);
-    cpClear(out, (e) => e.l.k === "bottom", (t) => t === "fl", (e) => e.l.k === "shoes", 0.012, 0.16, 0.95);
+    cpClear(out, (e) => e.l.k === "bottom", (t) => t === "fl", (e) => e.l.k === "shoes", 0.012, 0.2, 0.95);
     cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "shoes", 0.02, 0, 0.95);
   }
   const g = new T3.BufferGeometry(),
