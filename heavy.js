@@ -7,6 +7,8 @@ const GRIP = {
   cross: { r: -0.085, l: [-0.24, -0.1], l0: -0.13, tip: 1.88 },
   nailbat: { r: -0.17, l: [-0.2, -0.1], l0: -0.115, tip: 1.6 },
   gscythe: { r: -0.92, l: [-0.2, -0.1], l0: -0.17, tip: 2.55, m: 0.1 },
+  micstand: { r: -0.22, l: [-0.24, -0.12], l0: -0.18, tip: 1.84, m: 0.06 },
+  flail: { r: -0.08, l: [-0.24, -0.12], l0: -0.17, tip: 0.76, m: 0.12 },
 };
 // one line: time, right hand from the middle of her chest (x her left, y up, z ahead), blade, ribs turn, hips turn, bend forward, lean to the side
 const hvK = (rows) => {
@@ -118,8 +120,88 @@ const HV = {
 };
 HV.nailbat[2] = HV.cross[2];
 HV.gscythe = { 0: HV.cross[0], 1: HV.cross[1], 2: HV.cross[2], 3: HV_UP, 4: HV.cross[1] };
+// Dirge's stand: a long iron pole. It is dragged round from the hips, and she needs the whole follow-through to stop it
+HV.micstand = {
+  0: hvK([
+    [0, -0.26, 0.1, 0.2, -0.5, 0.75, -0.45, -28, -10, 0],
+    [0.2, -0.36, 0.16, 0.03, -0.8, 0.3, -0.55, -56, -30, -6, -8],
+    [0.34, -0.42, 0.03, 0.24, -1, -0.03, 0, -34, -10, 8, -4],
+    [0.43, -0.12, -0.06, 0.5, -0.4, -0.1, 0.95, 0, 8, 20],
+    [0.52, 0.16, -0.1, 0.42, 0.75, -0.08, 0.65, 32, 22, 22, 10],
+    [0.66, 0.28, -0.02, 0.26, 1, 0.1, -0.25, 56, 36, 12, 12],
+    [0.82, 0.26, 0.06, 0.24, 0.85, 0.3, -0.5, 58, 36, 6, 8],
+    [1, 0.16, 0.1, 0.3, 0.75, 0.65, 0.05, 36, 20, 2, 3],
+  ]),
+  1: hvK([
+    [0, 0.18, 0.1, 0.3, 0.75, 0.6, -0.1, 40, 12, 0],
+    [0.2, 0.26, 0.14, 0.24, 0.8, 0.35, -0.6, 60, 32, -4, 8],
+    [0.34, 0.2, -0.02, 0.38, 1, -0.05, 0.15, 38, 12, 12, 6],
+    [0.44, -0.06, -0.08, 0.5, 0.2, -0.08, 1, 4, -8, 22],
+    [0.54, -0.34, -0.06, 0.36, -0.85, -0.05, 0.5, -30, -24, 18, -8],
+    [0.7, -0.42, 0.06, 0.16, -0.95, 0.2, -0.35, -54, -38, 8, -10],
+    [1, -0.32, 0.06, 0.24, -0.6, 0.5, -0.5, -32, -16, 0, -2],
+  ]),
+  // dug in low behind her, then heaved up over her head
+  3: hvK([
+    [0, -0.32, -0.08, 0.24, -0.6, -0.3, -0.7, -32, -14, 10],
+    [0.2, -0.36, -0.24, 0.2, -0.6, -0.6, -0.5, -46, -24, 26, -6],
+    [0.34, -0.22, -0.22, 0.42, -0.35, -0.6, 0.7, -20, -6, 24, -2],
+    [0.45, -0.08, 0.12, 0.52, 0, 0.25, 1, 6, 6, 4],
+    [0.56, -0.06, 0.48, 0.28, 0.1, 1, 0.2, 16, 12, -14],
+    [0.72, -0.08, 0.56, 0.12, 0.05, 0.8, -0.6, 14, 10, -20],
+    [1, -0.14, 0.42, 0.2, -0.15, 0.95, -0.3, 0, 0, -6],
+  ]),
+  // all the way round, the pole flat out and pulling her along
+  4: hvK([
+    [0, -0.16, 0.38, 0.2, -0.2, 0.95, -0.3, -10, 0, -4],
+    [0.17, -0.36, 0.2, 0.08, -0.75, 0.4, -0.55, -54, -34, 0, -8],
+    [0.3, -0.42, 0.03, 0.26, -1, 0, 0.1, -32, 30, 12, -6],
+    [0.46, -0.34, -0.02, 0.4, -0.75, -0.06, 0.65, -14, 170, 16, 4],
+    [0.6, -0.14, -0.04, 0.5, -0.25, -0.05, 1, 8, 290, 16, 8],
+    [0.72, 0.14, -0.04, 0.44, 0.65, 0, 0.75, 34, 378, 16, 10],
+    [0.86, 0.27, 0.05, 0.26, 0.95, 0.25, -0.3, 56, 398, 8, 8],
+    [1, 0.16, 0.1, 0.3, 0.7, 0.7, 0, 34, 374, 2, 2],
+  ]),
+};
+HV.gscythe[4] = HV.micstand[4]; // from her right, where the cut before it ends
+// the morning star: the handle goes first, the ball comes after it and takes her with it
+HV.flail = {
+  0: hvK([
+    [0, -0.26, 0.22, 0.18, -0.3, 0.85, -0.45, -24, -8, 0],
+    [0.2, -0.3, 0.4, 0.04, -0.4, 0.6, -0.75, -50, -28, -14, -6],
+    [0.34, -0.38, 0.28, 0.26, -0.75, 0.65, 0.3, -30, -8, 0, -4],
+    [0.45, -0.12, 0.04, 0.5, -0.3, 0.1, 1, 2, 10, 20],
+    [0.55, 0.14, -0.14, 0.44, 0.6, -0.35, 0.7, 32, 24, 28, 10],
+    [0.7, 0.26, -0.08, 0.28, 0.95, -0.2, 0.1, 54, 36, 20, 12],
+    [0.85, 0.26, 0.04, 0.26, 0.9, 0.3, -0.25, 56, 34, 8, 8],
+    [1, 0.18, 0.1, 0.3, 0.75, 0.6, 0, 36, 18, 0, 3],
+  ]),
+  1: hvK([
+    [0, 0.2, 0.08, 0.3, 0.8, 0.5, 0, 40, 14, 0],
+    [0.2, 0.27, 0.12, 0.26, 0.9, 0.3, -0.35, 60, 34, 4, 10],
+    [0.34, 0.18, 0.02, 0.4, 0.95, 0.05, 0.3, 36, 12, 12, 6],
+    [0.45, -0.08, 0.02, 0.5, 0.1, 0.08, 1, 2, -10, 18],
+    [0.55, -0.34, 0.1, 0.36, -0.85, 0.2, 0.5, -32, -26, 12, -8],
+    [0.7, -0.42, 0.2, 0.16, -0.9, 0.45, -0.25, -56, -40, 0, -12],
+    [1, -0.32, 0.18, 0.18, -0.6, 0.75, -0.3, -32, -16, 0, -2],
+  ]),
+  4: hvK([
+    [0, -0.3, 0.2, 0.18, -0.55, 0.75, -0.3, -30, -10, 0],
+    [0.16, -0.36, 0.26, 0.06, -0.75, 0.45, -0.5, -54, -36, -4, -10],
+    [0.3, -0.42, 0.1, 0.26, -1, 0.1, 0.15, -30, 30, 10, -8],
+    [0.46, -0.4, 0.06, 0.36, -0.9, 0.05, 0.45, -18, 170, 14, -10],
+    [0.62, -0.2, 0.02, 0.48, -0.4, 0.02, 0.95, 4, 300, 18, 4],
+    [0.74, 0.12, -0.06, 0.46, 0.55, -0.12, 0.8, 34, 380, 22, 10],
+    [0.87, 0.26, 0, 0.28, 0.95, 0.1, 0, 56, 400, 12, 10],
+    [1, 0.18, 0.08, 0.3, 0.75, 0.6, 0, 34, 374, 2, 2],
+  ]),
+};
 // when a cut can hit, as a share of its time, where that is not the usual stretch
-const HV_HIT = { tomb: { 0: [0.44, 0.84] } };
+const HV_HIT = {
+  tomb: { 0: [0.44, 0.84] },
+  micstand: { 0: [0.3, 0.7], 1: [0.3, 0.7], 3: [0.32, 0.66] },
+  flail: { 0: [0.32, 0.74], 1: [0.32, 0.74] },
+};
 const _hvS = V3(), _hvE = V3(), _hvP = V3(), _hvW = V3(), _hvB = V3(), _hvQ = new T3.Quaternion(), _hvR = new T3.Quaternion(), _hvU = new T3.Quaternion();
 // two bones to a point. o: her shoulder, t: the point, both seen from the chest and not turned. set: what to do with the two directions
 function twoBone(o, t, a, b, px, py, pz, k, f) {
@@ -212,6 +294,7 @@ function gripLock(r) {
     const f = Math.hypot(b.x, b.z) || 1, k = Math.sqrt(1 - b.y * b.y) / f;
     b.x *= k; b.z *= k;
   }
+  tailOut(r, H_, b, w);
   const u = B.uaL, l = u + 1, S = _hvS.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]), a = r.len[u], e = r.len[l] + r.len[l + 1] * 0.85, R = (a + e) * 0.985;
   // slide along the handle until it is in reach
   let d = G_.l0 * U, best = 1e9;
@@ -239,6 +322,61 @@ function gripLock(r) {
   set(u + 2, _hvW2);
 }
 const _hvR3 = V3();
+// ---------------------------------------------------------------- a long handle goes round her, never through her
+const _hcA = V3(), _hcB = V3(), _hcQ = new T3.Quaternion(), _hcO = V3();
+// how far v (seen from her root) has to move to be outside of her. Fills o
+function bodyOut(r, v, rad, o) {
+  let m = 0;
+  o.set(0, 0, 0);
+  for (const e of girth(r.k).R.slice(0, 3)) {
+    _hcA.subVectors(v, r.p[e.b]).applyQuaternion(_hcQ.copy(r.c[e.b]).conjugate());
+    // it fades in above and below, so nothing jumps
+    const y = Math.min(_hcA.y - e.y0, e.y1 - _hcA.y) / 0.04 + 1;
+    if (y <= 0) continue;
+    const X = e.x + rad, Z = (_hcA.z > 0 ? e.f : e.k) + rad;
+    let x = _hcA.x / X, z = _hcA.z / Z;
+    const d = Math.hypot(x, z);
+    if (d >= 1) continue;
+    if (d < 0.05) (x = 0), (z = 0.05 * (_hcA.z < 0 ? -1 : 1));
+    const k = (1 / Math.max(d, 0.05) - 1) * Math.min(1, y);
+    _hcB.set(x * X * k, 0, z * Z * k);
+    const l = _hcB.length();
+    if (l > m) (m = l), o.copy(_hcB).applyQuaternion(r.c[e.b]);
+  }
+  return m;
+}
+// the end of the handle behind her hands: b turns until it is clear. H_: her right hand, seen from the chest
+const TAIL = { gscythe: 0.24, micstand: 0.56, flail: 0.46 };
+function tailOut(r, H_, b, w) {
+  const L = TAIL[r.swk] * r.U;
+  if (!L) return;
+  for (let n = 0; n < 3; n++) {
+    let m = 0;
+    _hvP.set(0, 0, 0);
+    for (let i = 1; i <= 6; i++) {
+      const t = (L * i) / 6, l = bodyOut(r, _hvW.copy(H_).add(r.p[B.chest]).addScaledVector(b, -t), r.swk === "micstand" && i > 4 ? 0.08 : 0.03, _hcO) * (L / Math.max(t, L * 0.4));
+      if (l > m) (m = l), _hvP.copy(_hcO).multiplyScalar(L / Math.max(t, L * 0.4));
+    }
+    if (m < 0.003) return;
+    b.multiplyScalar(L).addScaledVector(_hvP, -w).normalize();
+  }
+}
+// the whole shaft while it is on its way between her back, her hand and the floor: it is carried round her
+const SHAFT = { gscythe: [-0.72, 0.35], micstand: [-0.45, 0.9] };
+function shaftOut(r, s, w) {
+  const S = SHAFT[r.swk];
+  if (!S || w <= 0) return;
+  for (let n = 0; n < 3; n++) {
+    let m = 0;
+    _hvP.set(0, 0, 0);
+    for (let i = 0; i <= 12; i++) {
+      const l = bodyOut(r, _hvW.set(0, lerp(S[0], S[1], i / 12) * s.scale.y, 0).applyQuaternion(s.quaternion).add(s.position), 0.03, _hcO);
+      if (l > m) (m = l), _hvP.copy(_hcO);
+    }
+    if (m < 0.003) return;
+    s.position.addScaledVector(_hvP, w);
+  }
+}
 // ---------------------------------------------------------------- out of her back: thrown up, once round, and caught
 // v 0 on her back, 1 in her hand. p and q: where it hangs. h, qh: the hand
 const TOSS = { tomb: 0.3 };
@@ -283,6 +421,7 @@ function heavyWep(r, s, h) {
     s.scale.setScalar(z);
   }
   r.tipU = undefined;
+  shaftOut(r, s, ramp(r.dk || 0, 0, 0.3) * sst(clamp((1 - (r.go || 0)) * 3, 0, 1)));
 }
 // before put(): where the stone was when she let go of it
 function heavyPre(r, s) {

@@ -330,6 +330,18 @@ function flailParts(mesh) {
   mesh.add(A_);
   return { A: A_, B: B_, p: [V3(), V3()], v: [V3(), V3()], t: -1 };
 }
+// the ball lies on the floor and goes round her, not through
+const _mfo = V3(), _mfh = V3();
+function flailOut(r, p, q) {
+  const f = r.root.position.y + q * 0.8;
+  if (r.gr && p.y < f) p.y = f;
+  _mfo.copy(r.p[0]).applyMatrix4(r.root.matrix);
+  _mfh.copy(r.p[B.head]).applyMatrix4(r.root.matrix);
+  const l = _mfh.sub(_mfo).lengthSq() || 1, t = clamp(((p.x - _mfo.x) * _mfh.x + (p.y - _mfo.y) * _mfh.y + (p.z - _mfo.z) * _mfh.z) / l, 0, 1);
+  _mfo.addScaledVector(_mfh, t);
+  const x = p.x - _mfo.x, y = p.y - _mfo.y, z = p.z - _mfo.z, d = Math.hypot(x, y, z) || 1, R = q * 0.8 + 0.17;
+  if (d < R) p.set(_mfo.x + (x / d) * R, _mfo.y + (y / d) * R, _mfo.z + (z / d) * R);
+}
 const _mfa = V3(), _mfb = V3(), _mfd = V3(), _mfq = new T3.Quaternion(), _mfq2 = new T3.Quaternion();
 function flailTick(r) {
   const s = r.sw;
@@ -351,6 +363,7 @@ function flailTick(r) {
       _mfb.copy(p).addScaledVector(v, h);
       _mfd.subVectors(_mfb, top).normalize();
       _mfb.copy(top).addScaledVector(_mfd, L[i]);
+      if (i) flailOut(r, _mfb, 0.22 * k);
       v.subVectors(_mfb, p).multiplyScalar(1 / h);
       if (v.lengthSq() > 1600) v.setLength(40);
       p.copy(_mfb);

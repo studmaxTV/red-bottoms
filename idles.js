@@ -65,6 +65,7 @@ function plantWep(r, t, w) {
   r.sw.quaternion.slerp(_iq, w);
   const k = CARRY[r.swk] || CARRY0, z = lerp(r.sw.scale.y, s, w);
   r.sw.scale.set(z * (k.t || 1), z, z);
+  shaftOut(r, r.sw, 1);
 }
 // ---------------------------------------------------------------- the moves
 const FID0 = FID.length;

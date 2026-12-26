@@ -1536,7 +1536,7 @@ function doSlash(up) {
   P.rel = 0;
   P.bq = 0;
   if (!kick && (up || c[2] > 70) && !ME.fist && !/^(katana|cleaver|sickle|kunai|rapier|stakes|mhook)$/.test(ME.blade) && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.86, 1));
-  const wait = ME.blade === "tomb" && !up && !fpv() ? (c[0] === 0 ? 0.2 : cold ? TOSS.tomb : 0) : 0;
+  const wait = ME.blade === "tomb" && !up && !fpv() ? (c[0] === 0 ? 0.2 : cold ? TOSS.tomb : 0) : /^(micstand|flail)$/.test(ME.blade) && !up && !fpv() ? c[1] * 0.18 + (cold ? 0.1 : 0) : 0;
   if (ME.blade === "tomb" && !up && !fpv()) c[0] === 0 ? later(c[1] * TIP.hit, () => (AU.play(snd("h_stone", "thud"), 0.6, 1.15), AU.play("thud", 0.5, 0.8))) : cold && (AU.play("v_toss", 0.6, 0.8), later(TOSS.tomb - 0.05, () => AU.play("v_catch", 0.7, 0.8)));
   if (kick) (AU.play("whoosh", 0.8, 0.8), AU.play("slash3", 0.35, 1.3));
   else if (snd("b_" + ME.blade) || BMIX[ME.blade]) later(wait, () => bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1));
