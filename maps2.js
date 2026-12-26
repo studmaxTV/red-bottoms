@@ -32,7 +32,9 @@ function mover(at, build, o = {}) {
   const p0 = m.p.clone();
   Object.assign(W, { q: {}, col: [], rails: [], halo: [], chains: [], hang: null, obj: m.g });
   W.lamps = old[4].map((l) => ({ ...l, x: l.x - p0.x, y: l.y - p0.y, z: l.z - p0.z }));
+  W.inM = 1;
   build(m);
+  W.inM = 0;
   bake(W.q, m.g);
   m.col = W.col;
   m.rl = W.rails;
@@ -410,6 +412,8 @@ const heldUp = (v, r = 0.5) => solid(v.x, v.y, v.z, r);
 function finish(M) {
   const B = W.b;
   W.top = M.top || 32;
+  // roofs on the far side of the border are only scenery
+  W.ramps = W.ramps.filter((r) => r.a !== "c" || (r.x1 > B[0] && r.x0 < B[1] && r.z1 > B[2] && r.z0 < B[3]));
   grid();
   // hooks
   const H = W.hang;
@@ -539,6 +543,17 @@ function edges() {
   for (const s of O) put(...(s.ax ? [[s.a, s.y + 0.05, s.c], [s.b, s.y + 0.05, s.c]] : [[s.c, s.y + 0.05, s.a], [s.c, s.y + 0.05, s.b]]));
   // roofs: the ridge and the gutters
   for (const r of W.ramps) {
+    if (r.a === "c") {
+      // the gutter of a pointed roof goes all the way round
+      const P = [];
+      for (let i = 0; i <= r.n; i++) { const a = ((i % r.n) / r.n) * 6.2832; P.push([r.cx + Math.cos(a) * r.R, r.y0 + 0.06, r.cz + Math.sin(a) * r.R]); }
+      const m = V3((P[0][0] + P[1][0]) / 2, P[0][1], (P[0][2] + P[1][2]) / 2);
+      if (r.R < 1.8 || r.y0 > W.top - 2 || W.rails.some((q) => Math.abs(q.p[0].y - m.y) < 0.8 && railNear(q, m)[0] < 0.7)) continue;
+      tubeq(P, 0.05, "_w", { tint: [0.85, 0.1, 0.13] }, 3);
+      rail(P);
+      W.rails[W.rails.length - 1].edge = 1;
+      continue;
+    }
     if (r.b < 2.4 || Math.abs(r.y1 - r.y0) < 1 || r.nr) continue;
     const L = r.a === "x" ? r.z1 - r.z0 : r.x1 - r.x0;
     if (L < 3) continue;
@@ -848,22 +863,37 @@ function hut(x, z, w, d, h, ax, rh, t, l = 0, y0 = 0, roof = "tile") {
     cx = x + w / 2,
     cz = z + d / 2,
     y = y0 + h,
-    T = y + rh;
+    T = y + rh,
+    // the walls lean, so the roof you stand on leans with them
+    ex = Math.sin(h * 0.22 + x) * l * h * 0.05,
+    ez = Math.cos(h * 0.2 + z) * l * h * 0.03,
+    rx = Math.sin((h + rh) * 0.22 + x) * l * (h + rh) * 0.05,
+    rz = Math.cos((h + rh) * 0.2 + z) * l * (h + rh) * 0.03,
+    gable = (P) => GAB.push(P);
   if (ax === "x") {
     q4(roof, [X0, y, Z1], [X1, y, Z1], [X1, T, cz], [X0, T, cz], w / 2.4, d / 4);
     q4(roof, [X1, y, Z0], [X0, y, Z0], [X0, T, cz], [X1, T, cz], w / 2.4, d / 4);
     q4(t, [x + w, y, z + d], [x + w, y, z], [x + w, T, cz], [x + w, T, cz], d / 3, rh / 3);
     q4(t, [x, y, z], [x, y, z + d], [x, T, cz], [x, T, cz], d / 3, rh / 3);
-    W.ramps.push({ x0: x - 0.2, x1: x + w + 0.2, z0: z - 0.2, z1: cz, a: "z", y0: y, y1: T, b: y }, { x0: x - 0.2, x1: x + w + 0.2, z0: cz, z1: z + d + 0.2, a: "z", y0: T, y1: y, b: y });
+    W.ramps.push({ x0: X0 + ex, x1: X1 + ex, z0: Z0 + ez, z1: cz + rz, a: "z", y0: y, y1: T, b: y }, { x0: X0 + ex, x1: X1 + ex, z0: cz + rz, z1: Z1 + ez, a: "z", y0: T, y1: y, b: y });
+    for (const a of [X0 + 0.06, X1 - 0.06]) gable([[a + ex, y + 0.08, Z0 + ez], [a + rx, T + 0.08, cz + rz], [a + ex, y + 0.08, Z1 + ez]]);
   } else {
     q4(roof, [X1, y, Z1], [X1, y, Z0], [cx, T, Z0], [cx, T, Z1], d / 2.4, w / 4);
     q4(roof, [X0, y, Z0], [X0, y, Z1], [cx, T, Z1], [cx, T, Z0], d / 2.4, w / 4);
     q4(t, [x, y, z + d], [x + w, y, z + d], [cx, T, z + d], [cx, T, z + d], w / 3, rh / 3);
     q4(t, [x + w, y, z], [x, y, z], [cx, T, z], [cx, T, z], w / 3, rh / 3);
-    W.ramps.push({ x0: x - 0.2, x1: cx, z0: z - 0.2, z1: z + d + 0.2, a: "x", y0: y, y1: T, b: y }, { x0: cx, x1: x + w + 0.2, z0: z - 0.2, z1: z + d + 0.2, a: "x", y0: T, y1: y, b: y });
+    W.ramps.push({ x0: X0 + ex, x1: cx + rx, z0: Z0 + ez, z1: Z1 + ez, a: "x", y0: y, y1: T, b: y }, { x0: cx + rx, x1: X1 + ex, z0: Z0 + ez, z1: Z1 + ez, a: "x", y0: T, y1: y, b: y });
+    for (const a of [Z0 + 0.06, Z1 - 0.06]) gable([[X0 + ex, y + 0.08, a + ez], [cx + rx, T + 0.08, a + rz], [X1 + ex, y + 0.08, a + ez]]);
   }
   WARP = null;
+  // the sloping edges at both ends: up one side, over the top, down the other
+  for (const P of GAB.splice(0)) {
+    tubeq(P, 0.06, "_w", { tint: [0.85, 0.1, 0.13] }, 3);
+    rail(P);
+    W.rails[W.rails.length - 1].edge = 1;
+  }
 }
+const GAB = [];
 const windowsAt = (x, z, w, d, y) => {
   for (const s of "nsew") {
     const ns = s === "n" || s === "s",

@@ -1205,7 +1205,8 @@ const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blo
   MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], mask: [1.6, 0.5], extra2: [1.35, 0.95] };
 MSEE.mask = [1.61, 0.58];
 MSEE.power = MSEE.c1 = MSEE.c2 = [0.97, 2.1];
-const FACE = [1.61, 0.5];
+const FACE = [1.61, 0.5],
+  BODY = [0.97, 2.0];
 const MINE = {
   spec: null,
   g: 0,
@@ -1547,13 +1548,14 @@ const MINE = {
       [...r.lastChild.children].forEach((b, i) => b.classList.toggle("on", i === v));
     });
   },
-  shoot(code, V, z) {
-    if (!A["~" + code]) return;
+  shoot(code, V, z, gk) {
+    const key = gk || "~" + code;
+    if (!A[key]) return;
     const S = this.TS || (this.TS = Object.assign(new T3.Scene(), { background: new T3.Color(0.1, 0.028, 0.036) })),
-      r = new Rig("~" + code),
+      r = new Rig(key),
       cam = this.TC || (this.TC = new T3.PerspectiveCamera(24, 1, 0.06, 60));
     S.add(r.root);
-    r.setTails(tlOf(kitOf({ ...CLS[CI], g: this.g, c: code })));
+    r.setTails(tlOf(gk ? { ...GIRLS.find((g) => g.k === gk), o: 0 } : kitOf({ ...CLS[CI], g: this.g, c: code })));
     cam.aspect = innerWidth / innerHeight;
     const D = (V[1] / (2 * Math.tan(12 * D2R))) * Math.max(1, 1 / cam.aspect);
     const aim = (k) => {
@@ -1575,16 +1577,32 @@ const MINE = {
     }
     if (r.hn) handsTick(r, false);
     aim(r.p[B.head].y / 1.637);
-    r.mat.uniforms.uRim.value.setRGB(0.12, 0.09, 0.11);
+    V === BODY ? r.mat.uniforms.uRim.value.setRGB(0.3, 0.17, 0.2) : r.mat.uniforms.uRim.value.setRGB(0.12, 0.09, 0.11);
     r.mat.uniforms.uGlow.value = 0;
     const L = G.uni.uSunD.value,
       l0 = L.clone();
     L.set(0.55, 0.62, 0.55).normalize();
-    PO.render(S, cam);
-    L.copy(l0);
     const c = R.domElement,
-      k = Math.min(c.width, c.height);
-    z.getContext("2d").drawImage(c, (c.width - k) / 2, (c.height - k) / 2, k, k, 0, 0, z.width, z.height);
+      k = Math.min(c.width, c.height),
+      w = (k * z.width) / z.height,
+      x = z.getContext("2d"),
+      snap = () => (PO.render(S, cam), x.drawImage(c, (c.width - w) / 2, (c.height - k) / 2, w, k, 0, 0, z.width, z.height));
+    if (V === BODY) {
+      // cut her out: the same picture on black and on green, what changed is not her
+      const bg = S.background.clone();
+      S.background.setRGB(0, 1, 0);
+      snap();
+      const q = x.getImageData(0, 0, z.width, z.height).data;
+      S.background.setRGB(0, 0, 0);
+      snap();
+      const m = x.getImageData(0, 0, z.width, z.height), d = m.data;
+      let mx = 1;
+      for (let i = 1; i < d.length; i += 4) mx = Math.max(mx, q[i] - d[i]);
+      for (let i = 0; i < d.length; i += 4) d[i + 3] = 255 * (1 - clamp(((q[i + 1] - d[i + 1]) / mx) * 1.15, 0, 1));
+      x.putImageData(m, 0, 0);
+      S.background.copy(bg);
+    } else snap();
+    L.copy(l0);
     S.remove(r.root);
     if (r.tm) S.remove(r.tm);
     r.dispose();
@@ -1621,6 +1639,28 @@ const MINE = {
     const s = cvs(144, 144, (x) => x.drawImage(z, 0, 0, 144, 144));
     c.ph = s.toDataURL("image/webp", 0.82);
     c.pk = c.cc;
+  },
+  // all of her, head to heel, for the class cards. One at a time, so opening the pause screen never stutters
+  FB: new Map(),
+  fq: Promise.resolve(),
+  full(c, put) {
+    const gk = c.c ? "" : GIRLS[c.g].k, id = gk || c.cc, h = this.FB.get(id);
+    if (gk) return put(`faces/${gk}_b.webp`);
+    if (h) return put(h);
+    this.fq = this.fq
+      .then(() => loadCustom(c.cc))
+      .then(() => new Promise((f) => setTimeout(f, 60)))
+      .then(() => {
+        if (!this.FB.has(id)) {
+          const z = document.createElement("canvas");
+          z.width = 190;
+          z.height = 440;
+          this.shoot(c.cc, BODY, z);
+          this.FB.set(id, z.toDataURL("image/webp", 0.86));
+        }
+        put(this.FB.get(id));
+      })
+      .catch(() => {});
   },
   face(c, put) {
     if (c.ph && c.pk === c.cc) return put(c.ph);

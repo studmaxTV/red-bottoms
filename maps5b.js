@@ -103,7 +103,6 @@ const turret = (x, z, r, h, q, o = {}) => {
     rimRail(x, h, z, r + 0.42, 12);
   } else {
     cone(x, h - 0.2, z, r * 1.45, r * 2.6, 12, "tile", { lx: o.l || 0, uw: 0.6, vh: 3, tint: TT[q] });
-    W.col.push({ x0: x - r * 0.5, y0: h, z0: z - r * 0.5, x1: x + r * 0.5, y1: h + r * 1.5, z1: z + r * 0.5, nog: 1, rd: 1 });
     rimRail(x, h - 0.1, z, r * 1.45, 12);
   }
   for (let y = 2.4; y < h - 2; y += 3.4) for (const f of "nsew") if (sr() < 0.8) face(sr() < 0.7 ? "winAL" : "winA", f, f === "s" ? z - r : f === "n" ? z + r : f === "e" ? x + r : x - r, f === "s" || f === "n" ? x : z, y, 1, 1.7);
@@ -319,8 +318,6 @@ const crooked = () => {
   // roof to roof
   
   cable([-25.8, 8.7, -44], [-36.6, 10.2, -42.4], 0.6, 1);
-  cable([-20, 9, -38.6], [-20.4, 9.6, -20], 1.2, 1);
-  cable([-42.6, 10.6, -43], [-42, 11.5, -25], 1.2, 1);
   cable([-31.5, 12.3, -44.2], [-31.5, 9.5, -20], 1.4, 1);
   bar([-42, 11.5, -15], [-42, 11.55, -24], 0.08, RT[1]);
   for (const [x, z, s] of [[-28.6, -26.6, -1], [-39.4, -38.6, 1], [-10, -29, -1], [-49.2, -34, 1], [-31, -11.6, 1], [-28.6, -40, 1]]) lampQ(x, z, s, 1);
@@ -525,6 +522,38 @@ const streets = () => {
     K.pad(s * 13, 0.02, s * 13, 19.5, [s * -4.4, s * -4.4], 1.2, LC[4]);
   }
 };
+// phone lines: a pole on every ridge, a wire on each arm, roof to roof all the way round town
+const phone = () => {
+  const N = {}, pole = (k, x, y, z, h = 3) => {
+    tubeq([[x, y - 0.5, z], [x, y + h + 0.35, z]], [0.13, 0.09], "wood", {}, 5);
+    W.col.push({ x0: x - 0.1, x1: x + 0.1, y0: y - 0.4, y1: y + h + 0.3, z0: z - 0.1, z1: z + 0.1, nog: 1, thin: 1 });
+    N[k] = [x, y + h, z];
+  };
+  pole("a", -20.6, 9.4, -20);
+  pole("b", -42, 11.4, -19.6);
+  pole("c", -20, 8.8, -43.6);
+  pole("d", -42.6, 10.4, -43);
+  pole("e", 16.4, 9.3, -20.6);
+  pole("f", 16.4, 9.3, -42.4);
+  pole("g", 42.6, 15.4, -17);
+  pole("h", 42.6, 5.4, -45.4);
+  pole("i", -18.6, 6, 18);
+  pole("j", -45, 6, 19);
+  pole("k", -18.6, 5.8, 45.4);
+  pole("l", -40.4, 10.8, 42.6);
+  pole("m", 38.6, 5.8, 30.7);
+  pole("n", 23.3, 5.4, 32);
+  pole("o", -31.6, 6.8, 16.6);
+  for (const [a, b, s = 1.2] of [["a", "e", 1.6], ["c", "f", 1.6], ["a", "b", 0.9], ["b", "d", 1], ["d", "c", 0.9], ["a", "c", 1], ["e", "f", 0.9], ["f", "h", 1.2], ["h", "g", 0.7], ["g", "e", 1], ["a", "i", 1.6], ["b", "j", 1.8], ["i", "o", 0.6], ["o", "j", 0.6], ["i", "k", 1.1], ["j", "l", 1], ["l", "k", 1], ["i", "n", 1.8], ["k", "n", 1.8], ["n", "m", 0.7], ["m", "g", 1.8]]) {
+    const A = N[a], C = N[b], l = Math.hypot(C[0] - A[0], C[2] - A[2]), ux = ((C[2] - A[2]) / l) * 0.55, uz = (-(C[0] - A[0]) / l) * 0.55;
+    // the arms point across the line they carry
+    for (const p of [A, C]) tubeq([[p[0] - ux * 1.25, p[1], p[2] - uz * 1.25], [p[0] + ux * 1.25, p[1], p[2] + uz * 1.25]], 0.07, "wood", {}, 4);
+    for (const q of [1, -1]) {
+      cable([A[0] + ux * q, A[1] + 0.16, A[2] + uz * q], [C[0] + ux * q, C[1] + 0.16, C[2] + uz * q], s, 0, 0.055);
+      W.rails[W.rails.length - 1].held = 1;
+    }
+  }
+};
 // a red heel cut in iron over the north and south gates
 const eyeBadge = (x, y, z, s) => {
   const q = [[-1.5, 0], [-0.9, 0.1], [-0.2, 0.45], [0.5, 1.05], [1.1, 1.9], [1.3, 1.9], [1.35, 1.2], [1.25, 0], [1.1, 0], [1.05, 1.1], [0.5, 0.55], [-0.2, 0.1], [-0.8, -0.1], [-1.5, -0.1], [-1.5, 0]];
@@ -536,7 +565,7 @@ MAPS.cross = {
   spawn: [2.9, -43.6, -0.04],
   moon: [0.16, 0.3, 1],
   mz: 1.5,
-  top: 27,
+  top: 38,
   lite: 1,
   build() {
     K.start();
@@ -553,6 +582,7 @@ MAPS.cross = {
     dye(2, graves);
     dye(3, towers);
     streets();
+    phone();
     // ground last, when every lamp is known
     floorT("conc", 7, 54, -54, -7, 8, 4, 0, { cell: 4, tint: [0.92, 0.72, 0.52] });
     floorT("cob", -54, -7, -54, -7, 8, 4, 0, { cell: 4, tint: [1.2, 0.72, 0.7] });

@@ -339,10 +339,9 @@ const LIVE = {
       ...CLS.map((c, i) => {
         // a card: who she is, what she carries
         const b = el("button", i === on ? "on" : ""), f = el("i", "fc"), w = el("span", "cw");
-        if (c.c) MINE.face(c, (u) => (f.style.backgroundImage = `url(${u})`));
-        else f.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp)`;
+        MINE.full(c, (u) => (f.style.backgroundImage = `url(${u})`));
         w.append(...[...c.guns, c.b].map((k) => pic(el("i", "pic"), k)));
-        b.append(f, el("b", "", c.n), w);
+        b.append(f, w, el("b", "", c.n));
         b.setAttribute("aria-label", c.n);
         b.setAttribute("aria-pressed", i === on ? "true" : "false");
         b.onclick = () => this.pick(i);

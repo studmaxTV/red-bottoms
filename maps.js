@@ -824,6 +824,8 @@ function face(tex, f, wall, c, y, w, h, o = {}) {
   q4(tex, P(A[0]), P(A[1]), P(A[2]), P(A[3]), 1, 1, o);
 }
 const cone = (x, y, z, r, h, n, tex = "tile", o = {}) => {
+  // a pointed roof is solid: you can land on it, stand on it and run round it
+  if (tex === "tile" && !o.r1 && r > 1.2 && y > 1.5 && !W.inM) W.ramps.push({ a: "c", nr: 1, n, cx: x, cz: z, R: r, h, lx: o.lx || 0, lz: o.lz || 0, y0: y, y1: y + h, b: y, x0: x - r, x1: x + r, z0: z - r, z1: z + r });
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832,
       b = ((i + 1) / n) * 6.2832,
@@ -1749,7 +1751,8 @@ function spread(M, k) {
     b.y1 *= Y;
   }
   for (const r of W.ramps) {
-    for (const n of ["x0", "x1", "z0", "z1"]) r[n] *= K;
+    for (const n of ["x0", "x1", "z0", "z1", "cx", "cz", "R", "lx", "lz"]) if (r[n] !== undefined) r[n] *= K;
+    if (r.h) r.h *= Y;
     for (const n of ["y0", "y1", "b"]) if (r[n] !== undefined) r[n] *= Y;
   }
   const R = W.rails;
@@ -1920,12 +1923,12 @@ function ray(o, d, max, cam) {
       const x = o.x + d.x * q,
         z = o.z + d.z * q;
       if (q > t) break;
-      if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) {
+      if (r.a === "c" ? !inR(r, x, z) : x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) {
         last = null;
         continue;
       }
       const v = o.y + d.y * q - rampY(r, x, z);
-      if (last !== null && last > 0 && v <= 0 && v > -1.5) {
+      if (last !== null && last > 0 && v <= 0 && v > (r.a === "c" ? -2.4 : -1.5)) {
         t = q - 0.25;
         hit = { b: r, ax: 1, s: 1 };
         break;
@@ -1935,14 +1938,25 @@ function ray(o, d, max, cam) {
   }
   return { t, hit };
 }
+// how far up a pointed roof this spot is: 0 at the gutter, 1 at the tip
+const coneT = (r, x, z) => {
+  let t = 0;
+  for (let i = 0; i < (r.lx || r.lz ? 4 : 1); i++) {
+    const X = x - r.cx - r.lx * t, Z = z - r.cz - r.lz * t;
+    t = 1 - (r.n === 4 ? Math.abs(X) + Math.abs(Z) : Math.hypot(X, Z)) / r.R;
+    if (t < 0) return i ? 0 : t;
+  }
+  return t;
+};
 const rampY = (r, x, z) =>
+  r.a === "c" ? r.y0 + r.h * Math.max(0, coneT(r, x, z)) :
   r.a === "x" ? lerp(r.y0, r.y1, clamp((x - r.x0) / (r.x1 - r.x0), 0, 1)) : lerp(r.y0, r.y1, clamp((z - r.z0) / (r.z1 - r.z0), 0, 1));
 const los = (a, b) => {
   const d = V3().subVectors(b, a),
     l = d.length();
   return ray(a, d.multiplyScalar(1 / l), l).t >= l - 0.05;
 };
-const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
+const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (r.a !== "c" || coneT(r, x, z) > 0);
 function moveBody(e, dt) {
   const n = Math.max(1, Math.ceil((e.vel.length() * dt) / 0.22)),
     h = dt / n;
@@ -2003,10 +2017,16 @@ function moveBody(e, dt) {
     for (const r of W.ramps)
       if (inR(r, e.pos.x, e.pos.z)) {
         const y = rampY(r, e.pos.x, e.pos.z);
-        if (e.pos.y < y + 0.16 && e.pos.y > y - 0.7 && e.vel.y <= 1.2) {
+        // jumping while you run up a roof: stay on the outside of it
+        if (e.vel.y > 1.2 && e.pos.y < y && e.pos.y > y - 0.9 && e.pos.y >= r.b - 0.05 && r.b > 1) e.pos.y = y;
+        if (e.pos.y < y + 0.16 && e.pos.y > y - 0.9 && e.vel.y <= 1.2) {
           e.pos.y = y;
           e.vel.y = 0;
           g = true;
+          if (r.a === "c") {
+            e.slope = [clamp((rampY(r, e.pos.x - 0.2, e.pos.z) - rampY(r, e.pos.x + 0.2, e.pos.z)) / 0.4, -1, 1), clamp((rampY(r, e.pos.x, e.pos.z - 0.2) - rampY(r, e.pos.x, e.pos.z + 0.2)) / 0.4, -1, 1)];
+            continue;
+          }
           const k = (r.y0 - r.y1) / (r.a === "x" ? r.x1 - r.x0 : r.z1 - r.z0);
           e.slope = r.a === "x" ? [k, 0] : [0, k];
         }
