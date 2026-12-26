@@ -253,7 +253,7 @@ function handsTick(r, armed) {
     _hAx.copy(r.rd[ha]).applyQuaternion(r.c[ha]).normalize();
     _hBack.set(right ? -0.5 : 0.5, 0.83, 0.33).applyQuaternion(r.c[ha]);
     let P_ = HP.relax, held = null;
-    const gun = !r.noW && r.gun && r.gun[right ? 0 : 1], sw = r.noW ? null : right ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
+    const gun = !r.noW && r.gun && r.gun[right ? 0 : 1], sw = r.noW ? null : right || r.gw > 0.6 || r.pg > 1 ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
     if (e) P_ = typeof e.f === "string" ? HP[e.f] : e.f;
     else if (sw && sw.visible && !r.ab && (r.dk || 0) > 0.2) (P_ = HP.grip), (held = sw);
     else if (gin && one) (P_ = HP.gun), (held = gun);
@@ -268,7 +268,8 @@ function handsTick(r, armed) {
       if (_hT.lengthSq() < 0.02) handQ(_hq0, _hAx, _hBack, right);
       else {
         _hT.normalize();
-        if (right) _hT.negate();
+        // a blade that stands on its tip: the thumb is on the other side
+        if (right !== !!(r.pg && r.pd && r.swk !== "gscythe")) _hT.negate();
         _hBack.crossVectors(_hT, _hAx);
         handQ(_hq0, _hAx, _hBack, right);
       }

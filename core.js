@@ -667,6 +667,7 @@ class Rig {
         }
       }
     armGuard(this);
+    gripLock(this);
     this.fresh = sw || init ? 1 : 0;
     this.freA = sA || init ? 1 : 0;
     const ey = this.off.y - this.oyp,

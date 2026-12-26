@@ -17,6 +17,7 @@ const heave = (u, lead = 0) => {
 const spinAt = (u) => (u < 0.12 ? 26 * sst(u / 0.12) : 26 - 386 * (1 - (1 - clamp((u - 0.12) / 0.8, 0, 1)) ** 1.7));
 // n: the kind of cut. u: how far through. odd: the other hand. x: { last, air }
 function meleePose(r, n, u, pit, two, odd, x = {}) {
+  if (heavyPose(r, n, u, pit, x)) return;
   const H_ = r.fist ? { h: 0.95 } : HEFT[r.swk] || { h: 1 },
     A = H_.h,
     s = odd ? -1 : 1,

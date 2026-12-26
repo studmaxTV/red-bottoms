@@ -191,7 +191,8 @@ function boom(p, r, dmg, o = {}) {
     const c = e.c(),
       d = Math.max(0, c.distanceTo(p) - e.r);
     if (d < r) {
-      const k = 1.1 - d / r;
+      // full force up close, only a shove further out
+      const k = o.in ? Math.max(1.1 - d / o.in, 0.16) : 1.1 - d / r;
       e.hit(dmg * k, V3().subVectors(c, p).normalize(), { ex: 1, p: c });
       if (!e.big) {
         const v = V3()
@@ -216,6 +217,33 @@ function boom(p, r, dmg, o = {}) {
     P.dashN = dashMax();
     P.dj = djMax();
   }
+}
+// the box goes off: a white hole, fire, black smoke, the lid and the spring everywhere, and a second thump under it
+function jackBoom(p, dmg) {
+  boom(p, 6.6, dmg, { in: 4.9, pitch: 0.82 });
+  const q = p.clone();
+  AU.play("cannon", 0.55, 0.6, q);
+  later(0.07, () => AU.play("boom", 0.75, 0.52, q));
+  later(0.16, () => AU.play("shatter", 0.3, 1.25, q));
+  flash(q, [6, 4.6, 3], 30, 0.12);
+  ring(q, 3.2, [1, 0.95, 0.8], 0.18, 0);
+  ring(q, 7.4, [1, 0.4, 0.08], 0.42, 0);
+  later(0.08, () => ring(q, 9, [1, 0.12, 0.05], 0.5));
+  spray(q, 46, { v: 17, l: 0.55, s: 0.2, c: [1, 0.55, 0.12], add: 1, g: 2 });
+  spray(q, 34, { v: 9, l: 0.8, s: 0.34, c: [1, 0.2, 0.03], add: 1, g: -3 });
+  sparks(q, 40);
+  spray(q, 20, { v: 12, l: 1.3, s: 0.07, c: [0.75, 0.05, 0.1], g: 16 });
+  spray(q, 14, { v: 10, l: 1.4, s: 0.06, c: [0.95, 0.75, 0.2], g: 16 });
+  later(0.1, () => ink(q, 30, 5));
+  const near = clamp(1.3 - q.distanceTo(P.pos) / 26, 0, 1);
+  FXV.shake += 0.3 * near;
+  if (near > 0.5) FXV.stop = Math.max(FXV.stop || 0, 0.045);
+}
+// an eye with teeth: it bites, wet, not a bullet
+function eyeBite(p, head) {
+  AU.play("bite", 0.62, head ? 1.18 : rnd(1.35, 1.5), p);
+  AU.play("gore", 0.3, 1.7, p);
+  if (head) AU.play("pop", 0.5, 0.75, p);
 }
 // ---------------------------------------------------------------- weapons on a rig
 const Z = V3(0, 0, 1),
@@ -358,6 +386,8 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   const dt = clamp(G.time - (rig.dT ?? G.time), 0, 0.05),
     out = sl || block;
   rig.dT = G.time;
+  // the hooks go home with a hiss
+  if (rig.swk === "mhook" && rig.dk >= 1 && !out && rig.sw.visible && dt > 0) AU.play(snd("b_mhook", "sheath"), 0.42, rnd(0.94, 1.06), rig === RG ? null : rig.root.position);
   rig.dk = clamp((rig.dk || 0) + (out ? dt / (rig.slow ? 0.42 : 0.07) : -dt / 0.44), 0, 1);
   if (rig === RG && fpv()) rig.dk = out ? 1 : 0;
   rig.cmv = lerp(rig.cmv || 0, clamp(((rig.sp || 0) - 4) / 9, 0, 1), 1 - Math.exp(-dt * 7));
@@ -390,6 +420,15 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       s.quaternion.setFromUnitVectors(Y_, t1.set(0.0, 1, 0.1).normalize());
       return;
     }
+    if (mir > 0) heavyPre(rig, s);
+    if (mir > 0 && rig.tossV !== undefined) {
+      // thrown up off her back
+      rig.hand(h, t2, 0.85);
+      tossFly(rig, s, rig.tossV, t2, qa.setFromUnitVectors(Y_, bl));
+      rig.tossV = undefined;
+      rig.dk = 1;
+      return;
+    }
     const D = rig.ab ? (out ? 1 : 0) : rig.dk;
     stowScale(rig, s, rig.ab ? 1 : sst(D));
     if (D >= 1) {
@@ -407,6 +446,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       else qa.copy(rig.c[B.chest]);
       stowMix(rig, s, mir, D, t2, qa);
     }
+    if (mir > 0) heavyWep(rig, s, h);
   };
   put(rig.sw, 0, B.haR, rig.blade, 1);
   put(rig.sw2, 0, B.haL, rig.blade2, -1);
@@ -1457,16 +1497,20 @@ function doSlash(up) {
       return;
     }
   }
-  const cont = P.slash || G.time - P.slashEnd < 0.42,
+  // she was leaning on the stone: it gets shoved, and that is the first cut
+  const lean = ME.blade === "tomb" && !up && !P.slash && P.fid && P.fid.n === 14 && RG.dk >= 1 && P.ground;
+  const cont = lean || P.slash || G.time - P.slashEnd < 0.42,
     cold = !cont && !ME.arm && !ME.fist && !P.block && !fpv() && P.brk <= 0 && G.time - (P.drew ?? -9) > 1.4;
   P.drew = G.time;
   if (cold) AU.play("tick", 0.5, 0.7);
   if (!cont) P.combo = 0;
+  if (lean) P.combo = 1;
+  P.bsh = 0;
   const i = P.combo % ME.combo.length,
     c = up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
   P.slash = {
     n: c[0],
-    t: cold ? -0.15 : 0,
+    t: cold ? -(TOSS[ME.blade] || 0.15) : 0,
     d: c[1],
     dm: c[2],
     rg: c[3] * (P.brk > 0 ? 0.7 : 1),
@@ -1483,7 +1527,9 @@ function doSlash(up) {
   P.rel = 0;
   P.bq = 0;
   if ((up || c[2] > 70) && !ME.fist && !/^(katana|cleaver|sickle|kunai|rapier|stakes|mhook)$/.test(ME.blade) && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.86, 1));
-  if (snd("b_" + ME.blade) || BMIX[ME.blade]) bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1);
+  const wait = ME.blade === "tomb" && !up && !fpv() ? (c[0] === 0 ? 0.2 : cold ? TOSS.tomb : 0) : 0;
+  if (ME.blade === "tomb" && !up && !fpv()) c[0] === 0 ? later(c[1] * TIP.hit, () => (AU.play(snd("h_stone", "thud"), 0.6, 1.15), AU.play("thud", 0.5, 0.8))) : cold && (AU.play("v_toss", 0.6, 0.8), later(TOSS.tomb - 0.05, () => AU.play("v_catch", 0.7, 0.8)));
+  if (snd("b_" + ME.blade) || BMIX[ME.blade]) later(wait, () => bladeSwing(ME.blade, ME.fist ? "punch" : c[2] > 70 || up ? "slash3" : i % 2 ? "slash2" : "slash1", ME.blade === "katana" && c[2] > 70 ? 0.42 : 0.65, undefined, up || c[2] > 70 ? 0.9 : i % 2 ? 1.06 : 1));
   else if (ME.k === "riot") AU.play("saw", P.slash.hits > 3 ? 0.42 : 0.26, P.slash.hits > 3 ? 1 : 1.2);
   else if (ME.fist) AU.play("punch", 0.55, c[2] > 60 ? 0.8 : 1.1);
   else
@@ -2883,7 +2929,8 @@ function flyPJ(q, dt) {
     }
   const at = q.p.clone().addScaledVector(d, ht);
   if (he && !J.bl) {
-    he.hit(q.dmg * (q.hd ? 1.6 : 1), d.clone(), { p: at, gun: 1, big: 1, head: q.hd });
+    he.hit(q.dmg * (q.hd ? 1.6 : 1), d.clone(), { p: at, gun: 1, big: 1, head: q.hd, qt: q.k === "eye" });
+    if (q.k === "eye") eyeBite(at, q.hd);
     HD.mark(q.hd);
     blood(at, 10, d.clone().negate());
     q.le = he;
@@ -3020,7 +3067,7 @@ function updPR(dt) {
         h.scale.setScalar(2);
         SC.add(h);
         gibs.push({ m: h, v: V3(0, 5, 0), w: V3(0, 3, 0), t: 0.9 });
-        boom(q.p, 4.9, q.dmg);
+        jackBoom(q.p, q.dmg);
       }
     }
     if (kill || q.p.y < -12) {
@@ -3493,8 +3540,9 @@ function updP(dt) {
     const s = p.slash;
     s.t += dt;
     p.aimT = Math.max(p.aimT, 0.35);
-    const w0 = s.d * 0.16,
-      w1 = s.d * (s.hits > 1 ? 0.95 : 0.62);
+    const HW = !s.up && !s.dn && !fpv() && (HV_HIT[ME.blade] || 0)[s.n],
+      w0 = s.d * (HW ? HW[0] : 0.16),
+      w1 = s.d * (HW ? HW[1] : s.hits > 1 ? 0.95 : 0.62);
     if (s.t > w0 && s.t < w1) {
       if (s.hits > 1) {
         const n = Math.floor((s.t - w0) / ((w1 - w0) / s.hits));
@@ -3508,6 +3556,8 @@ function updP(dt) {
     if (p.slash && s.t >= s.d) {
       p.slash = null;
       p.slashEnd = G.time;
+      // the bat stays on her shoulder
+      if (ME.blade === "nailbat") ((p.bsh = 1), I.fire || (p.aimT = 0));
     }
   }
   animP(dt, w, sp);
@@ -3622,6 +3672,8 @@ function animP(dt, w, sp) {
     tailP(dt);
     return;
   }
+  if (p.bsh && (ME.blade !== "nailbat" || I.fire || p.block || p.zm > 0.1 || p.rel > 0 || p.aimT > 0 || p.emo || gb || p.sigA || !p.alive || ME.fist || !r.sw)) p.bsh = 0;
+  const bsh = !!p.bsh && !fp && !melee;
   let free = !aiming && !p.rel,
     own = false,
     arms = 1,
@@ -3865,9 +3917,9 @@ function animP(dt, w, sp) {
     } else if (walk) {
       r.tag = crouch ? "crouch" : "gait";
       // free hands pump. A rifle rides in the right one when she really runs, only the heavy guns take both
-      const tote = free && !crouch && (pist || (toteOk(p.gk) && sp > (p.tote ? 6 : 7.4))),
+      const tote = free && !crouch && (pist || bsh || (toteOk(p.gk) && sp > (p.tote ? 6 : 7.4))),
         q = tote;
-      p.tote = r.tote = tote && !pist ? 1 : 0;
+      p.tote = r.tote = tote && !pist && !bsh ? 1 : 0;
       POSE.gait(r, p.ph, sp, mx, mz, { sc: S, arms: q || aiming || p.rel > 0 ? 1 : 0, lean: p.afx * 0.7 - r.yo * 70, bank: p.lean * 1.25, look, amp: crouch ? 0.6 : 1 });
       r.pl = 1;
       k = 16;
@@ -3893,9 +3945,9 @@ function animP(dt, w, sp) {
       k = 26;
     } else if (p.idle > 2.6 && free) {
       if (!p.fid) {
-        const n = idlePick(r, p.lf, p.still);
+        const n = bsh ? (p.lf === 9 ? 10 : 9) : idlePick(r, p.lf, p.still);
         p.lf = n;
-        p.fid = { n, t: 0 };
+        p.fid = { n, t: 0, loop: bsh ? 1 : 0 };
       }
       p.fid.t += dt;
       const F_ = FID[p.fid.n];
@@ -4000,7 +4052,9 @@ function animP(dt, w, sp) {
     r.limb(B.uaL, B.laL, q ? [1, 0.2, -0.2] : [0.4, -0.4, 0.7], q ? [1, 0.5, -0.1] : [-0.8, 0.3, 0.3]);
   } else if (sl && sl.t < 0) {
     r.tagA = "draw";
-    reach(r, 0.62 * (1 - sst(clamp((sl.t + 0.15) / 0.1, 0, 1))), ME.two);
+    if (TOSS[r.swk]) tossArms(r, (r.tossV = clamp(1 + sl.t / TOSS[r.swk], 0, 1)));
+    else if (GRIP[r.swk]) reach(r, ramp(sl.t, -0.1, -0.01), 0); // takes it, and brings it round to the front with her
+    else reach(r, 0.62 * (1 - sst(clamp((sl.t + 0.15) / 0.1, 0, 1))), ME.two);
   } else if (sl) {
     r.tagA = "cut" + P.combo + sl.n;
     r.fa = 0;
@@ -4074,7 +4128,11 @@ function animP(dt, w, sp) {
   const stl = !fp && r.stl && !gb ? steelPose(r, dt, ME.two, on && !walk && !sl) : 0;
   if (stl) k = Math.max(k, 32);
   // cut done: the same arm carries it back over the shoulder
-  if (idb || stl || (p.fid && r.slow && !fp && free));
+  if (bsh && !idb && !stl) {
+    r.tagA = "bat";
+    batRide(r, !walk && on);
+    k = Math.max(k, 30);
+  } else if (idb || stl || (p.fid && r.slow && !fp && free));
   else if (!fp && !melee && !p.block && !gb && !p.rail && !ME.arm && !ME.fist && r.sw && r.dk > 0.05 && !I.fire) {
     r.tagA = "sheath";
     reach(r, r.dk, ME.two);
@@ -4097,11 +4155,12 @@ function animP(dt, w, sp) {
     p.upT = p.ground ? p.upT - dt : 0;
     k = Math.min(k, lerp(20, 9, clamp(p.upT / 0.42, 0, 1)));
   }
-  r.solve(dt, sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
+  r.solve(dt, r.lk !== undefined && r.stiffA ? 50 : sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
+  r.stiffA = 0;
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);
   if (fp) r.drop = -r.lo;
-  placeWeapons(r, ay, az, (melee && !(sl && sl.t < -0.02)) || bkn || !!idb || !!stl || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
+  placeWeapons(r, ay, az, (melee && !(sl && sl.t < (GRIP[r.swk] ? -0.1 : -0.02))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
   if (p.fid && !fp && free) idleWep(r, p.fid);
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);

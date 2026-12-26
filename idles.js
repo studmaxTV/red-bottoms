@@ -29,28 +29,30 @@ const crossLegs = (r) => {
 // ---------------------------------------------------------------- a heavy thing stands on the floor and she leans on it
 // s: size, y: from the grip to the end that is down, x,z: the spot, h: how high each hand holds, dn: which end is down
 const PLANT = {
-  cross: { s: 1.16, y: 1.03, x: -0.03, z: 0.36, h: [1.2, 1.29], dn: 1 },
-  tomb: { s: 1.02, y: 1.01, x: -0.08, z: 0.4, h: [1.14, 1.25], dn: 1 },
-  gscythe: { s: 1.3, y: 0.76, x: -0.46, z: 0.2, h: [1.22], dn: 0 },
+  cross: { s: 1.1, y: 0.95, x: -0.04, z: 0.4, h: [1.02, 1.12], dn: 1 },
+  tomb: { s: 1.02, y: 1.02, x: -0.13, z: 0.44, h: [1.08, 1.2], dn: 1, tx: -0.14 },
+  gscythe: { s: 1.3, y: 0.76, x: -0.36, z: 0.25, h: [1.16], dn: 0 },
   micstand: { s: 0.98, y: 1.62, x: -0.05, z: 0.38, h: [1.1, 1.3], dn: 1 },
 };
 const plantK = (r) => PLANT[r.swk] || PLANT.cross;
 // the end stays nailed to its spot, the top follows her weight
 function plantDir(r, t, o) {
   const K = plantK(r), sw = 0.05 * Math.sin(t * 0.9);
-  if (K.dn) return o.set(0.05 + sw * 0.4, 1, -0.1).normalize();
+  if (K.dn) return o.set((K.tx ?? 0.03) + sw * 0.4, 1, -0.06).normalize();
   return o.set(-0.09 + sw * 0.5, 1, 0.03).normalize();
 }
-// each hand closed round the shaft from its own side, knuckles outwards
-const PLFG = [{ f: "grip", y: V3(-0.55, 0.12, 0.82), n: V3(0.8, 0.3, 0.52) }, { f: "grip", y: V3(0.55, 0.12, 0.82), n: V3(-0.8, 0.3, 0.52) }], PLF1 = [null, PLFG[1]];
 function plantHands(r, t, w) {
-  if (w > 0.3) r.fg = plantK(r).h.length > 1 ? PLFG : PLF1;
-  else if (r.fg === PLFG || r.fg === PLF1) r.fg = null;
+  // which hands are closed round it, and the shaft they are closed round (hands.js)
+  r.pg = w > 0.3 ? plantK(r).h.length : 0;
   const K = plantK(r), d = plantDir(r, t, _i1);
   for (let i = 0; i < K.h.length; i++) {
     _i2.set(K.x * r.U, 0, K.z * r.U).addScaledVector(d, K.h[i] * r.U);
     armTo(r, !i, _i2, w, i ? 0.4 : -0.4, -0.7, -0.5);
   }
+  (r.pf = r.pf || V3()).set(K.x * r.U, 0, K.z * r.U);
+  (r.pd = r.pd || V3()).copy(d);
+  r.phh = K.h;
+  r.pk = w;
 }
 function plantWep(r, t, w) {
   if (!r.sw || w <= 0) return;
@@ -286,7 +288,7 @@ FID.push(
   // 14 the big one stands on its end and carries her weight
   {
     d: 9, bl: 1, ok: (r) => IK_.pla.test(r.swk), pp: 9, off: 0.92,
-    bk: [[0, [-0.2, -0.9, 0.4]], [1, [-0.2, -0.9, 0.4]]],
+    bk: [[0, [-0.25, -0.5, 0.83]], [1, [-0.25, -0.5, 0.83]]],
     legs: (r) => (r.swk === "cross" ? wideLegs(r, 0.3) : r.swk === "micstand" ? wideLegs(r, -0.6) : r.swk === "tomb" ? wideLegs(r, -0.5) : crossLegs(r)),
     c: clip([
       [0, { ...S0, rz: 5, sz: -3, aR: [-0.4, -0.7, 0.55, 0.1, 0.2, 1] }],
@@ -420,6 +422,8 @@ function idleBlade(r, F, u) {
   const a = F.bk[i], b = F.bk[i + 1], k = ramp(u, a[0], b[0]);
   r.blade.set(...a[1]).lerp(_i1.set(...b[1]), k).normalize();
   r.blade2.set(...(a[2] || a[1])).lerp(_i1.set(...(b[2] || b[1])), k).normalize();
+  // the scythe stands on its other end
+  if (r.swk === "gscythe") r.blade.set(-0.15, 1, 0.05).normalize();
 }
 const sitW = (F, t) => ramp(t, 0, 0.7) * (1 - ramp(t, F.d - 0.7, F.d - 0.05));
 // the whole pose of a move. st: { n, t, loop }
@@ -499,7 +503,8 @@ function idleWep(r, st) {
 const IDFG = [{ f: "soft" }, { f: "soft" }];
 function idleOff(r) {
   r.slow = r.gunAway = 0;
-  if (r.fg === IDFG || r.fg === PLFG || r.fg === PLF1) r.fg = null;
+  if (r.fg === IDFG) r.fg = null;
+  r.pg = 0;
 }
 // ---------------------------------------------------------------- the girl behind the main menu: always up to something
 // a heavy blade stands on the floor and carries her the whole time. Everything else comes and goes. true: she is posed and drawn

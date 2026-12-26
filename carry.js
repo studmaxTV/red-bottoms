@@ -164,19 +164,22 @@ function stowMix(r, s, m, e, h, qh) {
     s.quaternion.copy(_cq).slerp(qh, sst(clamp((e - 0.5) / 0.5, 0, 1)));
   } else {
     // round behind her: tip up and back over the shoulder first
-    _cD.set(-0.2 * m, 0.62, -0.76).normalize().applyQuaternion(r.c[B.chest]);
+    // one with a long tail that already points up stays nearly upright, or the tail goes through her hips
+    (K.up ? _cD.set(-0.5 * m, 0.84, 0.2) : _cD.set(-0.2 * m, 0.62, -0.76)).normalize().applyQuaternion(r.c[B.chest]);
     _cqm.copy(_cq2.setFromUnitVectors(_cN.set(0, 1, 0).applyQuaternion(_cq), _cD).multiply(_cq));
     if (e < 0.5) s.quaternion.copy(_cq).slerp(_cqm, sst(e / 0.5));
-    else s.quaternion.copy(_cqm).slerp(qh, sst((e - 0.5) / 0.5));
-    // never through her: up over the shoulder on the outside, and something this big gets thrown round once on the way
-    const w = Math.sin(e * Math.PI);
-    s.position.y += w * 0.3 * r.U;
-    _cD.set(-0.42 * m * w * r.U, 0, -0.1 * w).applyQuaternion(r.c[B.chest]);
-    s.position.add(_cD);
-    if (/^(tomb|cross|gscythe|nailbat)$/.test(r.swk)) {
-      _cD.set(1, 0, 0).applyQuaternion(r.c[B.chest]);
-      s.quaternion.premultiply(_cq2.setFromAxisAngle(_cD, -Math.PI * 2 * sst(e)));
+    else {
+      // over the top: straight up in front of her shoulder on the way, never across her chest
+      _cX.set(-0.3 * m, 1, 0.12).normalize().applyQuaternion(r.c[B.chest]);
+      _cq2.setFromUnitVectors(_cD, _cX).multiply(_cqm);
+      if (e < 0.75) s.quaternion.copy(_cqm).slerp(_cq2, sst((e - 0.5) / 0.25));
+      else s.quaternion.copy(_cq2).slerp(qh, sst((e - 0.75) / 0.25));
     }
+    // never through her: up over the shoulder on the outside. Her hand keeps it until it is behind her
+    const w = Math.sin(clamp(e / 0.66, 0, 1) * Math.PI);
+    s.position.y += w * 0.2 * r.U;
+    _cD.set((K.up ? -0.56 : -0.3) * m * w * r.U, 0, -0.1 * w).applyQuaternion(r.c[B.chest]);
+    s.position.add(_cD);
   }
 }
 // where her hand goes to take it

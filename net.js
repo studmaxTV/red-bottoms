@@ -718,7 +718,7 @@ class Ghost extends Human {
         s = Math.sin(this.yaw);
       this.rig.struck(dir.x * c - dir.z * s, dir.x * s + dir.z * c, clamp(0.3 + d / 60, 0.35, 1.2));
     }
-    if (o.gun) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
+    if (o.gun && !o.qt) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
     HD.dmg(this, d * (o.mel ? 0.4 : 0.36), o);
     stats.dmg += d;
     if (!o.duel) NET.hit(this, Math.min(d, o.fin ? 170 : 260), dir, o);
@@ -1007,7 +1007,8 @@ class Ghost extends Human {
     if (st === 9) {
       swing(r, -1, 4, 0.5);
       swing(r, 1, this.cfg.two ? 4 : 5, 0.5);
-    } else if (sl) meleePose(r, s[10], clamp(s[11] + 0.1, 0, 1), this.lp, this.cfg.two, this.odd, { spin });
+    } else if (sl && s[11] < -0.02 && TOSS[r.swk]) tossArms(r, (r.tossV = clamp(1 + (s[11] * this.cfg.combo[0][1]) / TOSS[r.swk], 0, 1)));
+    else if (sl) meleePose(r, s[10], clamp(s[11] + 0.1, 0, 1), this.lp, this.cfg.two, this.odd, { spin });
     else if (bk) POSE.block(r);
     else if (rel) {
       r.limbC(B.uaR, B.laR, [-0.35, -0.8, 0.4], [0.25, 0.25 + 0.3 * Math.sin(this.t * 14), 0.9], 0.6);
@@ -1027,9 +1028,16 @@ class Ghost extends Human {
     if (st !== 0 || !on || walk || free !== true) this.fid = null;
     const idb = this.fid ? idleArms(r, this.fid, this.cfg.two) : 0;
     if (!this.fid && (r.slow || r.gunAway || r.fg === IDFG)) idleOff(r);
+    // the bat stays on her shoulder until she does something with a gun
+    if (sl) this.bsh = r.swk === "nailbat" ? 1 : 0;
+    else if (aim || bk || rel || this.sh > 0 || st === 9 || st === 13 || st === 14) this.bsh = 0;
     if (sl) r.fa = 0;
     else if (this.fid) ((r.tagA = r.tag), (kk = 9));
-    else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
+    else if (this.bsh && !this.fid) {
+      r.tagA = "bat";
+      batRide(r, !walk && on);
+      kk = Math.max(kk, 30);
+    } else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
       bladeSwing(this.cfg.blade, this.cfg.fist ? "punch" : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, this.pos);
@@ -1037,7 +1045,7 @@ class Ghost extends Human {
     this.ws = sl;
     const stl = r.stl ? steelPose(r, dt, this.cfg.two, on && !walk && !sl) : 0;
     this.done(dt, sl ? 36 : stl ? Math.max(kk, 32) : kk);
-    placeWeapons(r, ay, az, sl || !!stl || !!idb || st === 9 || st === 13 || this.bkT > 0, bk, free);
+    placeWeapons(r, ay, az, sl || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || this.bkT > 0, bk, free);
     if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
     trail(r, sl || st === 9, [1, 0.1, 0.2]);

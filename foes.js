@@ -118,7 +118,7 @@ class Foe {
     this.fl = 1;
     if (!o.rm) stats.dmg += d;
     blood(o.p || this.c(), o.sl !== undefined ? 16 : o.big ? 12 : 4, dir);
-    if (o.gun) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
+    if (o.gun && !o.qt) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
     if (!o.rm) HD.dmg(this, d, o);
     if (this.hp <= 0) this.die(dir, o);
     else if (this.onHit) this.onHit(d, dir, o);

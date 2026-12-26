@@ -386,7 +386,7 @@ const WV = {
       }
       this.fl = 1;
       blood(o.p || this.c(), o.sl !== undefined ? 16 : o.big ? 12 : 4, dir);
-      if (o.gun) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
+      if (o.gun && !o.qt) AU.play(o.head ? snd("headshot", "hit") : snd("bullet_hit", "hit"), 0.4, 1.1, this.pos);
       HD.dmg(this, Math.min(d, this.mx), o);
       stats.dmg += d;
       const q = this.q_ || (this.q_ = { d: 0, f: 0 });
