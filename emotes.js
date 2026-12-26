@@ -179,7 +179,7 @@ function emoPose(r, i, m) {
 function emoL(r, on) {
   if (on && !r.Lm) {
     const g = new T3.Group(), M = new T3.MeshBasicMaterial({ color: 0xff1c33 }), K = new T3.MeshBasicMaterial({ color: 0x0a0407 }), bx = (w, h, x, y, z, q) => { const c = new T3.Mesh(new T3.BoxGeometry(w, h, 0.02), q); c.position.set(x, y, z); g.add(c); };
-    bx(0.075, 0.23, 0.05, 0.035, 0, K); bx(0.17, 0.075, 0.0, -0.05, 0, K); bx(0.045, 0.2, 0.05, 0.035, 0.012, M); bx(0.14, 0.045, 0.0, -0.05, 0.012, M);
+    bx(0.075, 0.23, -0.05, 0.035, 0, K); bx(0.17, 0.075, 0.0, -0.05, 0, K); bx(0.045, 0.2, -0.05, 0.035, 0.012, M); bx(0.14, 0.045, 0.0, -0.05, 0.012, M);
     r.Lm = g;
     r.root.add(g);
   }
