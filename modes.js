@@ -901,8 +901,17 @@ function deal() {
     advance();
     return;
   }
-  hostess();
-  SC.add(HOST.root);
+  // whatever goes wrong with her body, the run goes on
+  try {
+    hostess();
+    SC.add(HOST.root);
+  } catch (e) {
+    console.error(e);
+    HOST = null;
+    state = "play";
+    advance();
+    return;
+  }
   let ba = 0,
     bd = 0;
   for (let i = 0; i < 12; i++) {

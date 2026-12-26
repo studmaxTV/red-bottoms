@@ -3484,7 +3484,7 @@ function animP(dt, w, sp) {
       const q = p.bk ? wrapA(a - Math.PI) : a;
       want = p.yaw + clamp(q, -1.35, 1.35) * 0.8;
     }
-  } else if (!p.emo && (aiming || Math.abs(wrapA(p.yaw - p.byaw)) > 1.1 || p.turn)) want = p.yaw;
+  } else if (!p.emo && aiming) want = p.yaw; // she keeps looking where he left her until there is something to shoot
   p.turn = mv <= 1 && !aiming && Math.abs(wrapA(want - p.byaw)) > 0.12;
   if (!p.tr || aiming) p.byaw += wrapA(want - p.byaw) * (1 - Math.exp(-dt * (melee ? 30 : gb ? 18 : aiming ? 16 : p.turn ? 8 : 11)));
   if (fp) p.byaw = p.yaw;
@@ -3575,7 +3575,6 @@ function animP(dt, w, sp) {
     (w.lengthSq() < 0.1 || (w.x * p.vel.x + w.z * p.vel.z) / sp < -0.35)
   ) {
     p.skid = 0.42;
-    AU.play("dash", 0.22, 0.6);
   } else if ((p.skid && w.lengthSq() > 0.1 && sp > 1 && (w.x * p.vel.x + w.z * p.vel.z) / sp > 0.5) || !p.ground) p.skid = 0;
   // leaving the floor and meeting it again. The foot that carries her pushes, the other knee goes first
   const was = p.agr,
@@ -3714,9 +3713,12 @@ function animP(dt, w, sp) {
       const u = crouch ? 0 : clamp(sp / 9, 0.35, 1);
       r.tag = "floor";
       if (crouch) p.ph += dt * sp * 2.6;
-      POSE.prone(r, p.ph, crouch ? clamp(sp / 1.5, 0, 1) : 0, u);
+      p.lay = (p.lay || 0) + dt;
+      // down through her knees first, then flat: one movement, not two
+      if (crouch && !fp && p.lay < 0.15) POSE.crouch(r);
+      else POSE.prone(r, p.ph, crouch ? clamp(sp / 1.5, 0, 1) : 0, u);
       own = true;
-      k = 20;
+      k = lerp(crouch ? 8 : 12, 20, sst(p.lay / 0.55));
     } else if (DS && (p.dashT > 0 || p.dst > 0.4)) {
       const u = clamp(1 - Math.max(0, p.dashT) / 0.17, 0, 1);
       r.tag = "dash";
@@ -3990,6 +3992,14 @@ function animP(dt, w, sp) {
   }
   r.quick = I.fire || p.zm > 0;
   r.pre = !!(sl && sl.t < 0);
+  if (!(p.slide > 0 && p.ground)) {
+    if (p.lay > 0.1) p.upT = 0.42;
+    p.lay = 0;
+  }
+  if (p.upT > 0) {
+    p.upT = p.ground ? p.upT - dt : 0;
+    k = Math.min(k, lerp(20, 9, clamp(p.upT / 0.42, 0, 1)));
+  }
   r.solve(dt, sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);

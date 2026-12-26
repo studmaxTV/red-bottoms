@@ -1398,7 +1398,12 @@ const AU = {
     let pan = 0;
     if (at) {
       const d = at.distanceTo(P.pos);
-      g *= clamp(1.15 - d / 46, 0, 1) ** 1.4;
+      // other people's guns sit under yours, and a crowd of them does not add up to a wall of noise
+      const gun = /^(g_|bolt$|smg$|shotgun$)/.test(k),
+        q = this.lst || (this.lst = {}),
+        n = c.currentTime - (q[k] ?? -9);
+      q[k] = c.currentTime;
+      g *= clamp(1.15 - d / 46, 0, 1) ** 1.4 * (gun ? 0.4 : 0.75) * (n < 0.09 ? 0.5 : 1);
       pan = clamp(
         V3()
           .subVectors(at, P.pos)

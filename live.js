@@ -1065,9 +1065,9 @@ function hostess() {
   }
   HOST = new Rig(k);
   HOST.root.scale.setScalar(1.09);
-  HOST.hn = prop("h_horns");
-  HOST.hn.scale.setScalar(0.92);
-  HOST.root.add(HOST.hn);
+  HOST.hrn = prop("h_horns");
+  HOST.hrn.scale.setScalar(0.92);
+  HOST.root.add(HOST.hrn);
   HOST.wg = [1, -1].map((s) => {
     const w = prop("wing_b");
     w.sd = s;
@@ -1098,8 +1098,8 @@ function hostPose(r, t, dt) {
   r.rot(B.head, 0, 1, 0, 12 + 9 * Math.sin(t * 0.55));
   r.rot(B.head, 1, 0, 0, 4);
   r.solve(dt, 10);
-  r.hn.position.set(0, -0.02, 0).applyQuaternion(r.c[B.head]).add(r.p[B.head]);
-  r.hn.quaternion.copy(r.c[B.head]);
+  r.hrn.position.set(0, -0.02, 0).applyQuaternion(r.c[B.head]).add(r.p[B.head]);
+  r.hrn.quaternion.copy(r.c[B.head]);
   for (const m of r.wg) {
     const s = 0.62 + 0.03 * Math.sin(t * 1.7);
     m.position.set(m.sd * 0.06, 0.12, -0.12).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
