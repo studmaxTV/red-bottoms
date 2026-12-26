@@ -222,11 +222,11 @@ function handsTick(r, armed) {
     _hAx.copy(r.rd[ha]).applyQuaternion(r.c[ha]).normalize();
     _hBack.set(right ? -0.5 : 0.5, 0.83, 0.33).applyQuaternion(r.c[ha]);
     let P_ = HP.relax, held = null;
-    const gun = r.gun && r.gun[right ? 0 : 1], sw = right ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
+    const gun = !r.noW && r.gun && r.gun[right ? 0 : 1], sw = r.noW ? null : right ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
     if (e) P_ = typeof e.f === "string" ? HP[e.f] : e.f;
     else if (sw && sw.visible && !r.ab && (r.dk || 0) > 0.2) (P_ = HP.grip), (held = sw);
     else if (gin && one) (P_ = HP.gun), (held = gun);
-    else if (!right && gin && r.lh2) P_ = HP.cup;
+    else if (!right && !r.noW && gin && r.lh2) P_ = HP.cup;
     else if (r.tagA === "sheath" || r.tagA === "draw") P_ = HP.soft;
     else if (r.gait || r.sp > 9) P_ = HP.cup;
     if (e && e.y) handQ(_hq0, e.y, e.n || _hBack, right);

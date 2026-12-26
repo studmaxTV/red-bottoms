@@ -1,0 +1,28 @@
+@font-face { font-family: Jq; src: url(fonts/jacquard-24.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: Vt; src: url(fonts/vt323.woff2) format("woff2"); font-display: block; }
+.sig { --bl: Jq, "Old English Text MT", serif; --sc: Vt, monospace; --rm: Vt, monospace; --p8: Jq, serif; --rd: #d00a10; --hot: #ff1d25; --bone: #eed8d0; --hair: #d00a1066; --glass: #000000ea; --x: none; }
+#view ~ #sg, #sg { border-radius: 0 !important; clip-path: none; mask: none; position: fixed; inset: 0; width: 100%; height: 100%; background: #000; image-rendering: pixelated; pointer-events: none; }
+#sg.over { background: none; mix-blend-mode: lighten; }
+.sig #hl { filter: saturate(1.4); }
+.sig .mn #shade, .sig .mn #grain { opacity: 0 !important; }
+.sig .scr.bd, .sig .bd.full { --x: none; background: none !important; }
+.sig .pnl, .sig #gst, .sig #gpn, .sig #gsh { --x: none; background: #000000e8 !important; border-color: #d00a10 !important; box-shadow: none !important; }
+.sig .scr button, .sig .cap, .sig p, .sig label { font-smooth: never; -webkit-font-smoothing: none; }
+.sig .hd2 h2, .sig #pause h2 { font-family: Vt, monospace !important; text-transform: uppercase !important; letter-spacing: 0.2em !important; color: #eed8d0 !important; font-size: min(5em, 11vh) !important; text-shadow: 3px 0 #d00a10, -2px 0 #1d5cff88 !important; filter: none !important; }
+.sig #gn, .sig #gdn, .sig #gtt { letter-spacing: 0.02em !important; text-shadow: 2px 0 #d00a10, -1px 0 #1d5cff88 !important; filter: none !important; }
+.sig #gn { font-size: 3.6em !important; }
+.sig #menu .ls, .sig #pause .ls { gap: 0 !important; margin-top: 0.7em !important; }
+.sig .lv { --z: 2.1em !important; }
+.sig .scr .ls button { font: 400 1.55em/0.98 Vt, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: #eed8d0; text-shadow: 2px 0 #8d070d, -1px 0 #1d5cff66; padding: 0 0.3em; margin-left: -0.3em; transition: none; width: max-content; }
+.sig .scr .ls button::after { display: none !important; }
+.sig .scr .ls button:hover, .sig .scr .ls button:focus, .sig .scr .ls .on { background: #d00a10 !important; color: #000 !important; text-shadow: 2px 0 #ff5a5f55 !important; }
+.sig .scr .bk, .sig #no, .sig .big { text-transform: uppercase; clip-path: none !important; background: #000 !important; color: #eed8d0 !important; box-shadow: inset 0 0 0 2px #d00a10 !important; font: 400 1.5em/1 Vt, monospace !important; letter-spacing: 0.08em; }
+.sig .scr .bk:hover, .sig .scr .bk:focus, .sig #no:hover, .sig #no:focus, .sig .big:hover, .sig .big:focus { background: #d00a10 !important; color: #000 !important; }
+.sig .tx, .sig #best, .sig #pwl, .sig #gsk p, .sig .cap, .sig .scr p { color: #e8a6a2 !important; font-family: Vt, monospace; font-size: max(17px, 1.12em); line-height: 1.15; }
+.sig #gg button { background-color: #000; box-shadow: inset 0 0 0 1px #d00a1088; filter: contrast(1.25) saturate(1.2); }
+.sig #gg button.on { box-shadow: 0 0 0 3px #eed8d0 !important; }
+.sig .strip { opacity: 0; }
+.sig #opts h3, .sig #opts h3 b, .sig #keysp h3, .sig #keysp h3 b, .sig #gl h3, .sig #gl h3 b { font-family: Vt, monospace !important; text-transform: uppercase !important; letter-spacing: 0.12em !important; }
+.sig #pause { background: none !important; }
+.sig #pause > *, .sig #pause .in { background: none !important; box-shadow: none !important; border-color: #d00a10 !important; }
+.sig #pause::before, .sig #pause::after { display: none !important; }

@@ -2224,6 +2224,7 @@ function menuPose(dt) {
   if (r.tm) r.tm.visible = true;
   if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
+  r.noW = mi; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
   placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
   if (!bl && up && r.gun[1]) {
     r.hand(B.haL, r.gun[1].position, 0.85);
