@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 10,
+const VER = 11,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -384,7 +384,9 @@ const NET = {
                 : p.rail.tk
                   ? 12
                   : 6
-              : p.roll > 0
+              : p.emo
+                ? 14
+                : p.roll > 0
                 ? 8
                 : p.slide > 0 && p.ground
                   ? 1
@@ -452,7 +454,7 @@ const NET = {
       this.shots,
       Math.max(0, GK.indexOf(p.gk)),
       r2(wrapA(p.byaw)),
-      p.rail && p.rail.tk ? p.rail.tk.n : p.tr ? p.tr.n : p.ast | 0,
+      p.emo ? p.emo.i : p.rail && p.rail.tk ? p.rail.tk.n : p.tr ? p.tr.n : p.ast | 0,
     ];
   },
   tick(raw) {
@@ -846,25 +848,21 @@ class Ghost extends Human {
       kk = 30;
       free = false;
     } else if (st === 1) {
-      if (sp > 4) POSE.slide(r, this.t);
-      else {
-        r.tag = sp > 1 ? "s1w" : "s1c";
-        if (sp > 1) {
-          this.ph += dt * gaitW(sp, r.U * this.sc);
-          POSE.gait(r, this.ph, sp, lx, lz, { sc: this.sc, arms: 0, lean: 0, bank: 0, look: 0, amp: 0.6 });
-          r.off.y -= 0.3;
-          r.rot(B.spine, 1, 0, 0, 24);
-          r.rot(B.head, 1, 0, 0, -18);
-          r.pl = 1;
-        } else {
-          POSE.stand(r, this.t, 1.5);
-          POSE.crouch(r);
-          r.pl = 2;
-          r.ff = 1;
-          r.rt = 16;
-        }
-      }
+      this.ph += dt * sp * 2.6;
+      POSE.prone(r, this.ph, sp > 4 ? 0 : clamp(sp / 1.5, 0, 1), sp > 4 ? clamp(sp / 9, 0.35, 1) : 0);
+      kk = 20;
       this.gnd = true;
+    } else if (st === 14) {
+      const i = clamp(s[17] | 0, 0, EMO.length - 1);
+      if (this.ei !== i) ((this.ei = i), (this.et = 0));
+      this.et += dt;
+      if (sp > 0.5 && EMO[i].id === "ninja") this.ph += dt * gaitW(sp, r.U * this.sc);
+      emoPose(r, i, { t: this.et, sp: sp > 0.5 ? sp : 0, mx: lx, mz: lz, ph: this.ph, S: this.sc });
+      this.eb = this.eb || {};
+      this.eb.t = this.et;
+      emoBeat(this.eb, EMO[i], this.pos);
+      this.gnd = true;
+      kk = 24;
     } else if (st === 2) {
       POSE.dash(r, lx, lz);
       if (on) {
@@ -963,6 +961,10 @@ class Ghost extends Human {
       kk = 11;
     }
     if (st !== 5) this.tu = 0;
+    if (st !== 14) {
+      this.ei = -1;
+      if (r.Lm) r.Lm.visible = false;
+    }
     this.mo = walk ? "gait" : "";
     if (r.tw) {
       r.rot(B.spine, 0, 1, 0, tw * 17);

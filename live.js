@@ -6,7 +6,7 @@ const SWAT_U = 0.42; // how far into a swing the blade still covers you. Both ma
 // one swing can only swat so much, so a parry stays the better answer to a big gun
 function swat(dm) {
   const s = P.slash;
-  if (!s || s.t > s.d * (P.ground ? SWAT_U : 1) || !s.rg || ME.fist || P.brk > 0 || DU || (s.sw || 0) > (P.ground ? 60 : 160)) return false;
+  if (!s || s.t > s.d * SWAT_U || !s.rg || ME.fist || P.brk > 0 || DU || (s.sw || 0) > (P.ground ? 60 : 85)) return false;
   s.sw = (s.sw || 0) + dm;
   return true;
 }
@@ -27,7 +27,7 @@ function deflect(b, f) {
   b.v.copy(d).multiplyScalar(Math.min(40, b.v.length() * 0.8));
 }
 // ---------------------------------------------------------------- the same small aim help for everybody online
-const aidK = () => (RD.mode === "brawl" ? 0.4 : opt.aid);
+const aidK = () => (RD.mode === "brawl" ? 0.8 : opt.aid);
 // ---------------------------------------------------------------- killing with style fills the power
 function flair() {
   if (!P.alive) return;

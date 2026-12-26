@@ -118,7 +118,7 @@ const pillar = (x, z, r, h, t = "stone", y = 0) => {
   cyl(x, y, z, r, h, 8, t, { uw: 0.5, vh: h / 2 });
   cyl(x, y, z, r * 1.35, 0.5, 8, t);
   cyl(x, y + h - 0.5, z, r * 1.35, 0.5, 8, t);
-  W.col.push({ x0: x - r * 0.9, y0: y, z0: z - r * 0.9, x1: x + r * 0.9, y1: y + h, z1: z + r * 0.9 });
+  W.col.push({ x0: x - r * 0.9, y0: y, z0: z - r * 0.9, x1: x + r * 0.9, y1: y + h, z1: z + r * 0.9, rd: 1 });
 };
 const candles = (x, y, z, s = 1) => {
   still("candel", x, y, z, sr(6), s);

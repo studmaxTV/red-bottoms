@@ -87,3 +87,14 @@ h2.cut::after { display: none; }
 #gsk button::before, #gsk button::after { display: none !important; }
 #gsk .all { grid-template: auto / 1fr !important; }
 @media (max-aspect-ratio: 1/1) { #menu .ttl { font-size: min(9.2em, 22vw); } #load .ttl { font-size: min(8em, 25vw); } .hd2 h2 { font-size: min(2.7em, 11vw) !important; } }
+/* the emote wheel */
+#emw { position: fixed; inset: 0; z-index: 40; display: none; background: radial-gradient(circle at 50% 50%, #0805064d 0, #080506d9 70%); }
+#emw.on { display: block; }
+#emw .r { position: absolute; left: 50%; top: 50%; width: min(86vmin, 660px); aspect-ratio: 1; transform: translate(-50%, -50%); }
+#emw button { position: absolute; transform: translate(-50%, -50%); min-width: 6.4em; padding: 0.5em 0.7em 0.6em; border: 0; background: #0c0707e6; color: #a89c92; font: 500 clamp(13px, 2.3vmin, 20px)/1.05 var(--bl); letter-spacing: 0.04em; clip-path: polygon(2% 10%, 50% 0, 99% 8%, 97% 55%, 100% 92%, 40% 100%, 0 93%, 3% 50%); transition: transform 0.12s, background 0.12s, color 0.12s; }
+#emw .g1 { color: #d8606a; }
+#emw button.on { background: #a50f1c; color: #fff6ec; transform: translate(-50%, -50%) scale(1.18); }
+#emw .c { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; width: 46%; color: var(--bone); }
+#emw .c span { display: block; font: 400 clamp(13px, 2.1vmin, 18px)/1.3 var(--sc); }
+#emw .c b { display: block; font: 400 clamp(24px, 5.4vmin, 46px)/1.05 var(--bl); color: #f2e8dc; text-shadow: 0 0 1em #a50f1c; }
+body.emo #hud { opacity: 0.12; }

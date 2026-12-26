@@ -1988,27 +1988,40 @@ function wire() {
   };
   $("onm").onkeydown = (e) => e.stopPropagation();
 }
-// ---------------------------------------------------------------- hits: a word instead of a number. White for the body, red for the head, black when they drop
-const HITW = {
-  b: [[0, "\u3061\u3085"], [26, "\u307d\u3093"], [60, "\u306b\u3083"], [110, "\u3069\u304b\u3093"]],
-  h: [[0, "\u75db"], [60, "\u65ac"], [130, "\u6bba"]],
-  k: ["\u6b7b", "\u7d42", "\u6ec5"],
-};
-const upTo = (L, d) => L.reduce((a, q) => (d >= q[0] ? q[1] : a), L[0][1]);
+// ---------------------------------------------------------------- hits: a drawn Japanese word instead of a number (Suda's marks.webp)
+// b soft hit, B heavy hit, h head, s blade, k kill: [x, y, w, h] on the sheet
+const MARKS = {
+    h: [[589, 2, 237, 131], [830, 2, 135, 127], [2, 167, 134, 127], [140, 167, 236, 126], [380, 167, 232, 126]],
+    k: [[2, 2, 203, 161]],
+    s: [[209, 2, 186, 154], [399, 2, 186, 145]],
+    B: [[2, 298, 344, 113], [350, 298, 216, 106], [570, 298, 214, 103], [788, 298, 227, 93]],
+    b: [[2, 415, 229, 90], [235, 415, 216, 87], [455, 415, 216, 85], [675, 415, 190, 85], [869, 415, 117, 85], [2, 509, 185, 82]],
+  },
+  MARKZ = { b: 0.46, B: 0.6, h: 0.72, s: 0.62, k: 0.95 },
+  markL = {};
 function hitWord(n) {
   if (!n.ko && n.e && n.e.dead) {
     n.ko = 1;
-    n.w = n.h ? "\u9996" : HITW.k[(Math.random() * 3) | 0];
     n.t = G.time;
   }
-  const t = n.ko ? n.w : upTo(n.h ? HITW.h : HITW.b, n.d),
-    c = n.ko ? "ko" : n.h ? "hd" : "",
-    s = (n.ko ? 1 : clamp(0.85 + n.d / (n.h ? 420 : 260), 0.85, 1.35)).toFixed(2);
-  if (n.q === t + c + s) return;
-  n.q = t + c + s;
-  n.el.textContent = t;
-  n.el.className = c;
-  n.el.style.setProperty("--s", s);
+  const k = n.ko ? "k" : n.sl ? "s" : n.h ? "h" : n.d > 75 ? "B" : "b";
+  if (n.k !== k) {
+    n.k = k;
+    n.t1 = G.time;
+    const L = MARKS[k];
+    let i = (Math.random() * L.length) | 0;
+    if (L.length > 1 && i === markL[k]) i = (i + 1) % L.length;
+    markL[k] = i;
+    const c = L[i],
+      s = n.el.style;
+    s.width = c[2] + "px";
+    s.height = c[3] + "px";
+    s.margin = `${-c[3] / 2}px 0 0 ${-c[2] / 2}px`;
+    s.backgroundPosition = `${-c[0]}px ${-c[1]}px`;
+  }
+  // slams in too big, tilts, settles
+  const a = G.time - n.t1;
+  return (MARKZ[k] * clamp(innerHeight / 760, 0.55, 1.4) * (1 + 1.1 * Math.exp(-a * 24))).toFixed(3);
 }
 // ---------------------------------------------------------------- the girl on the stage
 // fx: where she stands across the picture, d: how far, y/ly: eye and aim height, o: which side we look from

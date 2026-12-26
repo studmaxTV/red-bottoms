@@ -220,7 +220,7 @@ Object.assign(MAPS, {
       // the leaning tower on the edge of the gorge
       for (const [x, z, r, h, l] of [[-16, 12, 2.4, 14, 1.4], [9.6, -9.4, 1.9, 10, -1], [30, -4, 2.2, 12, -0.8]]) {
         cyl(x, z > 5 || z < -5 ? 0 : -9, z, r, h + (z > 5 || z < -5 ? 0 : 9), 9, "brickB", { uw: 0.7, vh: h / 3 });
-        W.col.push({ x0: x - r * 0.86, y0: -9, z0: z - r * 0.86, x1: x + r * 0.86, y1: h, z1: z + r * 0.86 });
+        W.col.push({ x0: x - r * 0.86, y0: -9, z0: z - r * 0.86, x1: x + r * 0.86, y1: h, z1: z + r * 0.86, rd: 1 });
         cone(x, h - 0.2, z, r * 1.6, 7, 9, "tile", { lx: l, uw: 0.6, vh: 3 });
         for (const y of [3, 6.6, 10]) if (y < h - 1.6) for (const f of ["s", "n", "e", "w"]) face("winAL", f, f === "s" ? z - r : f === "n" ? z + r : f === "e" ? x + r : x - r, f === "s" || f === "n" ? x : z, y, 1, 1.6);
         for (let i = 0; i < 9; i++) cone(x + Math.cos(i * 0.698) * r, h * 0.62, z + Math.sin(i * 0.698) * r, 0.3, 0.5, 4, "stone");
@@ -558,4 +558,4 @@ Object.assign(MAPS, {
     cams: [[-2, 3, -23, 3, 4, 6], [-20, 10.4, -20, 4, 1, 4], [15.6, 3, 16, -4, 5, -3]],
   },
 });
-MAPK.push("arena", "lowride", "hollow", "yard", "shoes", "meat");
+MAPK.push("arena", "hollow", "yard", "shoes", "meat");

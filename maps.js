@@ -841,7 +841,7 @@ const cone = (x, y, z, r, h, n, tex = "tile", o = {}) => {
     );
   }
 };
-const cyl = (x, y, z, r, h, n, tex, o = {}) => cone(x, y, z, r, h, n, tex, { r1: o.r1 ?? r, ...o });
+const cyl = (x, y, z, r, h, n, tex, o = {}) => (h > 2.5 && r > 0.5 && n > 5 && (W.rnd = W.rnd || []).push([x, z, r]), 0) || cone(x, y, z, r, h, n, tex, { r1: o.r1 ?? r, ...o });
 const tubeq = (P, r, tex, o = {}, m = 5) => {
   for (let k = 0; k < P.length - 1; k++) {
     const a = V3(...P[k]),
@@ -1174,7 +1174,7 @@ const MAPS = {
         windows(x, z, w, d, h, 1.1, 3, sd);
         WARP = null;
         const r = Math.min(w, d) * 0.5;
-        W.col.push({ x0: x + w / 2 - r * 0.5, y0: h, z0: z + d / 2 - r * 0.5, x1: x + w / 2 + r * 0.5, y1: h + 3, z1: z + d / 2 + r * 0.5 });
+        W.col.push({ x0: x + w / 2 - r * 0.5, y0: h, z0: z + d / 2 - r * 0.5, x1: x + w / 2 + r * 0.5, y1: h + 3, z1: z + d / 2 + r * 0.5, rd: 1 });
         cone(x + w / 2 + l, h - 0.3, z + d / 2, r * 1.3, 9 + sr(6), 5, "tile", { lx: l * 2.6, uw: 3, vh: 5 });
       };
       tower(-17, 33.5, 34, 12, 6, "sew", 0.5);
@@ -1414,7 +1414,7 @@ const MAPS = {
         [28.6, 13, 2, 9, -0.6],
       ]) {
         cyl(x, 0, z, r, h, 8, "brickB", { uw: 0.7, vh: 4 });
-        W.col.push({ x0: x - r * 0.86, y0: 0, z0: z - r * 0.86, x1: x + r * 0.86, y1: h, z1: z + r * 0.86 });
+        W.col.push({ x0: x - r * 0.86, y0: 0, z0: z - r * 0.86, x1: x + r * 0.86, y1: h, z1: z + r * 0.86, rd: 1 });
         cone(x, h - 0.2, z, r * 1.55, 5.5, 8, "tile", { lx: l, uw: 0.6, vh: 3 });
         for (const y of [3, 6.4]) face("winAL", "s", z - r, x, y, 1, 1.5);
       }
@@ -1747,7 +1747,7 @@ const MAPS = {
             {},
             6,
           );
-          W.col.push({ x0: s * 10.4 - 0.55, y0: -1, z0: z - 0.5, x1: s * 10.4 + 0.55, y1: 7, z1: z + 0.5 });
+          W.col.push({ x0: s * 10.4 - 0.55, y0: -1, z0: z - 0.5, x1: s * 10.4 + 0.55, y1: 7, z1: z + 0.5, rd: 1 });
         }
       tubeq(
         [
@@ -1920,6 +1920,7 @@ function spread(M, k) {
     rail(r.p.map((v) => [v.x * K, v.y * Y, v.z * K]));
     if (r.edge) W.rails[W.rails.length - 1].edge = 1;
   }
+  for (const c of W.rnd || []) for (let j = 0; j < 3; j++) c[j] *= K;
   for (const l of [...W.lamps, ...W.chains]) {
     l.x *= K;
     l.y *= Y;
@@ -1957,7 +1958,7 @@ function loadMap(scene, k) {
   }
   const M = MAPS[k];
   _s = k.length * 977 + 7;
-  Object.assign(W, { col: [], ramps: [], lamps: [], q: {}, cars: [], chains: [], rails: [], halo: [], mov: [], eyes: [], hang: [], pool: null, map: k, M, obj: new T3.Group() });
+  Object.assign(W, { rnd: [], col: [], ramps: [], lamps: [], q: {}, cars: [], chains: [], rails: [], halo: [], mov: [], eyes: [], hang: [], pool: null, map: k, M, obj: new T3.Group() });
   scene.add(W.obj);
   setSky(M.sky);
   M.build();

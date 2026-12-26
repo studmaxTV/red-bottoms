@@ -11,7 +11,9 @@ function look(dx, dy) {
     slice(dx, dy);
     return;
   }
-  const k = 0.0023 * (P.zm > 0.5 ? (GN.scope ? 0.36 : 0.72) : 1);
+  if (EMOTE.on) return EMOTE.move(dx, dy);
+  // the mouse gets a little heavier while the crosshair is on somebody
+  const k = 0.0023 * (P.zm > 0.5 ? (GN.scope ? 0.36 : 0.72) : 1) * (P.onE > 0 && !TOUCH ? 0.74 : 1);
   P.yaw -= dx * k * opt.sx;
   P.pit = clamp(P.pit - dy * k * opt.sy, -1.45, 1.45);
 }
@@ -61,9 +63,18 @@ function view() {
   HD.view();
 }
 const EDGE = { jump: 1, dash: 1, slash: 1, up: 1, sig: 1, fin: 1, rel: 1, grab: 1 },
-  HOLD = { fire: 1, sprint: 1, slide: 1, block: 1, zoom: 1 };
+  HOLD = { fire: 1, slide: 1, block: 1, zoom: 1 };
 function press(a) {
-  if (REPLAY.on && /^(jump|fire|slash|grab|sig)$/.test(a)) REPLAY.skip();
+  // while the replay runs, a key can only skip it. Nothing you press there may still count when you are back
+  if (REPLAY.on) {
+    if (/^(jump|fire|slash)$/.test(a)) REPLAY.skip();
+    if (HOLD[a] || /^(fwd|back|left|right)$/.test(a)) (held[a] = 1), HOLD[a] && a !== "fire" && (I[a] = 1), axis();
+    return;
+  }
+  if (a === "emote") {
+    EMOTE.open();
+    return;
+  }
   held[a] = 1;
   if (EDGE[a]) I[a] = 1;
   if (HOLD[a]) I[a] = 1;
@@ -83,6 +94,7 @@ function press(a) {
   }
 }
 function release(a) {
+  if (a === "emote") EMOTE.close(1);
   held[a] = 0;
   if (HOLD[a]) I[a] = 0;
   if (a === "jump") I.jumpH = 0;
@@ -90,6 +102,7 @@ function release(a) {
   axis();
 }
 const dropAll = () => {
+  EMOTE.close(0);
   for (const k in held) held[k] = 0;
   for (const k in keys) keys[k] = 0;
   for (const k in HOLD) I[k] = 0;
@@ -218,6 +231,7 @@ function bind() {
         st.className = "on";
       } else if (b && b !== "mv") {
         if (b === "view") view();
+        else if (b === "emote") EMOTE.open();
         else if (b === "swap") I.swap = 3;
         else {
           I[b] = 1;
@@ -340,7 +354,7 @@ function camera(dt) {
     r = V3(-Math.cos(P.yaw), 0, Math.sin(P.yaw)),
     fp = fpv(),
     sc = P.zm > 0.5 && GN.scope,
-    h = !P.alive ? 0.8 : P.slide > 0 ? 1.05 : P.roll > 0 ? 1.3 : P.rail && P.rail.u > 0.5 ? 1.95 : 1.8;
+    h = !P.alive ? 0.8 : P.slide > 0 ? 0.74 : P.roll > 0 ? 1.3 : P.rail && P.rail.u > 0.5 ? 1.95 : 1.8;
   cs.h = lerp(cs.h, h, 1 - Math.exp(-dt * 13));
   const sp = Math.hypot(P.vel.x, P.vel.z);
   FXV.shake = Math.min(0.42, FXV.shake) * Math.exp(-dt * 10);

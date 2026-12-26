@@ -319,17 +319,31 @@ const PORT = V3(0.42, 0.66, 0.52).normalize(),
 const _dq = new T3.Quaternion(),
   X_ = V3(1, 0, 0);
 // her arm goes over the shoulder: reaching for the grip, or putting the blade away. u 0 at the grip, 1 done
+// u 0: her hand is on the grip behind her shoulder. u 1: the blade is out in front
 function reach(r, u, two) {
-  const e = Math.sin(clamp(u, 0, 1) * Math.PI * 0.5);
-  r.limb(B.uaR, B.laR, [-0.42, 0.85 - e * 0.5, -0.12 + e * 0.5], [0.3, 0.35 + e * 0.3, -0.85 + e * 0.7]);
-  if (two) r.limb(B.uaL, B.laL, [0.42, 0.85 - e * 0.5, -0.12 + e * 0.5], [-0.3, 0.35 + e * 0.3, -0.85 + e * 0.7]);
+  const e = sst(clamp(u, 0, 1));
+  for (let i = 0; i < (two ? 2 : 1); i++) {
+    const m = i ? -1 : 1;
+    backAt(r, m, t1);
+    t2.set(-0.36 * m, 0.34, 0.3).add(r.p[B.chest]);
+    t1.lerp(t2, e);
+    t1.y += Math.sin(e * Math.PI) * 0.2;
+    armTo(r, !i, t1, 1, 0, 0.35, -0.5);
+  }
 }
 function placeWeapons(rig, ay, az, sl, block, relax) {
   const tc = Math.cos(rig.tw),
     ts = Math.sin(rig.tw);
   const hk = rig.hook && !sl;
+  {
+    const d = clamp(G.time - (rig.hT ?? G.time), 0, 0.05),
+      busy = sl || block || rig.pre || (rig.dk > 0.06 && !rig.ab) || (rig.tag || "").startsWith("emo");
+    rig.hT = G.time;
+    rig.hs = (rig === RG && fpv()) || rig.fist ? 0 : clamp((rig.hs || 0) + (busy ? d / (rig.pre ? 0.07 : 0.09) : -d / (rig.quick ? 0.06 : 0.2)), 0, 1);
+  }
   rig.gun.forEach((m, i) => {
-    m.visible = !sl && !block && !(hk && i);
+    const away = rig.hs > 0 && !hk;
+    m.visible = away || (!sl && !block && !(hk && i));
     rig.hand(i || hk ? B.haL : B.haR, m.position, 0.85);
     const k = i ? rig.recL : rig.recR,
       b = i || hk ? B.laL : B.laR;
@@ -343,12 +357,20 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
     }
     m.aim = (m.aim || t1.clone()).lerp(t1, 0.5).normalize();
     m.quaternion.setFromUnitVectors(Z, m.aim);
+    if (away) {
+      // on her hip while the blade is in her hand
+      const e = sst(rig.hs);
+      if (rig.pre && m.at0) m.position.copy(m.at0);
+      m.position.lerp(hipAt(rig, i, t2), e);
+      _dq.setFromUnitVectors(Z, t1.set(i ? 0.12 : -0.12, -1, -0.12).applyQuaternion(rig.c[0]).normalize());
+      m.quaternion.slerp(_dq, e);
+    } else m.at0 = (m.at0 || V3()).copy(m.position);
   });
   // the blade on her back hangs off a strap: it lags behind when she moves, swings back when she stops, bounces on landings
   const dt = clamp(G.time - (rig.dT ?? G.time), 0, 0.05),
     out = sl || block;
   rig.dT = G.time;
-  rig.dk = clamp((rig.dk || 0) + (out ? dt / 0.07 : -dt / 0.26), 0, 1);
+  rig.dk = clamp((rig.dk || 0) + (out ? dt / 0.07 : -dt / 0.44), 0, 1);
   if (rig === RG && fpv()) rig.dk = out ? 1 : 0;
   const S_ = rig.sg || (rig.sg = { a: 0, b: 0, va: 0, vb: 0, p: V3().setScalar(NaN), v: V3() });
   if (dt > 0) {
@@ -398,13 +420,15 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
         .multiply(_dq.setFromAxisAngle(Z, 2.55 * mir + S_.b));
       if (D > 0) {
         // between her back and her hand: over the shoulder, never through her
-        const e = sst(D);
+        const e = out ? sst(D) : sst(clamp(D / 0.2, 0, 1));
         rig.hand(h, t2, 0.85);
         s.position.lerp(t2, e);
-        s.position.y += Math.sin(e * Math.PI) * 0.22;
-        s.position.x -= Math.sin(e * Math.PI) * 0.12 * mir;
+        if (out) {
+          s.position.y += Math.sin(e * Math.PI) * 0.22;
+          s.position.x -= Math.sin(e * Math.PI) * 0.12 * mir;
+        }
         _dq.setFromUnitVectors(Y_, out ? bl : t1.set(-0.25 * mir, 0.95, -0.35).normalize());
-        s.quaternion.slerp(_dq, e);
+        s.quaternion.slerp(_dq, sst(D));
       }
     }
   };
@@ -604,6 +628,10 @@ function resetP() {
     skid: 0,
     grab: null,
     grCd: 0,
+    gLock: 0,
+    onE: 0,
+    emo: null,
+    born: G.time,
     gb: 0,
     auto: 0,
     ast: 0,
@@ -688,7 +716,7 @@ const I = {
 };
 const aimDir = (o = V3()) => o.set(Math.sin(P.yaw) * Math.cos(P.pit), Math.sin(P.pit), Math.cos(P.yaw) * Math.cos(P.pit)),
   flat = () => V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)),
-  chest = () => V3(P.pos.x, P.pos.y + (P.h < 1.4 ? 0.68 : 1.2), P.pos.z);
+  chest = () => V3(P.pos.x, P.pos.y + (P.h < 1 ? 0.36 : P.h < 1.4 ? 0.68 : 1.2), P.pos.z);
 const wish = () => {
   const s = Math.sin(P.yaw),
     c = Math.cos(P.yaw),
@@ -964,7 +992,7 @@ function canHang(r, s, dir) {
   return true;
 }
 // ---------------------------------------------------------------- grab: throw the blade at the nearest rail, wire, chain or wall and let it pull you in
-const GR_ = 20,
+const GR_ = 14,
   gv = V3(),
   gw = V3();
 function railNear(r, o) {
@@ -987,7 +1015,7 @@ function railNear(r, o) {
   return [Math.sqrt(bd), bs];
 }
 // F goes where you look. How far off the crosshair a thing can be, in radians: tight up close, tighter far away
-const hookCone = (l) => clamp(0.34 - l * 0.009, 0.12, 0.3);
+const hookCone = (l) => clamp(0.24 - l * 0.011, 0.085, 0.2);
 // the spot on a rail closest to the line of sight
 function railLook(r, o, f) {
   let ba = 9,
@@ -1010,6 +1038,9 @@ function railLook(r, o, f) {
   }
   return [ba, bs];
 }
+// pillars, posts and trunks: nothing to climb, nothing to run along
+// the round towers of the garden and the keep count as well
+const slim = (b) => b.rd || (b.x1 !== undefined && W.rnd && W.rnd.some((c) => Math.abs((b.x0 + b.x1) / 2 - c[0]) < 0.2 && Math.abs((b.z0 + b.z1) / 2 - c[1]) < 0.2 && b.x1 - b.x0 < c[2] * 2.3 && b.x1 - b.x0 > c[2] * 1.2)) || (b.x1 !== undefined && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 1.35);
 function findGrab() {
   const p = P,
     f = aimDir(V3()),
@@ -1050,7 +1081,7 @@ function findGrab() {
   for (const c of W.chains) if (c.cd <= 0) put({ k: "chain", c }, V3(c.x, c.y, c.z), -1.5);
   const h = ray(me, f, 12),
     H = h.hit;
-  if (h.t < 12 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && H.b.y1 - p.pos.y > 2.6) {
+  if (h.t < 12 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6) {
     const n = V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0);
     put({ k: "wall", n, b: H.b }, me.clone().addScaledVector(f, h.t - 0.45), 3.5);
   }
@@ -1058,7 +1089,7 @@ function findGrab() {
 }
 function doGrab() {
   const p = P;
-  if (p.grab || p.grCd > 0 || p.stunT > 0 || p.sigA || !p.alive) return false;
+  if (p.grab || p.grCd > 0 || p.gLock > 0 || G.time < (p.born || 0) + 0.8 || p.stunT > 0 || p.sigA || !p.alive) return false;
   const g = findGrab();
   if (!g) return false;
   p.rail = null;
@@ -1074,6 +1105,7 @@ function doGrab() {
   p.ground = false;
   p.air = 0.5;
   p.grCd = 0.3;
+  p.gLock = 0.9;
   squash(5);
   AU.play("chain", 0.7, 1.5);
   AU.play("whoosh", 0.4, 1.3);
@@ -1157,7 +1189,7 @@ function grabTick(dt) {
 let gHint = null,
   gHT = 0;
 function grabHint(dt) {
-  if (state !== "play" || !P.alive || DU || P.grab || opt.hint === 0) {
+  if (state !== "play" || !P.alive || DU || P.grab || P.gLock > 0 || REPLAY.on || opt.hint === 0) {
     gHint = null;
     return;
   }
@@ -1215,7 +1247,9 @@ function railNext(q, T) {
   for (const r of W.rails) {
     if (r === q.r || E.x < r.b[0] - 1 || E.x > r.b[1] + 1 || E.z < r.b[2] - 1 || E.z > r.b[3] + 1) continue;
     const [d, s] = railNear(r, E);
-    if (!(d <= 1.7)) continue;
+    if (!(d <= 1.1)) continue;
+    railP(r, s, gw);
+    if (Math.abs(gw.y - E.y) > 0.35 || Math.hypot(gw.x - E.x, gw.z - E.z) > (r.edge || q.r.edge ? 0.55 : 0.95)) continue;
     for (const dir of [1, -1]) {
       const left = dir > 0 ? r.len - s : s;
       if (left < 1) continue;
@@ -1421,7 +1455,7 @@ function doSlash(up) {
     c = up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
   P.slash = {
     n: c[0],
-    t: cold ? -0.09 : 0,
+    t: cold ? -0.15 : 0,
     d: c[1],
     dm: c[2],
     rg: c[3] * (P.brk > 0 ? 0.7 : 1),
@@ -2570,7 +2604,7 @@ function muzzle(L) {
   return g.localToWorld(V3(0, 0.068, GN.mz));
 }
 const spreadNow = () => {
-  let s = GN.spr;
+  let s = GN.spr * (GN.pel ? 1 : 0.7);
   if (GN.tight !== undefined) s = lerp(GN.spr, GN.tight, clamp(P.heat, 0, 1));
   const v = Math.hypot(P.vel.x, P.vel.z);
   return s * (P.zm > 0.5 ? 0.45 : 1) * (GN.pel ? 1 : 1 + Math.min(0.35, v * 0.02)) * (P.rail || P.tr ? 1.1 : 1);
@@ -2585,12 +2619,12 @@ function track(o, d, max) {
     if (h) hs.push({ e, ...h });
   }
   const aid = aidK();
-  if (hs.length || aid <= 0 || !GN.mg) return hs;
+  if (hs.length || aid <= 0) return hs;
   for (const e of EN) {
     if (e.dead || e.pop > 0.25) continue;
     const dist = e.c().distanceTo(o);
     if (dist > 85) continue;
-    const pad = (0.16 + Math.min(0.42, dist * 0.012)) * GN.mg * aid,
+    const pad = (0.26 + Math.min(0.62, dist * 0.02)) * Math.max(0.5, GN.mg) * aid,
       h = e.rayHit(o, d, max, pad);
     if (h) {
       const c = h.c || e.c(),
@@ -3027,7 +3061,7 @@ function updP(dt) {
     if (I.grab) {
       I.grab = 0;
       if (p.rail) railFlip();
-      else if (!doGrab()) I.dash = 1;
+      else if (!doGrab()) AU.play("tick", 0.35, 0.8);
     }
     const IB = I.block;
     if (IB && !p.block) p.blockT = G.time;
@@ -3044,12 +3078,27 @@ function updP(dt) {
     for (const k of ["jump", "dash", "slash", "up", "sig", "fin", "rel", "swap", "grab"]) I[k] = 0;
   }
   p.grCd = Math.max(0, (p.grCd || 0) - dt);
+  {
+    // is the crosshair on somebody?
+    p.onE = 0;
+    if (free && EN.length && !TOUCH) {
+      const o = CAM.position,
+        f = aimDir(V3());
+      for (const e of EN) if (!e.dead && e.pop <= 0.25 && e.rayHit(o, f, 70, 0.22)) p.onE = 1;
+    }
+  }
+  // one hook, then a breath: it only comes back once the pull is over
+  if (!p.grab) p.gLock = Math.max(0, (p.gLock || 0) - dt * (p.ground || p.rail ? 1.6 : 1));
   if (G.time - p.hurtT > 4 && p.alive && !has("shadow")) p.ap = Math.min(50, p.ap + dt * 14);
   if (p.sigA && p.alive) sigTick(dt);
   const w = p.alive && p.stunT <= 0 ? wish() : V3(),
     sp = Math.hypot(p.vel.x, p.vel.z);
-  p.sprint = (I.sprint || (TOUCH && Math.hypot(I.x, I.y) > 0.95 && p.aimT <= 0)) && w.lengthSq() > 0.2 && !p.block && p.zm < 0.3 && I.y > -0.2 ? 1 : 0;
+  p.sprint = (!TOUCH || Math.hypot(I.x, I.y) > 0.8) && w.lengthSq() > 0.2 && !p.block && p.zm < 0.3 && I.y > -0.2 ? 1 : 0;
   const top = (p.block ? 5 : p.zm > 0.4 ? 6 : p.sprint ? 13.6 : 9.2) * (p.rage > 0 ? 1.15 : 1) * (GN.spd || 1) * (p.mute > 0 ? 0.7 : 1);
+  EMOTE.tick(dt, w);
+  if (!p.emo && RG.Lm) RG.Lm.visible = false;
+  const EM = p.emo && EMO[p.emo.i];
+  if (EM) p.sprint = 0;
   if (p.auto > 0) {
     p.auto -= dt;
     if (p.ground || (p.wallT <= 0 && p.auto < 0.3)) p.auto = 0;
@@ -3084,7 +3133,7 @@ function updP(dt) {
       if (!head) p.slide = 0;
     } else if (!p.ground && !wantS) p.slide = 0;
     if (p.slBoost > 0 && p.slide <= 0) p.slBoost -= dt;
-    p.h = p.slide > 0 ? 1.05 : 1.78;
+    p.h = p.slide > 0 ? 0.66 : 1.78;
     if (p.sigA && p.sigA.k !== "mask");
     else if (p.dashT > 0) {
       p.dashT -= dt;
@@ -3137,13 +3186,13 @@ function updP(dt) {
           parts.push({ p: p.pos.clone().setY(p.pos.y + 0.05), v: V3(rnd(-1, 1), 1, rnd(-1, 1)), t: 0, l: 0.3, s: 0.07, c: [0.3, 0.26, 0.36], g: 1 });
       } else {
         const f = 1 - Math.exp(-dt * 12);
-        p.vel.x += (w.x * 3.3 - p.vel.x) * f;
-        p.vel.z += (w.z * 3.3 - p.vel.z) * f;
+        p.vel.x += (w.x * 3.7 - p.vel.x) * f;
+        p.vel.z += (w.z * 3.7 - p.vel.z) * f;
       }
     } else if (p.ground) {
       const k = p.roll > 0 ? 1.2 : sp > top + 1 ? 3.6 : p.sprint ? 9 : 14,
         f = 1 - Math.exp(-dt * k),
-        T = p.roll > 0 ? Math.max(top, Math.min(sp, 15)) : top;
+        T = p.roll > 0 ? Math.max(top, Math.min(sp, 15)) : EM ? (EM.sp || 0) : top;
       if (p.roll > 0 && w.lengthSq() < 0.1);
       else {
         p.vel.x += (w.x * T - p.vel.x) * f;
@@ -3250,7 +3299,8 @@ function updP(dt) {
     moveBody(p, dt);
     if (p.wall && !p.ground) {
       const b = p.wall;
-      if (b.top - p.pos.y > 0.5 && !b.b.edge) {
+      if (slim(b.b));
+      else if (b.top - p.pos.y > 0.5 && !b.b.edge) {
         p.wallK = 0.14;
         p.wn = b;
       } else if (p.vel.y < 4 && w.x * -b.x + w.z * -b.z > 0.4 && !b.b.edge) {
@@ -3393,7 +3443,7 @@ function updP(dt) {
 }
 const FPH = [0, 1, 2, 3, 4, 8, 9, 10, 14, 15, 16],
   FPL = [8, 9, 10, 14, 15, 16];
-const fpv = () => (opt.fp || (P.zm > 0.5 && GN.scope)) && state === "play" && P.alive && !DU && !(P.sigA && /ash|fang/.test(P.sigA.k));
+const fpv = () => !P.emo && (opt.fp || (P.zm > 0.5 && GN.scope)) && state === "play" && P.alive && !DU && !(P.sigA && /ash|fang/.test(P.sigA.k));
 const rootQ = new T3.Quaternion();
 function animP(dt, w, sp) {
   const r = RG,
@@ -3423,13 +3473,13 @@ function animP(dt, w, sp) {
     const a = wrapA(va - p.yaw);
     // knocked back: she backs off facing whoever did it instead of turning round
     if (!aiming && G.time - (p.hurtT ?? -9) < 0.5 && w.lengthSq() < 0.1) want = p.byaw;
-    else if (!aiming) want = va;
+    else if (!aiming) want = p.emo && EMO[p.emo.i].back ? va + Math.PI : va;
     else {
       p.bk = Math.abs(a) > (p.bk ? 1.75 : 2.05);
       const q = p.bk ? wrapA(a - Math.PI) : a;
       want = p.yaw + clamp(q, -1.35, 1.35) * 0.8;
     }
-  } else if (aiming || Math.abs(wrapA(p.yaw - p.byaw)) > 1.1 || p.turn) want = p.yaw;
+  } else if (!p.emo && (aiming || Math.abs(wrapA(p.yaw - p.byaw)) > 1.1 || p.turn)) want = p.yaw;
   p.turn = mv <= 1 && !aiming && Math.abs(wrapA(want - p.byaw)) > 0.12;
   if (!p.tr || aiming) p.byaw += wrapA(want - p.byaw) * (1 - Math.exp(-dt * (melee ? 30 : gb ? 18 : aiming ? 16 : p.turn ? 8 : 11)));
   if (fp) p.byaw = p.yaw;
@@ -3546,6 +3596,8 @@ function animP(dt, w, sp) {
     crouch = p.slide > 0 && on && sp <= 4,
     walk =
       on &&
+      !crouch &&
+      !(p.emo && !fp) &&
       !p.rail &&
       !gb &&
       !W_ &&
@@ -3639,17 +3691,27 @@ function animP(dt, w, sp) {
         POSE.railTrick(r, q.tk.n, q.tk.t / q.tk.d);
         k = 30;
       } else POSE.grind(r, q.t, q.b);
+    } else if (p.emo) {
+      const e = EMO[p.emo.i];
+      if (e.sp && sp > 0.5 && e.id === "ninja") p.ph += dt * gaitW(sp, r.U * S);
+      emoPose(r, p.emo.i, { t: p.emo.t, sp: sp > 0.5 ? sp : 0, mx, mz, ph: p.ph, S });
+      own = true;
+      free = true;
+      k = 24;
     } else if (p.roll > 0) {
       r.tag = "roll";
       POSE.roll(r, 1 - p.roll / 0.44);
       free = false;
       own = true;
       k = 40;
-    } else if (p.slide > 0 && on && !crouch) {
-      r.tag = "slide";
-      POSE.slide(r, G.time);
+    } else if (p.slide > 0 && on) {
+      // the first moment is a dive, after that she is flat and pulls herself along
+      const u = crouch ? 0 : clamp(sp / 9, 0.35, 1);
+      r.tag = "floor";
+      if (crouch) p.ph += dt * sp * 2.6;
+      POSE.prone(r, p.ph, crouch ? clamp(sp / 1.5, 0, 1) : 0, u);
       own = true;
-      k = 22;
+      k = 20;
     } else if (DS && (p.dashT > 0 || p.dst > 0.4)) {
       const u = clamp(1 - Math.max(0, p.dashT) / 0.17, 0, 1);
       r.tag = "dash";
@@ -3707,11 +3769,12 @@ function animP(dt, w, sp) {
     } else if (walk) {
       r.tag = crouch ? "crouch" : "gait";
       const q = pist && free;
-      POSE.gait(r, p.ph, sp, mx, mz, { sc: S, arms: q || aiming || p.rel > 0 ? 1 : 0, lean: p.afx - r.yo * 70, bank: p.lean * 1.25, look, amp: crouch ? 0.6 : 1 });
-      if (crouch) {
-        r.off.y -= 0.3;
-        r.rot(B.spine, 1, 0, 0, 24);
-        r.rot(B.head, 1, 0, 0, -18);
+      POSE.gait(r, p.ph, sp, mx, mz, { sc: S, arms: q || aiming || p.rel > 0 ? 1 : 0, lean: p.afx - r.yo * 70 + (crouch ? 0 : 19 * run * Math.max(0, mz)), bank: p.lean * 1.25, look, amp: crouch ? 0.6 : 1 + 0.1 * run });
+      if (run > 0 && !crouch) {
+        // low, chest over the front knee, eyes up
+        r.off.y -= 0.05 * run * r.U;
+        r.rot(B.spine, 1, 0, 0, 8 * run * Math.max(0, mz));
+        r.rot(B.head, 1, 0, 0, -9 * run * Math.max(0, mz));
       }
       r.pl = 1;
       k = 16;
@@ -3878,7 +3941,8 @@ function animP(dt, w, sp) {
         r.limb(B.uaR, B.laR, [-0.12, y - 0.05 + r.recR * 0.5, az], [0.06, y + r.recR * 0.9, az]);
       } else POSE[GN.pose](r, y, az, r.recR, r.recL);
     }
-  } else if (free && own) r.tagA = r.tagA || (pist || !walk ? "" : "carry");
+  } else if (p.emo && !fp);
+  else if (free && own) r.tagA = r.tagA || (pist || !walk ? "" : "carry");
   else if (free) {
     r.fa = 0.9;
     if (pist) {
@@ -3910,8 +3974,17 @@ function animP(dt, w, sp) {
   if (!fp && !melee && !p.block && !gb && !p.rail && !ME.arm && !ME.fist && r.sw && r.dk > 0.05 && !I.fire) {
     r.tagA = "sheath";
     reach(r, r.dk, ME.two);
+    if (!ME.two && !p.emo) r.limbC(B.uaL, B.laL, [0.34, -1, -0.04], [0.12, -0.8, 0.42]);
+    k = 34;
+  } else if (!fp && !melee && !p.block && !gb && !p.emo && r.hs > 0.05 && !r.fist && !(p.rail && p.rail.u > 0.5)) {
+    // then down to her hip for the gun
+    const e = sst(r.hs);
+    for (let i = 0; i < r.gun.length; i++) armTo(r, !i, hipAt(r, i, t1), e, 0, -0.1, -1);
+    if (r.gun.length < 2 && e > 0.3) r.limbC(B.uaL, B.laL, [0.34, -1, -0.04], [0.12, -0.8, 0.42]);
     k = 30;
   }
+  r.quick = I.fire || p.zm > 0;
+  r.pre = !!(sl && sl.t < 0);
   r.solve(dt, sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);

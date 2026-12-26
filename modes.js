@@ -490,7 +490,7 @@ const HD = {
     }
     const el = L.length < 14 ? document.createElement("b") : L.shift().el;
     if (!el.parentNode) $("nums").append(el);
-    L.push({ e, d, t: G.time, h: o.head, el, p: (o.p || e.c()).clone(), x: rnd(-26, 26) });
+    L.push({ e, d, t: G.time, h: o.head, sl: o.sl !== undefined || o.mel ? 1 : 0, r: rnd(-11, 11) | 0, el, p: (o.p || e.c()).clone(), x: rnd(-26, 26) });
   },
   view() {
     $("hud").classList.toggle("fp", !!opt.fp);
@@ -821,16 +821,16 @@ function hud(dt) {
   if (HD.nums)
     for (let i = HD.nums.length - 1; i >= 0; i--) {
       const n = HD.nums[i],
-        u = (G.time - n.t) / (n.ko ? 1 : 0.7);
+        u = (G.time - n.t) / (n.ko ? 1.1 : 0.8);
       if (u > 1 || u < 0) {
         n.el.remove();
         HD.nums.splice(i, 1);
         continue;
       }
       const v = n.p.clone().project(CAM);
-      hitWord(n);
+      const z_ = hitWord(n);
       n.el.style.opacity = v.z < 1 ? 1 - u * u : 0;
-      n.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth + n.x).toFixed(0)}px,${((-v.y * 0.5 + 0.5) * innerHeight - 30 - u * 34).toFixed(0)}px)`;
+      n.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth + n.x).toFixed(0)}px,${((-v.y * 0.5 + 0.5) * innerHeight - 30 - u * 34).toFixed(0)}px) scale(${z_}) rotate(${n.r}deg)`;
     }
   if (ONL()) {
     tags();

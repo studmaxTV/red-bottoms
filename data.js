@@ -40,18 +40,19 @@ const ACT = [
   ["left", "Left", "KeyA"],
   ["right", "Right", "KeyD"],
   ["jump", "Jump", "Space"],
-  ["sprint", "Sprint", "ShiftLeft"],
-  ["slide", "Slide", "ControlLeft"],
+  ["dash", "Dash", "ShiftLeft"],
+  ["slide", "Dive to the floor. Hold to crawl", "ControlLeft"],
   ["view", "First or third person", "KeyC"],
   ["fire", "Shoot", "Mouse0"],
   ["zoom", "Zoom", "Mouse1"],
   ["slash", "Slash. In the air it deflects", "Mouse2"],
-  ["grab", "Hook what you look at, dash, flip on a rail", "KeyF"],
+  ["grab", "Hook what you look at. Flip on a rail", "KeyF"],
   ["block", "Tap to parry, hold to guard", "KeyG"],
   ["up", "Launch, or spike in the air", "KeyQ"],
   ["sig", "Power", "KeyE"],
   ["fin", "Finisher", "KeyX"],
   ["rel", "Reload", "KeyR"],
+  ["emote", "Emotes. Hold, pick with the mouse, let go", "KeyB"],
   ["g1", "Gun 1", "Digit1"],
   ["g2", "Gun 2", "Digit2"],
   ["swap", "Next gun", "WheelUp"],
@@ -63,6 +64,11 @@ const BIND = Object.assign(Object.fromEntries(ACT.map((a) => [a[0], a[2]])), SAV
   let old = 0;
   for (const k in BIND) if (BIND[k] === "Wheel") ((BIND[k] = "WheelUp"), (old = 1));
   if (BIND.swap === "WheelDown" || (old && BIND.swap !== "WheelUp")) BIND.swapb = "";
+}
+// sprinting is automatic now, so its key became the dash
+if (BIND.sprint) {
+  if (BIND.sprint !== "ShiftLeft" && !SAVE.get("bind", {}).dash) BIND.dash = BIND.sprint;
+  delete BIND.sprint;
 }
 if (BIND.block === BIND.grab) BIND.block = "KeyG";
 let KMAP = {};

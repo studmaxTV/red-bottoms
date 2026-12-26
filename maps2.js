@@ -465,24 +465,37 @@ function edges() {
     free = (x, y, z) => !near(x, z).some((b) => !b.mv && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) && !W.ramps.some((q) => inR(q, x, z) && y < rampY(q, x, z) + 0.1 && y > q.b - 0.1);
   const run = (ax, c, a0, a1, y, out) => {
     // walk the edge and keep the stretches with a real drop beside them
-    let s = null;
-    const n = Math.floor((a1 - a0) / 0.5);
-    for (let i = 0; i <= n + 1; i++) {
-      const a = Math.min(a1 - 0.05, a0 + 0.05 + i * 0.5),
-        P_ = (o, h) => (ax ? [a, y + h, c + o] : [c + o, y + h, a]),
-        ok =
-          i <= n &&
+    let s = null,
+      la = 0;
+    const n = Math.floor((a1 - a0) / 0.5),
+      good = (a) => {
+        const P_ = (o, h) => (ax ? [a, y + h, c + o] : [c + o, y + h, a]);
+        return (
           free(...P_(out * -0.12, 0.35)) &&
           free(...P_(out * -0.12, 1.1)) &&
           free(...P_(out * 0.5, 0.3)) &&
           free(...P_(out * 0.5, -0.4)) &&
-          (ax ? a > B[0] + 0.7 && a < B[1] - 0.7 && c > B[2] + 0.5 && c < B[3] - 0.5 : a > B[2] + 0.7 && a < B[3] - 0.7 && c > B[0] + 0.5 && c < B[1] - 0.5);
-      if (ok && s === null) s = a;
+          (ax ? a > B[0] + 0.7 && a < B[1] - 0.7 && c > B[2] + 0.5 && c < B[3] - 0.5 : a > B[2] + 0.7 && a < B[3] - 0.7 && c > B[0] + 0.5 && c < B[1] - 0.5)
+        );
+      },
+      // from a good spot towards a bad one: the last place that still counts, so a line ends exactly where its edge does
+      last = (g, b) => {
+        for (let k = 0; k < 5; k++) {
+          const m = (g + b) / 2;
+          good(m) ? (g = m) : (b = m);
+        }
+        return g;
+      };
+    for (let i = 0; i <= n + 2; i++) {
+      const a = Math.min(a1 - 0.05, a0 + 0.05 + i * 0.5),
+        ok = i <= n + 1 && good(a);
+      if (ok && s === null) s = i ? last(a, la) : a;
       if (!ok && s !== null) {
-        const e = a - 0.5;
+        const e = i > n + 1 ? la : last(la, a);
         if (e - s >= 1.5) S.push({ ax, c, a: s, b: e, y });
         s = null;
       }
+      la = a;
     }
   };
   for (const b of [...W.col]) {
@@ -509,7 +522,7 @@ function edges() {
   const O = [];
   for (const s of S) {
     const l = O[O.length - 1];
-    if (l && l.ax === s.ax && Math.abs(l.y - s.y) < 0.05 && Math.abs(l.c - s.c) < 0.12 && s.a < l.b + 0.8) l.b = Math.max(l.b, s.b);
+    if (l && l.ax === s.ax && Math.abs(l.y - s.y) < 0.05 && Math.abs(l.c - s.c) < 0.12 && s.a < l.b + 0.16) l.b = Math.max(l.b, s.b);
     else O.push({ ...s });
   }
   const put = (a, b) => {
