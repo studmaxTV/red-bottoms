@@ -472,6 +472,7 @@ class Rig {
     this.oxp = this.oyp = 0;
     if (typeof clothOn === "function") clothOn(this);
     if (typeof handsOn === "function") handsOn(this);
+    if (typeof wingsOn === "function") wingsOn(this);
   }
   hide(b, on = 1) {
     for (const i of this.kids[b]) this.hid[i] = on;
@@ -1277,6 +1278,7 @@ class Rig {
   }
   dispose() {
     this.mat.dispose();
+    if (this.wm) wingsOff(this);
     if (Array.isArray(this.hn)) for (const h of this.hn) h.m?.material.dispose();
     if (this.tm) {
       this.tm.geometry.dispose();

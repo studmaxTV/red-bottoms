@@ -13,6 +13,7 @@ const cpOwnSlots = () => {
 // what a piece looks like "as made" when its picture is drawn in plain grey: [main, trim]. null leaves it to the outfit colours
 const _sv = "#a9adba", _bn = "#c9bd9f", _gd = "#c8912c", _bk = "#1b191d", _rd = "#9c0f1a";
 const CP_MADE = {
+  wings: { pixel: ["#94060f", "#ff1a2c"], torn: ["#33203a", "#a3968a"], bone: ["#d8cdb0", "#8c0f18"], angel: ["#34313c", "#e01020"] },
   mask: { muzzle: [_bk, _sv], veil: [_sv, _rd], bonejaw: [_bn, "#5a1418"], lacemask: [_bk, _rd], blademask: [_sv, _rd], studhalf: [_bk, _sv], ovals: [_gd, _rd], skullface: [_bn, _rd], batwing: [_bk, _rd], visor: ["#101014", _rd], bonehand: [_bn, _rd], blindfold: ["#b9af9f", _rd] },
   extra: { oni: [_bn, _bk], halo: [_sv, _gd], fingers: [_bn, null], wire: [_sv, _rd], pins: [_bn, _rd], crest: [_bn, null], royal: [_sv, "#4a2a18"], bladecrown: [_sv, _bk], thorns: [_sv, _rd], halfmask: ["#d8d2c6", _rd] },
   extra2: { cross: [_sv, null], iron: [_sv, _bk], fan: [_bn, null], spikes: [_sv, _bk], spine: [_bn, null], hands: [_bn, null], chain: [_sv, null], tanks: ["#6f737c", _rd], choker: [_bk, _rd], pearls: ["#dedad5", null], spikechoker: [_bk, _sv], bladechains: [_sv, _sv], pearlspike: ["#dedad5", _sv], cuban: [_gd, _rd], razors: [_sv, _sv], chainrig: [_sv, _sv], barbwrap: [_sv, _rd], razorcollar: [_bk, _sv], razorarms: [_sv, _sv] },
@@ -69,6 +70,7 @@ function cpMean(t) {
 }
 // which part of a piece is its main colour and which is its trim
 function cpAreas(D, id) {
+  if (/^wings/.test(id)) return { one: true, two: true };
   const p = cpPart(D, id);
   if (!p) return { one: false, two: false };
   if (p.ar) return p.ar;

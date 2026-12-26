@@ -1188,7 +1188,7 @@ const wornSpec = (c) => {
   return cpFix(cpMake(o));
 };
 // which slot sits under which word. A slot nobody listed lands under Extras by itself
-const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2"], ["Power", "power"]],
+const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2", "wings"], ["Power", "power"]],
   // what a power does, in words. By the girl whose power code runs
   MPOW = {
     ribs: "Spin with your blade for a full second. Everyone close to you is cut over and over. Use it in the middle of a crowd.",
@@ -1204,6 +1204,7 @@ const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blo
   // where the camera looks for each: [height of the middle, how much height to show]
   MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], mask: [1.6, 0.5], extra2: [1.35, 0.95] };
 MSEE.mask = [1.61, 0.58];
+MSEE.wings = [1.12, 2.0];
 MSEE.power = MSEE.c1 = MSEE.c2 = [0.97, 2.1];
 const FACE = [1.61, 0.5],
   BODY = [0.97, 2.0];

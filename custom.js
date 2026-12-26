@@ -140,6 +140,14 @@ const CP = (() => {
 })();
 CP.n0 = CP.slots.length; // what a code had before every piece got its own colours: a girl who uses none still has that short code
 CP.slots.push(...cpOwnSlots());
+// wings came later than the colours, so they stand behind them (wings.js)
+{
+  const own = CP.slots[CP.slots.length - 1].opts;
+  CP.slots.push(
+    { k: "wings", n: "Wings", t: "part", opts: [["none", "Nothing"], ["pixel", "Pixel devil wings"], ["torn", "Torn wings"], ["bone", "Bone wings"], ["angel", "Angel gone wrong"]].map(([k, n]) => ({ k, n })) },
+    ...[1, 2].map((i) => ({ k: "wings_" + i, n: i > 1 ? "Secondary" : "Primary", t: "own", of: "wings", opts: own })),
+  );
+}
 const cpOpt = (s, k) => {
     const q = CP.slots.find((a) => a.k === k);
     return q.opts[s[k]];
@@ -472,7 +480,7 @@ const cpRandom = () => {
   for (const q of CP.slots) {
     const L = q.opts.map((_, i) => i).filter((i) => !cpGone(q.k, q.opts[i]));
     // most pieces keep the outfit colours, a few get one of their own
-    s[q.k] = q.t === "own" && (/^(head|hair|paint|lips)_/.test(q.k) || Math.random() < 0.82) ? 0 : pick(L);
+    s[q.k] = q.t === "own" && (/^(head|hair|paint|lips|wings)_/.test(q.k) || Math.random() < 0.82) ? 0 : pick(L);
   }
   const no = (k, p) => {
     if (Math.random() < p) s[k] = 0;
@@ -482,6 +490,7 @@ const cpRandom = () => {
   no("extra", 0.45);
   no("extra2", 0.45);
   no("mask", 0.55);
+  no("wings", 0.8);
   no("gloves", 0.1);
   if (Math.random() < 0.7) s.skin = (Math.random() * 8) | 0;
   if (Math.random() < 0.6) s.c1 = pick([0, 0, 1, 1, 5, 6, 11, 12]);
