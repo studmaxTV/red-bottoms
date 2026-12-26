@@ -1126,6 +1126,10 @@ async function cpBuild(D, s, only) {
   g.lo = lo;
   g.tag = TG;
   g.computeBoundingSphere();
+  if (!only && typeof addLips === "function") {
+    const q = LIP_MASK[cpOpt(s, "mask").k];
+    if (q !== 0) addLips(g, LIP_HEAD[kH], out[0].c, q);
+  }
   if (!only) fixHands(g, D.g.parts.body0.bones, "~");
   return { tex, g, bones: D.g.parts.body0.bones };
 }

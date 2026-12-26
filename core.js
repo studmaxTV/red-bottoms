@@ -246,6 +246,7 @@ const loadBody = (k) =>
             fixHands(g, j.bones, k);
             liftCloth(g, t);
             if (k === "hollow") handStock(g, j.bones);
+            if (typeof addLips === "function") addLips(g, LIP_GIRL[k.split("_")[0]], 0, 0, j.bones, /^fang/.test(k) ? 0.0055 : 0);
             return (A[k] = { tex: t, g, bones: j.bones });
           })
           .catch((e) => {
