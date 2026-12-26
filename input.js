@@ -108,11 +108,13 @@ const dropAll = () => {
   for (const k in HOLD) I[k] = 0;
   I.jumpH = I.grabH = I.x = I.y = 0;
 };
+// these always work as well, as long as nobody gave the key another job
+const ALTK = { ArrowUp: "fwd", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right", Digit1: "g1", Digit2: "g2" };
 let REB = null; // waiting for a key to bind
 function bindKey(id) {
   const a = REB;
   REB = null;
-  if (id !== "Escape") {
+  if (id !== "Escape" && !ACT.some((q) => q[4] && q[2] === id)) {
     for (const q of ACT) if (BIND[q[0]] === id && q[0] !== a) BIND[q[0]] = BIND[a];
     BIND[a] = id;
     SAVE.set("bind", BIND);
@@ -146,13 +148,13 @@ function bind() {
     if (KMAP[k] || /Space|Arrow|Tab|Quote|Slash|Alt/.test(k) || e.ctrlKey) e.preventDefault();
     if (e.repeat || keys[k]) return;
     keys[k] = 1;
-    const a = KMAP[k] || { ArrowUp: "fwd", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right" }[k];
+    const a = KMAP[k] || ALTK[k];
     if (a) press(a);
   });
   addEventListener("keyup", (e) => {
     const k = keyId(e.code);
     keys[k] = 0;
-    const a = KMAP[k] || { ArrowUp: "fwd", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right" }[k];
+    const a = KMAP[k] || ALTK[k];
     if (a) release(a);
   });
   document.addEventListener("pointerlockchange", () => {
@@ -172,6 +174,8 @@ function bind() {
     },
     true,
   );
+  // the side buttons are keys here, they must not turn the page back
+  for (const n of ["pointerdown", "mousedown", "mouseup", "pointerup", "auxclick"]) addEventListener(n, (e) => e.button > 2 && e.preventDefault(), { capture: true, passive: false });
   if (!TOUCH) {
     cv().addEventListener("mousedown", (e) => {
       if (state !== "play") return;
@@ -438,7 +442,7 @@ function camera(dt) {
   CAM.rotateZ(cs.roll + rnd(-k, k) * 0.22);
   if (full) CAM.rotateX(full);
   const zz = 1 + rnd(-k, k) * 0.05;
-  const base = fp ? (pt ? opt.fov - 4 : opt.fov * 0.8) : pt ? 80 : 66,
+  const base = fp ? (pt ? opt.fov - 4 : opt.fov * 0.8) : (pt ? 80 : 66) * (opt.fov / 92),
     fv = sc ? 17 : base * (P.zm > 0.01 ? lerp(1, 0.7, P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13));
   cs.fov = lerp(cs.fov, fv, 1 - Math.exp(-dt * (P.zm > 0.01 || sc ? 26 : 9)));
   CAM.fov = cs.fov * zz;

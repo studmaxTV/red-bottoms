@@ -1188,7 +1188,7 @@ const wornSpec = (c) => {
   return cpFix(cpMake(o));
 };
 // which slot sits under which word. A slot nobody listed lands under Extras by itself
-const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2", "wings"], ["Power", "power"]],
+const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2", "wings"], ["Ability", "power"]],
   // what a power does, in words. By the girl whose power code runs
   MPOW = {
     ribs: "Spin with your blade for a full second. Everyone close to you is cut over and over. Use it in the middle of a crowd.",
@@ -1251,7 +1251,7 @@ const MINE = {
   },
   // ---- the slots, read from the lists in custom.js
   slots() {
-    return [...CP.slots.filter((s) => s.k !== "hairc" && s.t !== "own"), { k: "power", n: "Power", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
+    return [...CP.slots.filter((s) => s.k !== "hairc" && s.t !== "own"), { k: "power", n: "Ability", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
   },
   slot(k = this.at) {
     return this.slots().find((s) => s.k === k) || this.slots()[0];
@@ -1509,7 +1509,7 @@ const MINE = {
   powers(s) {
     $("mpw").replaceChildren();
     if (s.k !== "power") return;
-    $("mpw").append(el("p", "mpw-h", `Every girl has one power. ${TOUCH ? "Tap the power button" : `Press ${keyName(BIND.sig)}`} in a fight to use it, then wait ${sigCD} seconds. Any power works with any outfit.`));
+    $("mpw").append(el("p", "mpw-h", `Every girl has one ability. ${TOUCH ? "Tap the ability button" : `Press ${keyName(BIND.sig)}`} in a fight to use it, then wait ${sigCD} seconds. Any ability works with any outfit.`));
     s.opts.forEach((o, i) => {
       const b = el("button", "mpw-b"),
         g = GP()[i];
@@ -1980,15 +1980,18 @@ function drawBinds() {
       const d = el("div"),
         b = el("button", REB === a[0] ? "wait" : "", REB === a[0] ? "Press a key" : keyName(BIND[a[0]]));
       b._a = a[0];
-      b.setAttribute("aria-label", "Change " + a[1]);
+      b.setAttribute("aria-label", a[4] ? a[1] + ": " + keyName(a[2]) : "Change " + a[1]);
+      b.disabled = !!a[4];
       b.onclick = () => {
-        if (REB === a[0]) return;
+        if (REB === a[0] || a[4]) return;
         setTimeout(() => {
           REB = a[0];
           drawBinds();
         }, 0);
       };
-      d.append(el("span", "", a[1]), b);
+      const t = el("span", "", a[1]);
+      if (a[3]) t.append(el("small", "", a[3]));
+      d.append(t, b);
       return d;
     }),
   );

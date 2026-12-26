@@ -35,29 +35,30 @@ const opt = {
   fd: SAVE.get("fd", 1),
 };
 // ---------------------------------------------------------------- keys: every action can be moved
+// name, key, small words under it, fixed: shooting and aiming never move
 const ACT = [
   ["fwd", "Forward", "KeyW"],
   ["back", "Back", "KeyS"],
   ["left", "Left", "KeyA"],
   ["right", "Right", "KeyD"],
+  ["fire", "Shoot", "Mouse0", "Always left click", 1],
+  ["zoom", "Aim", "Mouse2", "Always right click", 1],
   ["jump", "Jump", "Space"],
   ["dash", "Dash", "ShiftLeft"],
-  ["slide", "Dive to the floor. Hold to crawl", "ControlLeft"],
-  ["view", "First or third person", "KeyC"],
-  ["fire", "Shoot", "Mouse0"],
-  ["zoom", "Zoom", "Mouse1"],
-  ["slash", "Slash. In the air it deflects", "Mouse2"],
-  ["grab", "Hook what you look at. Flip on a rail", "KeyF"],
-  ["block", "Tap to parry, hold to guard", "KeyG"],
-  ["up", "Launch, or spike in the air", "KeyQ"],
-  ["sig", "Power", "KeyE"],
+  ["slide", "Dive", "ControlLeft", "Hold to crawl. In the air: ground pound"],
+  ["grab", "Hook", "KeyF", "Flips you on a rail"],
+  ["slash", "Slash", "Mouse1", "Deflects in the air"],
+  ["block", "Parry", "Mouse3", "Hold to guard"],
+  ["up", "Launch", "KeyQ", "Spikes them in the air"],
+  ["sig", "Ability", "KeyE"],
   ["fin", "Finisher", "KeyX"],
   ["rel", "Reload", "KeyR"],
-  ["emote", "Emotes. Hold, pick with the mouse, let go", "KeyB"],
-  ["g1", "Gun 1", "Digit1"],
-  ["g2", "Gun 2", "Digit2"],
-  ["swap", "Next gun", "WheelUp"],
-  ["swapb", "Previous gun", "WheelDown"],
+  ["g1", "Gun 1", "WheelUp"],
+  ["g2", "Gun 2", "WheelDown"],
+  ["swap", "Next gun", ""],
+  ["swapb", "Previous gun", ""],
+  ["view", "Camera", "KeyC", "First or third person"],
+  ["emote", "Emotes", "KeyB", "Hold, point, let go"],
 ];
 const BIND = Object.assign(Object.fromEntries(ACT.map((a) => [a[0], a[2]])), SAVE.get("bind", {}));
 // the wheel used to be one key; now each way it turns is its own
@@ -72,6 +73,23 @@ if (BIND.sprint) {
   delete BIND.sprint;
 }
 if (BIND.block === BIND.grab) BIND.block = "KeyG";
+// new standard keys: whatever somebody still had on the old standard moves along, what they chose themselves stays
+if (SAVE.get("bver", 0) < 2) {
+  const was = { zoom: "Mouse1", slash: "Mouse2", block: "KeyG", g1: "Digit1", g2: "Digit2", swap: "WheelUp", swapb: "WheelDown" };
+  for (const a of ACT) if (was[a[0]] && BIND[a[0]] === was[a[0]]) BIND[a[0]] = a[2];
+  SAVE.set("bver", 2);
+  if (Object.keys(SAVE.get("bind", {})).length) SAVE.set("bind", BIND);
+}
+// one key, one action. Shoot and aim come first
+{
+  const used = {};
+  for (const a of ACT) if (a[4]) (BIND[a[0]] = a[2]), (used[a[2]] = 1);
+  for (const a of ACT) {
+    if (a[4] || !BIND[a[0]]) continue;
+    if (used[BIND[a[0]]]) BIND[a[0]] = used[a[2]] ? "" : a[2];
+    if (BIND[a[0]]) used[BIND[a[0]]] = 1;
+  }
+}
 let KMAP = {};
 const remap = () => {
   KMAP = {};
@@ -362,7 +380,7 @@ const GUNS = {
     kk: 1.6,
     ch: "long",
     b: [5, 2, 5],
-    t: "Fires the instant you click. Zoom hits harder",
+    t: "Fires the instant you click. Aim for more damage",
   },
   stake: {
     n: "Stake thrower",
