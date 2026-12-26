@@ -452,3 +452,11 @@ input[type="range"]::-webkit-slider-thumb { margin-top: -11px; width: 9px; borde
   #mru { top: 3.8em; }
   #mbk { left: 0.8em !important; bottom: 0.7em !important; z-index: 3; }
 }
+/* the creator: she is on the stage, so no second picture of her. Her name is typed under Name */
+#mfc, #mrn { display: none !important; }
+.mnmi { display: block; width: min(100%, 13em); margin: 0.5em auto 0.7em; padding: 0.15em 0.3em 0.2em; font: 400 2.3em/1.15 var(--p8); color: #f3e2da; text-align: center; background: #0a0607c0; border: 0; border-bottom: 2px solid #d0101c; border-radius: 0; outline: 0; }
+.mnmi::placeholder { color: #f3e2da55; }
+.sig .mnmi { font-family: var(--bl, var(--p8)); }
+#mbr.nb #mco, #mbr.nb #mtk, #mbr.nb #mrw, #mbr.nb #mst { display: none !important; }
+#mbr.nb #mpw { display: block !important; }
+#mbr.nb #msb { justify-content: center; }

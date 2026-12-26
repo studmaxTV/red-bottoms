@@ -224,7 +224,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #sg-cmp .x .bk::before { display: none; }
 
 /* ---- options and keys: almost black behind, one short page at a time */
-.sig #opts, .sig #keysp { background: #000000ec !important; }
+.sig #opts, .sig #keysp { background: radial-gradient(ellipse at 50% 60%, #000000d9 0 45%, #0000007a 100%) !important; }
 .sig #ob { display: block; width: min(46em, 92vw); overflow: visible; height: auto; margin-top: 2vh; }
 .sig .sg-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4em; margin-bottom: 1.8em; }
 .sig .sg-tabs button { font: 400 max(16px, 1.45em)/1 var(--dt); text-transform: none; min-height: 46px; color: var(--mut); box-shadow: inset 0 -3px 0 #3a0508; }

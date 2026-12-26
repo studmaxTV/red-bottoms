@@ -117,7 +117,7 @@ function clothMix(r, a) {
   const c = r.cl, U = r.mat.uniforms.uC.value;
   for (let i = 0, j = 0; i < clNN; i++, j += 3) U[i].set(c.u0[j] + (c.u1[j] - c.u0[j]) * a, c.u0[j + 1] + (c.u1[j + 1] - c.u0[j + 1]) * a, c.u0[j + 2] + (c.u1[j + 2] - c.u0[j + 2]) * a);
 }
-const _clq = new T3.Matrix4();
+const _clq = new T3.Matrix4(), _clS = new Float32Array(clCN * 3);
 function clothTick(r, dt, pos, q) {
   const c = r.cl;
   if (!c || !CLOTH_.on || !(dt > 0)) return;
@@ -203,7 +203,7 @@ function clothTick(r, dt, pos, q) {
         const j = o + v * nc + u, w = u ? j - 1 : k ? -1 : j + nc - 1;
         if (w < 0 || !N.live[j] || !N.live[w]) continue;
         for (let d = 0; d < 3; d++) {
-          const i = j * 3 + d, m = w * 3 + d, r_ = (X[i] - (G0[i] + (G[i] - G0[i]) * f) - X[m] + (G0[m] + (G[m] - G0[m]) * f)) * (k ? 0.05 : 0.1), q_ = (V[i] - V[m]) * (k ? 0.04 : 0.08);
+          const i = j * 3 + d, m = w * 3 + d, r_ = (X[i] - (G0[i] + (G[i] - G0[i]) * f) - X[m] + (G0[m] + (G[m] - G0[m]) * f)) * (k ? 0.05 : 0.2), q_ = (V[i] - V[m]) * (k ? 0.04 : 0.16);
           X[i] -= r_; X[m] += r_; V[i] -= q_; V[m] += q_;
         }
       }
@@ -216,7 +216,20 @@ function clothTick(r, dt, pos, q) {
     let a = e[0] * x + e[1] * y + e[2] * z, b = e[4] * x + e[5] * y + e[6] * z, d = e[8] * x + e[9] * y + e[10] * z;
     if (!(a * a + b * b + d * d < 9)) { a = b = d = 0; X[i] = G[i]; X[i + 1] = G[i + 1]; X[i + 2] = G[i + 2]; V[i] = V[i + 1] = V[i + 2] = 0; }
     c.u1[i] = a; c.u1[i + 1] = b; c.u1[i + 2] = d;
-    U[j].set(a, b, d);
   }
+  // a fold is round, not a flap: every point of a skirt leans a little on the two beside it. What was pushed outwards by a leg stays out
+  if (a0 === 0) for (let v = 1; v < clCR; v++) {
+    const o = v * clCN;
+    for (let u = 0; u < clCN; u++) {
+      const i = (o + u) * 3, l = (o + ((u + clCN - 1) % clCN)) * 3, q = (o + ((u + 1) % clCN)) * 3;
+      for (let d = 0; d < 3; d++) _clS[u * 3 + d] = c.u1[i + d] * 0.4 + (c.u1[l + d] + c.u1[q + d]) * 0.3;
+    }
+    for (let u = 0; u < clCN; u++) {
+      const i = (o + u) * 3, ox = N.O[i], oz = N.O[i + 2], was = c.u1[i] * ox + c.u1[i + 2] * oz, now = _clS[u * 3] * ox + _clS[u * 3 + 2] * oz, g = Math.max(0, was - now) * 0.85;
+      if (!N.live[o + u]) continue;
+      c.u1[i] = _clS[u * 3] + ox * g; c.u1[i + 1] = _clS[u * 3 + 1]; c.u1[i + 2] = _clS[u * 3 + 2] + oz * g;
+    }
+  }
+  for (let j = a0; j < a1; j++) U[j].set(c.u1[j * 3], c.u1[j * 3 + 1], c.u1[j * 3 + 2]);
   if (first) c.u0.set(c.u1);
 }

@@ -1207,7 +1207,7 @@ MSEE.mask = [1.61, 0.58];
 MSEE.wings = [1.12, 2.0];
 MSEE.power = MSEE.c1 = MSEE.c2 = [0.97, 2.1];
 const FACE = [1.61, 0.5],
-  BODY = [0.97, 2.0];
+  BODY = [1.0, 2.14];
 const MINE = {
   spec: null,
   g: 0,
@@ -1329,6 +1329,7 @@ const MINE = {
     this.go(L[(L.findIndex((s) => s.k === this.at) + d + L.length) % L.length].k);
   },
   go(k) {
+    this.nm = 0;
     this.at = k;
     this.ct = 0;
     this.far = this.pn = 0;
@@ -1447,15 +1448,21 @@ const MINE = {
   bar() {
     const G_ = this.groups(),
       g = G_.find((q) => q[1].some((s) => s.k === this.at)) || G_[0],
-      s = this.slot();
+      s = this.slot(),
+      nb = el("button", this.nm ? "on" : "", "Name");
+    nb.onclick = () => ((this.nm = 1), this.bar());
+    if (this.nm) nb.setAttribute("aria-current", "true");
     $("mgr").replaceChildren(
+      nb,
       ...G_.map((q) => {
-        const b = el("button", q === g ? "on" : "", q[0]);
+        const b = el("button", q === g && !this.nm ? "on" : "", q[0]);
         b.onclick = () => this.go(q[1][0].k);
-        if (q === g) b.setAttribute("aria-current", "true");
+        if (q === g && !this.nm) b.setAttribute("aria-current", "true");
         return b;
       }),
     );
+    $("mbr").classList.remove("nb");
+    if (this.nm) return this.nameBox();
     $("msb").replaceChildren(
       ...g[1].map((q) => {
         const on = q.k === s.k,
@@ -1470,6 +1477,33 @@ const MINE = {
     this.say("");
     this.powers(s);
     this.mark();
+  },
+  // her name is a part like any other: pick it, type it
+  nameBox() {
+    const i = el("input", "mnmi");
+    i.maxLength = 14;
+    i.value = this.cn || "";
+    i.placeholder = NONAME;
+    i.setAttribute("aria-label", "Her name");
+    let first = 1;
+    i.oninput = () => {
+      if (first) this.snap();
+      first = 0;
+      const v = i.value.replace(/\s+/g, " ").trim().slice(0, 14);
+      this.cn = v === NONAME ? "" : v;
+      this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn };
+      this.head();
+    };
+    i.onkeydown = (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter" || e.key === "Escape") i.blur();
+    };
+    $("mbr").classList.remove("im");
+    $("mbr").classList.add("pw", "nb");
+    $("msb").replaceChildren(el("span", "on", "Name"));
+    this.say("");
+    $("mpw").replaceChildren(i);
+    if (!TOUCH) i.focus();
   },
   // the powers are few, so they are all on the table: name, what it does, when to use it
   powers(s) {
@@ -1549,7 +1583,7 @@ const MINE = {
       [...r.lastChild.children].forEach((b, i) => b.classList.toggle("on", i === v));
     });
   },
-  shoot(code, V, z, gk) {
+  shoot(code, V, z, gk, pz) {
     const key = gk || "~" + code;
     if (!A[key]) return;
     const S = this.TS || (this.TS = Object.assign(new T3.Scene(), { background: new T3.Color(0.1, 0.028, 0.036) })),
@@ -1568,11 +1602,14 @@ const MINE = {
     };
     aim(1);
     rootQ.identity();
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < (V === BODY ? 60 : 24); i++) {
       r.zero();
+      if (V === BODY) girlPose(r, pz || 0, 0.4, 0);
+      else {
       POSE.stand(r, 0.4, 1.1);
       r.limb(B.uaR, B.laR, [-0.5, -0.86, 0.12], [-0.22, -0.72, 0.66]);
       r.limb(B.uaL, B.laL, [0.45, -0.9, -0.05], [0.3, -0.8, 0.4]);
+      }
       r.solve(1 / 60, 30);
       if (r.tm || r.cl) r.tails(1 / 60, r.root.position, rootQ, cam.position);
     }
@@ -1654,9 +1691,9 @@ const MINE = {
       .then(() => {
         if (!this.FB.has(id)) {
           const z = document.createElement("canvas");
-          z.width = 190;
+          z.width = 250;
           z.height = 440;
-          this.shoot(c.cc, BODY, z);
+          this.shoot(c.cc, BODY, z, "", poseOf(c));
           this.FB.set(id, z.toDataURL("image/webp", 0.86));
         }
         put(this.FB.get(id));
@@ -2364,11 +2401,14 @@ function menuPose(dt) {
   const calm = SIG.on && !cl;
   if (!cl && !calm && menuIdle(r, dt)) return deck(r, dt, false);
   if (cl || calm) idleOff(r), (r.mi = null);
-  POSE.stand(r, G.time);
-  r.rot(B.head, 0, 1, 0, cl ? 0 : calm ? -4 + 7 * Math.sin(G.time * 0.37) : -6);
+  const gp = cl && !mi ? girlPose(r, poseOf(CLS[CI]), G.time, 1) : null;
+  if (!gp) POSE.stand(r, G.time), r.fg === _glF && (r.fg = null);
+  if (!gp) r.rot(B.head, 0, 1, 0, cl ? 0 : calm ? -4 + 7 * Math.sin(G.time * 0.37) : -6);
   if (calm) r.rot(B.head, 1, 0, 0, 3 * Math.sin(G.time * 0.29 + 1));
   const up = !calm && (k === "rifle" || k === "dual");
-  if (bl) {
+  if (gp && !(bl && (ME.fist || ME.two))) {
+    if (bl) r.blade.set(0.12, gp[3] > 0 ? 1 : -0.8, 0.35).normalize();
+  } else if (bl) {
     if (ME.fist) {
       r.limb(B.uaR, B.laR, [-0.42, -0.6, 0.5], [0.12, 0.75, 0.62]);
       r.limb(B.uaL, B.laL, [0.42, -0.6, 0.5], [-0.12, 0.75, 0.62]);
@@ -2401,8 +2441,8 @@ function menuPose(dt) {
   if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
   r.noW = mi || calm; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
-  placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
-  if (!bl && up && r.gun[1]) {
+  placeWeapons(r, gp ? gp[3] : up ? 1 : cl ? -0.1 : -0.62, gp ? gp[4] : up ? 0.14 : cl ? 1 : 0.78, bl, false);
+  if (!bl && up && !gp && r.gun[1]) {
     r.hand(B.haL, r.gun[1].position, 0.85);
     r.gun[1].quaternion.setFromUnitVectors(Z, t1.set(0.1, -0.7, 0.7).normalize());
   }

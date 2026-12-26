@@ -707,11 +707,11 @@ function emoNote(f, d, at) {
 }
 // p: { t, q }. r and pos: whose body it is, at: where the sound comes from if it is somebody else
 function emoBeat(p, e, at, r, yaw) {
-  const b = EMOB(e, p.t), q = Math.floor(b * 2);
+  const b = EMOB(e, p.t), q = Math.floor(b * 2), mu = EMU.on(p, e, at);
   if (q === p.q) return;
   p.q = q;
-  if (e.tune && q % 2 === 0) { const n = ETUNE[(((q / 2) % 8) + 8) % 8]; emoNote(n[1] * 1.5, n[0] === 7 ? 1.1 : 0.62, at); }
-  const k = e.beat ? EBEAT[e.beat][((q % 16) + 16) % 16] : e.id === "clap" && q % 2 === 0 && ((q / 2) % 4 + 4) % 4 < 3 ? "c" : ".";
+  if (!mu && e.tune && q % 2 === 0) { const n = ETUNE[(((q / 2) % 8) + 8) % 8]; emoNote(n[1] * 1.5, n[0] === 7 ? 1.1 : 0.62, at); }
+  const k = e.beat ? mu ? "." : EBEAT[e.beat][((q % 16) + 16) % 16] : e.id === "clap" && q % 2 === 0 && ((q / 2) % 4 + 4) % 4 < 3 ? "c" : ".";
   if (k === "x") AU.play("thud", 0.42, 1.25, at);
   else if (k === "o") AU.play("tick", 0.6, 0.9, at);
   else if (k === "c") AU.play("punch", 0.3, 1.9, at);
@@ -759,6 +759,7 @@ const EMOTE = {
     this.el.querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.i === this.i));
     this.el.querySelector(".c span").textContent = this.G_[EMO[this.i].g];
     this.el.querySelector(".c b").textContent = EMO[this.i].n;
+    EMU.warm(EMO[this.i].id);
   },
   close(go) {
     if (!this.on) return;
@@ -815,6 +816,7 @@ const EMOTE = {
     emoBeat(e, E_, null, RG, P.byaw);
   },
   step(dt) {
+    EMU.step();
     tomStep(dt);
     auraStep(dt);
     pixStep(dt);

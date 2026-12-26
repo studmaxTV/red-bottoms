@@ -43,6 +43,7 @@ attribute vec2 bi,bw; uniform mat4 bones[17];
 #endif
 #ifdef CLOTH
 ${CLVS}
+varying float vCl;
 #endif
 void main(){
  vec4 p=vec4(position,1.); vec3 n=normal;
@@ -50,6 +51,7 @@ void main(){
  mat4 m=bones[int(bi.x+.5)]*bw.x+bones[int(bi.y+.5)]*bw.y; p=m*p; n=mat3(m)*n;
  #endif
  #ifdef CLOTH
+ vCl=cl.z>.5&&cl.z<1.5?clamp(cl.y*.7,0.,1.):0.;
  if(cl.z>.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n);
  #endif
  vec4 w=modelMatrix*p; vec3 N=normalize(mat3(modelMatrix)*n);
@@ -66,15 +68,25 @@ void main(){
 const FS = `
 precision highp float; varying vec2 vUv; varying vec4 vC; varying vec3 vL,vN,vV; varying float vF;
 uniform sampler2D map; uniform vec3 uFog,uTint,uRim,uFlash,uSky,uGnd,uSun,uSunD; uniform float uDis,uShine,uGlow,uAlpha,uT,uBaked,uDark;
+#ifdef CLOTH
+varying float vCl;
+#endif
 float bay(vec2 p){p=mod(floor(p),4.);float a=mod(p.x+p.y*2.,4.);float x=p.x,y=p.y;return fract((x*.5+y*.75+mod(x*y,3.)*.25)*1.+.0625);}
 void main(){
  vec4 t=texture2D(map,vUv); if(t.a<.42)discard; if(uDis>0.&&bay(gl_FragCoord.xy)<uDis)discard;
  vec3 c=t.rgb*vC.rgb*uTint; vec3 N=normalize(vN),V=normalize(vV); if(!gl_FrontFacing)N=-N;
- float s=vC.a*uShine; vec3 o;
+ float s=vC.a*uShine;
+ #ifdef CLOTH
+ if(!gl_FrontFacing){c*=.3;s=0.;}
+ s*=1.-.7*vCl; float rk=1.-.85*vCl;
+ #else
+ float rk=1.;
+ #endif
+ vec3 o;
  if(vC.a>.97)o=c*1.7; else{
   vec3 L=vL; float hx=mod(gl_FragCoord.x+gl_FragCoord.y,4.);
   if(uBaked>.5){float k=max(vL.r,max(vL.g,vL.b))+.0001;float q=floor(k*4.+.55+(hx<1.?.18:0.))/4.;L=vL/k*max(q,.10);}
-  else{float d=dot(N,uSunD)+N.y*.18;float lit=smoothstep(.02,.16,d+(hx<1.?.03:0.));float hi=smoothstep(.62,.74,d);L=mix(uSky*.50+uGnd*.40,uSun*1.02+uSky*.60,lit)+uSun*hi*.22;float nv=1.-max(dot(N,V),0.);L+=(uSky*1.6+.25)*smoothstep(.60,.72,nv)*smoothstep(-.15,.25,N.y+dot(N,vec3(-uSunD.x,0.,-uSunD.z))*.8);float pk=max(vL.r,max(vL.g,vL.b));L+=vL*(pk>.55?1.15:pk>.16?.55:.15);}
+  else{float d=dot(N,uSunD)+N.y*.18;float lit=smoothstep(.02,.16,d+(hx<1.?.03:0.));float hi=smoothstep(.62,.74,d);L=mix(uSky*.50+uGnd*.40,uSun*1.02+uSky*.60,lit)+uSun*hi*.22;float nv=1.-max(dot(N,V),0.);L+=rk*(uSky*1.6+.25)*smoothstep(.60,.72,nv)*smoothstep(-.15,.25,N.y+dot(N,vec3(-uSunD.x,0.,-uSunD.z))*.8);float pk=max(vL.r,max(vL.g,vL.b));L+=vL*(pk>.55?1.15:pk>.16?.55:.15);}
   o=c*L;
   if(s>.02){vec3 R=reflect(-V,N);float h=R.y+.12*sin(R.x*6.+R.z*4.);
    vec3 e=mix(vec3(.02,.02,.03),vec3(.10,.09,.12),smoothstep(-.6,-.05,h))+vec3(1.0,.72,.5)*smoothstep(-.06,.02,h)*(1.-smoothstep(.06,.34,h))*.75+vec3(.55,.62,.85)*smoothstep(.22,.75,h)*.75;
@@ -654,6 +666,7 @@ class Rig {
           for (let j = 0; j < 3; j++) W_[l * 3 + j] = W_[u * 3 + j] + this.f0[u] * D[u * 3 + j] - this.f0[l] * D[l * 3 + j];
         }
       }
+    armGuard(this);
     this.fresh = sw || init ? 1 : 0;
     this.freA = sA || init ? 1 : 0;
     const ey = this.off.y - this.oyp,

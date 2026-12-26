@@ -1,0 +1,137 @@
+{
+"loser": {
+"bpm": 152,
+"beats": 32,
+"pre": 0.1,
+"dur": 12.93159,
+"src": "code"
+},
+"laugh": {
+"bpm": 118,
+"beats": 24,
+"pre": 0.1,
+"dur": 12.50338,
+"src": "code"
+},
+"clap": {
+"bpm": 78,
+"beats": 16,
+"pre": 0.1,
+"dur": 12.60769,
+"src": "code"
+},
+"tomato": {
+"bpm": 104,
+"beats": 8,
+"pre": 0,
+"dur": 4.61537,
+"src": "code",
+"once": 1
+},
+"boy": {
+"bpm": 84,
+"beats": 32,
+"pre": 0.1,
+"dur": 23.15714,
+"src": "code"
+},
+"tpose": {
+"bpm": 60,
+"beats": 16,
+"pre": 0.1,
+"dur": 16.3,
+"src": "code"
+},
+"cry": {
+"bpm": 112,
+"beats": 24,
+"pre": 0.1,
+"dur": 13.15714,
+"src": "code"
+},
+"bye": {
+"bpm": 92,
+"beats": 12,
+"pre": 0,
+"dur": 7.82608,
+"src": "code",
+"once": 1
+},
+"strut": {
+"bpm": 112,
+"beats": 32,
+"pre": 0.1,
+"dur": 17.44286,
+"src": "standin"
+},
+"glide": {
+"bpm": 116,
+"beats": 32,
+"pre": 0.1,
+"dur": 16.85172,
+"src": "standin"
+},
+"griddy": {
+"bpm": 150,
+"beats": 32,
+"pre": 0.1,
+"dur": 13.1,
+"src": "standin"
+},
+"passinho": {
+"bpm": 130,
+"beats": 32,
+"pre": 0.1,
+"dur": 15.06923,
+"src": "standin"
+},
+"shuffle": {
+"bpm": 126,
+"beats": 32,
+"pre": 0.1,
+"dur": 15.5381,
+"src": "standin"
+},
+"vogue": {
+"bpm": 122,
+"beats": 32,
+"pre": 0.1,
+"dur": 16.03771,
+"src": "standin"
+},
+"wind": {
+"bpm": 82,
+"beats": 32,
+"pre": 0.1,
+"dur": 23.71463,
+"src": "standin"
+},
+"smeeze": {
+"bpm": 100,
+"beats": 32,
+"pre": 0.1,
+"dur": 19.5,
+"src": "standin"
+},
+"flex": {
+"bpm": 142,
+"beats": 32,
+"pre": 0.1,
+"dur": 13.82113,
+"src": "standin"
+},
+"jog": {
+"bpm": 142,
+"beats": 32,
+"pre": 0.1,
+"dur": 13.82113,
+"src": "standin"
+},
+"violin": {
+"bpm": 92,
+"beats": 32,
+"pre": 0.1,
+"dur": 21.16957,
+"src": "standin"
+}
+}
