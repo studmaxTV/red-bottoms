@@ -101,7 +101,7 @@ function startRound(tw) {
     W.red = S.b === "reaper" ? 1 : 0;
     HD.banner(null, "boss");
   } else {
-    AU.music(S.m === "church" || S.m === "vein" ? "music2" : "music");
+    AU.music(/^(church|chapel|cross|vein|shrine)$/.test(S.m) ? "music2" : ["music4", "music5"][Math.max(0, STAGES.indexOf(S)) % 2]);
     AU.play("wave", 0.9);
     W.red = 0;
     HD.banner(TWN[TW.k], TW.k);
@@ -700,6 +700,7 @@ const XH = {
   tri: '<path d="M0 -Gv-8"/><path d="M0 -Gv-8" transform="rotate(120)"/><path d="M0 -Gv-8" transform="rotate(240)"/><circle r="1.4"/>',
   four: '<path d="M-G -4v8M G -4v8M-4 -Gh8M-4 Gh8"/><circle r="1.4"/>',
   drip: '<path d="M-G 0h-7M G 0h7M0 -Gv-7M0 Gv11"/><circle cy="0" r="1.6"/>',
+  cruc: '<path d="M-G 0h-9m0 -3.5v7M G 0h9m0 -3.5v7M0 -Gv-9m-3.5 0h7M0 Gv23m-3.5 0h7"/><circle r="1.4"/>',
   box: '<path d="M-G -4V-Gh6M G -4V-Gh-6M-G 4VGh6M G 4VGh-6"/><circle r="1.4"/>',
   tee: '<path d="M-G 0h-10M G 0h10M0 Gv10"/><circle r="1.3"/>',
   dot: '<circle r="2.2"/><path d="M-G 0h-5M G 0h5"/>',
@@ -1083,7 +1084,7 @@ function menu() {
   P.yaw = P.byaw = Math.PI;
   show(["menu"]);
   card();
-  if (AU.ctx) AU.music("music");
+  if (AU.ctx) AU.music("music4");
 }
 function begin(m) {
   if (m !== "brawl" && m !== "coop") NET.leave();

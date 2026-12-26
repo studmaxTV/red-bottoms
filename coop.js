@@ -246,7 +246,7 @@ const WV = {
       if (DU && DU.e === e) return;
       e.by = g.id;
       this.rm = 1;
-      e.hit(num(d[1], 0, 9999), dir, { gun: f & 1, mel: f & 2, head: !!(f & 4), ex: f & 8, fin: f & 16, sl: f & 32 ? 0 : undefined, big: f & 64, rm: 1 });
+      e.hit(num(d[1], 0, 9999), dir, { gun: f & 1, mel: f & 2, head: !!(f & 4), ex: f & 8, fin: f & 16, sl: f & 32 ? 0 : undefined, big: f & 64, tap: f & 128, rm: 1 });
       this.rm = 0;
       if (!e.dead) {
         if (d[9] > 0 && !e.big && !e.heavy) {
@@ -391,7 +391,7 @@ const WV = {
       stats.dmg += d;
       const q = this.q_ || (this.q_ = { d: 0, f: 0 });
       q.d += d;
-      q.f |= (o.gun ? 1 : 0) | (o.mel ? 2 : 0) | (o.head ? 4 : 0) | (o.ex ? 8 : 0) | (o.fin ? 16 : 0) | (o.sl !== undefined ? 32 : 0) | (o.big ? 64 : 0);
+      q.f |= (o.gun ? 1 : 0) | (o.mel ? 2 : 0) | (o.head ? 4 : 0) | (o.ex ? 8 : 0) | (o.fin ? 16 : 0) | (o.sl !== undefined ? 32 : 0) | (o.big ? 64 : 0) | (o.tap ? 128 : 0);
       q.v = dir ? dir.clone() : V3(0, 1, 0);
     };
     e.tick = pupTick;

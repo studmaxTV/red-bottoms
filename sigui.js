@@ -241,7 +241,7 @@ const SGN = {
     const b = $("online").querySelector(".bt2"), nm = b.querySelector('label[for="onm"]'), cd = b.querySelector('label[for="ocd"]'), jn = $("ojn"), h = el("div", "sg-host sg-box"), j = el("div", "sg-join sg-box");
     nm.firstChild.textContent = "Your name";
     cd.firstChild.textContent = "Got a code?";
-    for (const [id, t, p] of [["ocw", "Co-op", "Up to four of you against the waves"], ["odu", "1v1", "You and one friend. First to five"], ["otm", "2v2", "Two against two. First side to fifteen"], ["omk", "FFA", "Up to eight. Everybody for themselves"], ["ogg", "Gun game", "Up to eight. Every kill hands you the next gun"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
+    for (const [id, t, p] of [["ocw", "Co-op", "4 players"], ["odu", "1v1", "First to 5"], ["otm", "2v2", "Teams"], ["omk", "FFA", "8 players"], ["ogg", "Gun game", "8 players"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
     $("orow").className = "sg-cards sg-box";
     const go_ = Object.assign(el("button", "big", "Pick the map"), { id: "sg-ogo", onclick: () => MPICK.open(this.m) });
     h.append(nm, go_);

@@ -106,13 +106,15 @@ class Foe {
       this.rig.jolt(dir.x * c - dir.z * s, 0, dir.x * s + dir.z * c, Math.min(17, 3 + d * 0.24) * (o.gun && d < 30 ? 0.7 : 1));
       this.rig.struck(dir.x * c - dir.z * s, dir.x * s + dir.z * c, clamp(0.3 + d / 60, 0.35, 1.3));
     }
-    if (this.guard && this.guard(o, dir)) {
+    // the whaler: one is always enough. A boss loses a third of everything it had
+    if (o.tap) d = this.boss ? Math.max(d, this.mx * 0.34) : Math.max(d, this.hp + 1);
+    else if (this.guard && this.guard(o, dir)) {
       AU.play("clang", 0.5, 1.2, this.pos);
       sparks(o.p || this.c(), 8);
       d *= 0.12;
     }
     // air-only rounds: feet on the floor do almost nothing
-    if (TW.k === "air" && P.ground && !o.ex && !o.fin && P.slide <= 0) d *= 0.2;
+    if (TW.k === "air" && !o.tap && P.ground && !o.ex && !o.fin && P.slide <= 0) d *= 0.2;
     if (this.brk > 0 && o.mel) d *= 1.2;
     this.hp -= d;
     this.fl = 1;

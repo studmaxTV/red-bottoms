@@ -92,8 +92,8 @@ function skinMat(m, id) {
     a.vertexShader = VS.replace("void main(){", "varying vec3 vP,vO;\nvoid main(){vP=position;vO=normal;");
     a.fragmentShader = FS.replace("void main(){", SK_LIB + "uniform float uBlade;\nvoid main(){")
       .replace(
-        "float s=vC.a*uShine; vec3 o;",
-        `float s=vC.a*uShine; vec3 o,em=vec3(0.); if(vC.a<=.97){float lm=max(c.r,max(c.g,c.b)),mt=step(.65,vC.a),dk=step(lm,.34),t=uT;vec2 q=skq(normalize(vO));if(uBlade>.5&&abs(vO.y)<.8)q=q.yx;if(lm>.055||mt>.5){${G_}}}`,
+        " vec3 o;\n if(vC.a>.97)",
+        ` vec3 o,em=vec3(0.); if(vC.a<=.97){float lm=max(c.r,max(c.g,c.b)),mt=step(.65,vC.a),dk=step(lm,.34),t=uT;vec2 q=skq(normalize(vO));if(uBlade>.5&&abs(vO.y)<.8)q=q.yx;if(lm>.055||mt>.5){${G_}}}\n if(vC.a>.97)`,
       )
       .replace("o+=c*uGlow;", "o+=c*uGlow; o+=em*(1.-uDark*.3);");
   }

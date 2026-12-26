@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 24,
+const VER = 25,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -282,7 +282,7 @@ const NET = {
         if (b) parry(b);
         return;
       }
-      if (hurtP(dm, g.pos, { src: g, raw: 1, push: 0 }) && P.alive && d.length > 5 && !P.sigA) {
+      if (hurtP(f & 8 ? 999 : dm, g.pos, { src: g, raw: 1, push: 0, heavy: !!(f & 8) }) && P.alive && d.length > 5 && !P.sigA) {
         const s = clamp(+d[5], 0, 1.5);
         if (G.time - (this.kt || -9) > 0.12) {
           this.kt = G.time;
@@ -363,8 +363,8 @@ const NET = {
       q = { d: 0, f: 0, k: null, s: 0 };
       this.out.set(g.id, q);
     }
-    q.d += Math.min(95, d * (o.mel ? 0.4 : o.ex ? 0.32 : 0.36));
-    q.f |= (o.gun ? 1 : 0) | (o.mel ? 2 : 0) | (o.head ? 4 : 0);
+    q.d += o.tap ? 95 : Math.min(95, d * (o.mel ? 0.4 : o.ex ? 0.32 : 0.36));
+    q.f |= (o.tap ? 8 : 0) | (o.gun ? 1 : 0) | (o.mel ? 2 : 0) | (o.head ? 4 : 0);
   },
   knock(g, v, s) {
     let q = this.out.get(g.id);
@@ -546,7 +546,7 @@ const NET = {
       loadMap(SC, k);
     }
     HD.title(MAPS[k].n);
-    AU.music(["music", "music2", "music3"][this.gn % 3]);
+    AU.music(["music3", "music4", "music5"][this.gn % 3]);
     this.over = 0;
     respawn();
     HD.round();

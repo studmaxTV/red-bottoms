@@ -45,10 +45,10 @@ const ACT = [
   ["zoom", "Aim", "Mouse2", "Always right click", 1],
   ["jump", "Jump", "Space"],
   ["dash", "Dash", "ShiftLeft"],
-  ["slide", "Dive", "ControlLeft", "Hold to crawl. In the air: ground pound"],
-  ["grab", "Hook", "KeyF", "Flips you on a rail"],
-  ["slash", "Slash", "Mouse1", "Deflects in the air"],
-  ["block", "Parry", "Mouse3", "Hold to guard"],
+  ["slide", "Dive", "ControlLeft", "Hold to crawl. After a double jump: ground pound"],
+  ["grab", "Hook", "KeyF", "Grinds rails. Press again to flip"],
+  ["slash", "Slash", "Mouse3", "Deflects in the air"],
+  ["block", "Parry", "Mouse1", "Hold to guard"],
   ["up", "Launch", "KeyQ", "Kicks them up. Nobody there: backflip"],
   ["sig", "Ability", "KeyE"],
   ["fin", "Finisher", "KeyX"],
@@ -79,6 +79,15 @@ if (SAVE.get("bver", 0) < 2) {
   for (const a of ACT) if (was[a[0]] && BIND[a[0]] === was[a[0]]) BIND[a[0]] = a[2];
   SAVE.set("bver", 2);
   if (Object.keys(SAVE.get("bind", {})).length) SAVE.set("bind", BIND);
+}
+// parry went to the middle button and slash to mouse 4. Only for people who never touched either
+if (SAVE.get("bver", 0) < 3) {
+  if (BIND.slash === "Mouse1" && BIND.block === "Mouse3") {
+    BIND.slash = "Mouse3";
+    BIND.block = "Mouse1";
+    if (Object.keys(SAVE.get("bind", {})).length) SAVE.set("bind", BIND);
+  }
+  SAVE.set("bver", 3);
 }
 // one key, one action. Shoot and aim come first
 {
@@ -516,6 +525,7 @@ const GUNS_NEW = {
     mz: 0.56,
     proj: "stake",
     pm: "boltp",
+    pv: 170,
     mg: 1.1,
     kk: 0.4,
     spd: 1.05,
@@ -538,7 +548,7 @@ const GUNS_NEW = {
     mg: 1.1,
     kk: 0.35,
     stick: 8,
-    ch: "drip",
+    ch: "cruc",
     b: [3, 5, 3],
     t: "Nails stay in. Eight on one body and they pop",
   }, // dps 214 + pop 88 per 8 = 410, ttk .45 (pop at .39)
@@ -656,12 +666,13 @@ const GUNS_NEW = {
     mz: 0.92,
     proj: "stake",
     pm: "harpp",
-    pv: 210,
+    pv: 230,
+    tap: 1,
     mg: 1,
     kk: 1.6,
     ch: "long",
     b: [5, 1, 4],
-    t: "Two harpoons. One is usually enough",
+    t: "Two harpoons. One is always enough",
   },
 }; // dps 228(r), ttk one hit
 Object.assign(GUNS, GUNS_NEW);
@@ -1265,14 +1276,25 @@ const AU = {
     this.vol();
     c.resume();
     try {
-      const j = await (await fetch("audio.json")).json();
+      const j = await (await fetch("audio.json?v=125")).json();
       this.dec = (f) =>
         fetch(f)
           .then((r) => r.arrayBuffer())
           .then((a) => new Promise((o, n) => c.decodeAudioData(a, o, n)));
       this.m = j.fx;
       this.loop = j.loop;
-      this.fx = await this.dec("fx.mp3");
+      const [a, b] = await Promise.all([this.dec("fx.mp3?v=125"), this.dec("fx2.mp3?v=125").catch(() => null)]);
+      this.fx = a;
+      if (b && j.fx2) {
+        // the second sheet goes behind the first, so everything still plays from one buffer
+        const r = a.sampleRate, f = c.createBuffer(a.numberOfChannels, a.length + b.length, r);
+        for (let i = 0; i < a.numberOfChannels; i++) {
+          f.copyToChannel(a.getChannelData(i), i, 0);
+          f.copyToChannel(b.getChannelData(Math.min(i, b.numberOfChannels - 1)), i, a.length);
+        }
+        for (const k in j.fx2) this.m[k] = [j.fx2[k][0] + a.length / r, j.fx2[k][1]];
+        this.fx = f;
+      }
       if (this.want) this.music(this.want);
     } catch (e) {
       console.log("audio", e.message);
@@ -1284,7 +1306,7 @@ const AU = {
     if (!this.loop || this.cur === k) return;
     this.cur = k;
     try {
-      const b = this.tr[k] || (this.tr[k] = await this.dec(k + ".mp3"));
+      const b = this.tr[k] || (this.tr[k] = await this.dec(k + ".mp3?v=125"));
       if (this.want !== k) return;
       if (this.src) this.src.stop();
       const s = (this.src = this.ctx.createBufferSource());

@@ -182,7 +182,6 @@ input[type="range"]::-webkit-slider-thumb { margin-top: -11px; width: 9px; borde
 #pause .ls button { color: #f6e4cd; }
 #pause .ls button:focus { color: #fff; }
 #pause .ls button::before, #pause .ls button::after { background: #fff; }
-#pause #qt { margin-top: 0.7em; }
 #rst { font: 400 max(15px, 1.15em)/1.25 var(--rm); color: #f0cfc0; text-align: left; padding: 0; max-width: 17em; }
 #pz { width: 56px; height: 56px; background: #c00f24; border-radius: 50%; box-shadow: 0 0 0 3px #0a0407; }
 #pz::after { border-width: 0 6px; height: 20px; width: 18px; }

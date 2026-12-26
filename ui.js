@@ -1829,7 +1829,7 @@ function wireMine() {
 function pickMap(ai) {
   ai = ai === 1;
   if (SIG.on) return MPICK.open(ai ? "duel" : "duo");
-  $("pkt").textContent = ai ? "Duel the AI" : "1v1";
+  $("pkt").textContent = ai ? "Duel the Ai" : "1v1";
   $("pkx").onclick = ai ? openStory : openOnline;
   $("pkl").classList.toggle("few", MAPL().length < 11);
   const see = (k) => {
@@ -2054,7 +2054,7 @@ function drawLobby() {
   st.textContent = ok
     ? UI.inv
       ? (UI.inv[0] === "D" ? "You are invited to a 1v1" : UI.inv[0] === "W" ? "You are invited to co-op" : UI.inv[0] === "T" ? "You are invited to a 2v2" : UI.inv[0] === "G" ? "You are invited to a gun game" : "You are invited to an FFA") + ". Put your name in, then press Join."
-      : "Pick one to open a room. The invite link is copied for you, so just send it."
+      : "The invite link gets copied for you."
     : NET.state === "wait"
       ? "Connecting"
       : "This browser can\u2019t play online. Try Chrome, Edge, Firefox or Safari. Story still works.";

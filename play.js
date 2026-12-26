@@ -936,6 +936,7 @@ function doJump() {
   }
   if (P.dj > 0) {
     P.dj--;
+    P.jj = 1;
     P.vel.y = has("wings") ? 10.6 : 9.8;
     P.ast = (P.ast + 1 + ((Math.random() * 3) | 0)) & 3;
     P.lead = -(P.lead || 1);
@@ -991,7 +992,8 @@ const railT = (r, s, o) => {
     return o.lerpVectors(r.p[i], r.p[i + 1], (s - r.L[i]) / (r.L[i + 1] - r.L[i]));
   };
 // anything thin and long is a rail. Fall near it and your feet find it
-function findRail() {
+// go: true while she runs along it, so F near a ledge only grinds when that is where she is headed
+function findRail(go) {
   let b = null,
     bd = 1.05;
   for (const r of W.rails) {
@@ -1006,8 +1008,7 @@ function findRail() {
         k = clamp((P.pos.x - a.x) * ux + (P.pos.y - a.y) * uy + (P.pos.z - a.z) * uz, 0, l),
         dy = P.pos.y - (a.y + uy * k),
         d = Math.hypot(P.pos.x - (a.x + ux * k), dy * (dy < 0 ? 1.15 : 0.85), P.pos.z - (a.z + uz * k));
-      // the edge of a building only counts when you are running along it
-      if (r.edge && Math.abs(P.vel.x * ux + P.vel.z * uz) < Math.max(6, Math.hypot(P.vel.x, P.vel.z) * 0.8)) continue;
+      if (go && r.edge && Math.abs(P.vel.x * ux + P.vel.z * uz) < Math.max(4, Math.hypot(P.vel.x, P.vel.z) * 0.7)) continue;
       if (d < bd) {
         bd = d;
         b = { r, s: r.L[i] + k, t: V3(ux, uy, uz) };
@@ -1321,9 +1322,16 @@ function railTick(dt) {
   const p = P;
   if (!p.rail) {
     p.railCd -= dt;
-    if (p.ground || p.railCd > 0 || p.vel.y > 4.5 || p.sigA || (p.slide > 0 && p.ground) || p.stunT > 0 || !p.alive || p.wallT > 0) return;
+    // only when you ask for it: F near a rail, or a moment before you reach it
+    p.railQ = Math.max(0, (p.railQ || 0) - dt);
+    if (!p.railQ || p.railCd > 0 || p.sigA || p.stunT > 0 || !p.alive) return;
     const f = findRail();
     if (!f) return;
+    p.railQ = 0;
+    p.ground = false;
+    p.air = 1;
+    p.slide = 0;
+    p.wallT = 0;
     const v = p.vel.x * f.t.x + p.vel.z * f.t.z,
       l = flat().dot(f.t),
       dir = Math.abs(v) > 2 ? Math.sign(v) : l >= 0 ? 1 : -1,
@@ -2761,7 +2769,7 @@ function shoot() {
   P.am[P.gi]--;
   NET.shots++;
   if (P.aimT <= 0.05) P.aup = G.time; // her arms were down: they snap up now
-  P.aimT = 1.7;
+  P.aimT = 3.4;
   P.shotCd = GN.rof;
   if (GN.burst) {
     if (P.bq <= 0) P.bq = GN.burst;
@@ -2819,12 +2827,14 @@ function shoot() {
     let { t } = ray(o, f, 120);
     const h = track(o, f, t).sort((a, b) => a.t - b.t)[0],
       tg = h ? h.bent || o.clone().addScaledVector(f, h.t) : o.clone().addScaledVector(f, t),
+      tg_ = tg.distanceTo(mz),
       d = tg.sub(mz).normalize(),
       J = PJ[GN.proj],
       m = prop(J ? J.m : GN.pm || (GN.proj === "jack" ? "jackbox" : "spikep"));
     SC.add(m);
-    PR.push({ k: GN.proj, p: mz, v: d.multiplyScalar(J ? J.v : GN.pv || (GN.proj === "jack" ? 30 : 95)), t: 0, m, dmg: GN.dmg * boost, b: 0 });
-    if (GN.proj === "jack") PR[PR.length - 1].v.y += 2.4;
+    PR.push({ k: GN.proj, p: mz, v: d.multiplyScalar(J ? J.v : GN.pv || (GN.proj === "jack" ? JACK_V : 95)), t: 0, m, dmg: GN.dmg * boost, b: 0, tap: GN.tap });
+    // lobbed so that it comes down where the crosshair is, as far as the fuse lets it
+    if (GN.proj === "jack") PR[PR.length - 1].v.y += 10 * Math.min(0.95, tg_ / JACK_V);
     if (combo) style("Slash shot", 45);
     if (P.am[P.gi] <= 0) later(0.2, () => P.am[P.gi] <= 0 && !P.rel && reload());
     return;
@@ -2915,6 +2925,7 @@ function stickOn(e, p) {
   }
 }
 // stakes and boxes
+const JACK_V = 46;
 const PR = []; // things that fly: v speed, g fall, r how fat, bl blast, bo bounces, sp spin
 const PJ = {
   eye: { m: "eyep", v: 36, g: 9, r: 0.26, bo: 5 },
@@ -3014,7 +3025,7 @@ function updPR(dt) {
           }
         if (he) {
           const c = he.c();
-          he.hit(q.dmg * (q.hd ? 1.8 : 1), d, { p: q.p.clone().addScaledVector(d, ht), gun: 1, big: 1, head: q.hd });
+          he.hit(q.dmg * (q.hd ? 1.8 : 1), d, { p: q.p.clone().addScaledVector(d, ht), gun: 1, big: 1, head: q.hd, tap: q.tap });
           HD.mark(q.hd);
           const bw = ray(c, d, 5);
           if (bw.hit && !he.big && !he.dead && !he.heavy) {
@@ -3167,7 +3178,10 @@ function updP(dt) {
     if (I.grab) {
       I.grab = 0;
       if (p.rail) railFlip();
-      else if (!doGrab()) opt.fd ? (I.dash = 1) : AU.play("tick", 0.35, 0.8);
+      else if (findRail(1)) p.railQ = 0.35;
+      else if (doGrab());
+      else if (findRail()) p.railQ = 0.35;
+      else if ((p.railQ = 0.3)) opt.fd ? (I.dash = 1) : AU.play("tick", 0.35, 0.8);
     }
     const IB = I.block;
     if (IB && !p.block) p.blockT = G.time;
@@ -3221,7 +3235,10 @@ function updP(dt) {
     // slide: as long as the key is held
     if (!I.slide) p.noSl = 0;
     // hold it in the air: she comes down like a hammer. Let go before the floor and she only drops
-    if (I.slide && !p.ground && p.alive && p.dashT <= 0 && !p.rail && !p.sigA && !p.grab && p.air > 0.1 && (p.gp > 0 || p.pos.y - floorY(p.pos) > 1.6)) {
+    if (p.ground) p.jj = 0;
+    // the first jump is for sliding on when you land. Only a press after the second one is a pound
+    if (!I.slide) p.gpk = p.jj && !p.ground ? 1 : 0;
+    if (I.slide && p.gpk && p.jj && !p.ground && p.alive && p.dashT <= 0 && !p.rail && !p.sigA && !p.grab && p.air > 0.1 && (p.gp > 0 || p.pos.y - floorY(p.pos) > 1.6)) {
       if (!p.gp) (AU.play("whoosh", 0.6, 0.7), (p.tr = null), (p.slash = null));
       p.gp = (p.gp || 0) + dt;
       p.vel.y = Math.max(-42, Math.min(p.vel.y, -8) - 85 * dt);
@@ -4085,7 +4102,8 @@ function animP(dt, w, sp) {
       r.limb(B.uaR, B.laR, a, b);
       r.limb(B.uaL, B.laL, d, e);
     } else {
-      r.limbC(B.uaR, B.laR, a, b, 0.6);
+      // the gun stays up and on them, only the other hand works
+      POSE[GN.pose](r, ay - 0.05 * Math.sin(u * Math.PI), az, r.recR, r.recL);
       r.limbC(B.uaL, B.laL, d, e, 0.6);
     }
   } else if (aiming) {
@@ -4180,7 +4198,7 @@ function animP(dt, w, sp) {
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);
   if (fp) r.drop = -r.lo;
-  placeWeapons(r, ay, az, (melee && !(sl && (sl.n === 6 || sl.t < (GRIP[r.swk] ? -0.1 : -0.02)))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
+  placeWeapons(r, ay, az, (melee && !(sl && (sl.n === 6 || sl.t < (GRIP[r.swk] ? -0.1 : -0.02)))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, free && p.rel <= 0 && !fp);
   if (p.fid && !fp && free) idleWep(r, p.fid);
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);

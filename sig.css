@@ -286,6 +286,14 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #ost { grid-column: 1/3; justify-self: start; text-align: left; min-height: 2.4em; max-width: 34em; margin: 0; }
 .sig #ohl { display: none !important; }
 
+/* short cards, everything close together */
+.sig #online .bt2 { align-content: start; gap: 1.5em 2.4em; top: max(7.4em, 20vh); }
+.sig .scr .sg-cards button { min-height: 0; padding: 0.7em 0.9em 0.75em; gap: 0.15em; align-content: center; }
+.sig .sg-cards b { font-size: min(2.1em, 1.9vw + 6px); white-space: nowrap; } .sig .sg-cards .can { width: 1.5em; height: 1.5em; right: 0.35em; top: 0.35em; }
+.sig #ost { min-height: 1.2em; margin: 0; }
+/* one list from top to bottom: quit sits right under the keybinds */
+.sig #pause .ls { display: grid !important; grid-template-columns: max-content !important; } .sig #pause .ls button { order: 0 !important; }
+
 /* ---- maps */
 .sig .s-picker #sigc { display: none; }
 .sig #sg-mpic { position: absolute; inset: 0; background: #000 50% 50%/cover no-repeat; image-rendering: pixelated; animation: sgpan 26s ease-in-out infinite alternate; transition: opacity 0.35s steps(6); }

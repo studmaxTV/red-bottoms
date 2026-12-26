@@ -386,7 +386,7 @@ const liveMenu = () => LIVE.open();
   };
   add(
     "live",
-    `<section id="live" class="scr"><div class="in"><h2>Still live</h2><p id="lvs"></p><nav class="ls"><button class="bk" id="lvr">Back to the fight</button><button id="lvi">Copy invite link</button><button id="lvo">Options</button><button id="lvk">Keybinds</button><button id="lvq">Leave</button></nav><div class="deckc"><p class="cap">Change class <span id="lclt"></span></p><div class="cll" id="lcl"></div></div></div></section>`,
+    `<section id="live" class="scr"><div class="in"><h2>Still live</h2><p id="lvs"></p><nav class="ls"><button class="bk" id="lvr">Back to the fight</button><button id="lvi">Copy invite link</button><button id="lvo">Options</button><button id="lvk">Keybinds</button><button id="lvq">Quit to menu</button></nav><div class="deckc"><p class="cap">Change class <span id="lclt"></span></p><div class="cll" id="lcl"></div></div></div></section>`,
   );
   if (!$("dnm")) $("deal").insertAdjacentHTML("afterbegin", `<p id="dnm"><b>Sable</b><i></i></p>`);
   if (!$("rpl"))

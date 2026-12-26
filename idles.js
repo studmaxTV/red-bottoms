@@ -120,6 +120,7 @@ FID.push(
       cue(r, u, 0.17, "v_toss", 0.5);
       cue(r, u, 0.53, "v_catch", 0.55);
       const m = r.gun[0], q = r.gun[1], a = 0.17, b = 0.53, T = (b - a) * this.d;
+      if (!q) return; // the game took one of them away in the middle of it
       if (u < a) return void ((st.p0 = null), (st.hit = 0), (st.sp = 0), (st.an = 0));
       if (u < b) {
         st.p0 = st.p0 || m.position.clone();
