@@ -26,7 +26,7 @@ const _cA = V3(), _cL = V3(), _cD = V3(), _cS = V3(), _cN = V3(), _cX = V3(), _c
 function backOf(r) {
   const g = A[r.k].g;
   if (g.bk) return g.bk;
-  const o = { c: 0.13, b: 0.15, h: 0.17 };
+  const o = { c: 0.13, b: 0.15, h: 0.17, w: 0.13 };
   try {
     const M = emap(r), U = r.U, mx = (y0, y1, a, w) => {
       let m = 0, n = 0, q = 0;
@@ -40,6 +40,7 @@ function backOf(r) {
     };
     o.c = clamp(mx(1.14, 1.34, 180, 30) - M.zc + r.h[B.chest].z, 0.09 * U, 0.24 * U);
     o.b = clamp(mx(0.82, 1.0, 180, 30) - M.zc + r.h[0].z, 0.1 * U, 0.24 * U);
+    o.w = clamp(mx(0.98, 1.1, 180, 40) - M.zc + r.h[0].z + 0.01, 0.09 * U, 0.24 * U);
     o.h = clamp(Math.max(mx(0.84, 0.98, 90, 25), mx(0.84, 0.98, -90, 25)), 0.13 * U, 0.23 * U);
   } catch (e) {}
   return (g.bk = o);
@@ -53,6 +54,38 @@ const hipFwd = (r, K) => {
   }
   return K.zf || 0;
 };
+// what hangs where, so that nothing shares a spot and nothing goes through a skirt.
+// sk: cloth hangs at her hips. bl: hip blades cross flat on her lower back instead. gu: guns on the hip ("hip"), small of the back ("lb"), slung across the back ("bk")
+const _rk = { sk: 0, bl: 0, gu: "hip" };
+function rackOf(r) {
+  const a = A[r.k], g = a.g, K = CARRY[r.swk] || CARRY0, hb = !!(r.sw && !r.ab && K.hip), two = r.gun && r.gun.length > 1;
+  if (g.skt === undefined) {
+    g.skt = 0;
+    try { const N = clothNet(a); if (N && N.on[0]) for (const u of [3, 4, 5, 11, 12, 13]) if (N.live[2 * clCN + u]) g.skt = 1; } catch (e) {}
+  }
+  _rk.sk = g.skt;
+  _rk.bl = hb && (two || g.skt) ? 1 : 0;
+  const po = r.gk && GUNS[r.gk].pose, sh = !!(r.sw && !r.ab && K.sh);
+  _rk.gu = two ? (g.skt || sh ? "lb" : "hip") : g.skt || hb ? (po === "pistol" ? "lb" : "bk") : "hip";
+  return _rk;
+}
+// where a gun rests, i 0: the one of her right hand
+function gunRest(r, i, p, q) {
+  const R_ = rackOf(r), b = backOf(r), U = r.U, m = i ? -1 : 1, K = CARRY[r.swk] || CARRY0, long = r.sw && !r.ab && !K.hip && !K.sh ? K.o + 0.03 : 0;
+  if (R_.gu === "hip") {
+    p.set(-(b.h + 0.03) * m, -0.02 * U, 0.01).applyQuaternion(r.c[0]).add(r.p[0]);
+    if (q) q.setFromUnitVectors(Z1_, _cD.set(-0.05 * m, -1, -0.12).applyQuaternion(r.c[0]).normalize());
+  } else if (R_.gu === "lb") {
+    // flat across the small of her back, each grip to its own hand
+    p.set(-0.125 * m * U, 0.085 * U + 0.012 * m, -(b.w + 0.03 + long + (i ? 0.034 : 0))).applyQuaternion(r.c[0]).add(r.p[0]);
+    if (q) q.setFromUnitVectors(Z1_, _cD.set(m, -0.3, 0).normalize()).premultiply(r.c[0]);
+  } else {
+    // a long one slung over her back, the barrel up over the left shoulder
+    p.set(-0.13 * U, 0.02 * U, -(Math.max(b.c, b.w) + 0.055 + long)).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    if (q) { _cD.set(0.62, 0.78, 0.04).normalize(); _cX.set(0, 0, 1).addScaledVector(_cD, -_cD.z).normalize(); _cZ.crossVectors(_cD, _cX); q.setFromRotationMatrix(_cM.makeBasis(_cX, _cZ, _cD)).premultiply(r.c[B.chest]); }
+  }
+  return p;
+}
 const cBasis = (q, y, x) => {
   // y: to the tip, x: about where the flat side looks
   _cX.copy(x).addScaledVector(y, -x.dot(y)).normalize();
@@ -62,6 +95,18 @@ const cBasis = (q, y, x) => {
 // m 1: the blade of her right hand, -1 the left one. Fills p and q in her own space, returns how it is carried
 function stowAt(r, m, p, q) {
   const K = CARRY[r.swk] || CARRY0, b = backOf(r), S = r.sg, U = r.U, mv = r.cmv || 0;
+  if (K.hip && rackOf(r).bl) {
+    // both of them flat over her lower back, crossed: grips low and out where her hands find them, tips up and across
+    const up = _rk.gu === "lb" ? 0.13 : 0, y0 = (0.03 + up) * U;
+    p.set(-0.17 * m * U, y0, -(Math.max(b.w, b.b * (up ? 0.8 : 0.96)) + 0.03 + (m < 0 ? 0.03 : 0))).applyQuaternion(r.c[0]).add(r.p[0]);
+    _cL.set(0.16 * m * U, (up ? 0.1 : 0.0) * U, -(Math.max(b.c, b.w) + 0.03 + (m < 0 ? 0.03 : 0))).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    _cD.subVectors(_cL, p).normalize();
+    _cN.set(0, 0, -1).applyQuaternion(r.c[B.chest]);
+    cBasis(q, _cD, _cN);
+    // the hooks look away from each other
+    if (_cZ.y > 0) cBasis(q, _cD, _cN.negate());
+    return K;
+  }
   if (K.hip) {
     // on the outside of the hip, a little behind the seam, edge to the back. It trails when she runs
     // a curved blade hangs with its curve round the thigh: its middle sits on the seam, not its grip
@@ -102,7 +147,7 @@ function stowAt(r, m, p, q) {
 }
 // how big it is right now: D 1 in her hand, 0 put away
 function stowScale(r, s, D) {
-  const K = CARRY[r.swk] || CARRY0, k = lerp(K.s || r.big, r.big, D);
+  const K = CARRY[r.swk] || CARRY0, k = lerp((K.s || r.big) * (K.hip && rackOf(r).bl ? 0.82 : 1), r.big, D);
   s.scale.set(k * (K.t || 1), k, k);
 }
 // the blade between its place and her hand. e: 0 put away, 1 in her hand. h: where the hand is, qh: how the blade lies in it
@@ -166,7 +211,7 @@ function scabbard() {
 // a leather loop on the belt that holds a small blade by its grip, one on each hip
 let FROG = null;
 function frogs(r) {
-  const K = CARRY[r.swk], on = !!(K && K.hip) && r.sw.visible && !(r === RG && fpv()) && !r.noW;
+  const K = CARRY[r.swk], on = !!(K && K.hip) && !r.ab && !rackOf(r).bl && r.sw.visible && !(r === RG && fpv()) && !r.noW;
   if (!on && !r.frg) return;
   if (!FROG) {
     const G = [], add = (w, h, d, x, y, z, c) => {
@@ -199,6 +244,37 @@ function frogs(r) {
     f.quaternion.copy(r.c[0]);
     f.scale.set(m, 1, 1);
   });
+}
+// the belt that carries what lies on her back: a strap round the waist that follows her own shape, a buckle in front, and a crossed plate with two loops behind
+function rackBelt(r) {
+  const see = r.mesh.visible && !(r === RG && fpv()) && !r.noW, R_ = rackOf(r), on = see && !!((R_.bl && r.sw.visible) || R_.gu !== "hip");
+  if (!on) { if (r.rkb) r.rkb.visible = false; return; }
+  if (!r.rkb) {
+    const g0 = A[r.k].g;
+    if (!g0.rkg) {
+      const P_ = [], N_ = [], C_ = [], IX = [], M = emap(r), U = r.U, h0 = r.h[0], L = [0.045, 0.03, 0.04, 0.5], T_ = [0.5, 0.03, 0.05, 0.9], M_ = [0.62, 0.55, 0.45, 1], n = 40, yy = [1.02, 1.024, 1.048, 1.052];
+      const at = (y, i) => { const t = (i / n) * 6.283185, e = egrid(M.T, ENY, (y - EY0) / EDY, t), f = Math.max(e, 0.5 * (egrid(M.T, ENY, (y - EY0) / EDY, t + 0.2) + egrid(M.T, ENY, (y - EY0) / EDY, t - 0.2))); return [Math.sin(t) * f, y * U, M.zc + Math.cos(t) * f, Math.sin(t), Math.cos(t)]; };
+      for (const [j, y] of yy.entries()) for (let i = 0; i <= n; i++) {
+        const q = at(y, i), o = j === 0 || j === 3 ? 0.002 : 0.011;
+        P_.push(q[0] + q[3] * o, q[1] - h0.y, q[2] + q[4] * o - h0.z); N_.push(q[3], 0, q[4]); C_.push(...(i % 5 === 0 ? M_ : j === 0 || j === 3 ? T_ : L));
+        if (j && i) { const k = P_.length / 3 - 1, w = n + 1; IX.push(k - w - 1, k - w, k, k - w - 1, k, k - 1); }
+      }
+      const box = (x, y, z, w, h, d, a, c) => { const q = new T3.BoxGeometry(w, h, d).rotateZ(a), k = P_.length / 3; q.translate(x, y, z); P_.push(...q.attributes.position.array); N_.push(...q.attributes.normal.array); for (let i = 0; i < 24; i++) C_.push(...c); for (const i of q.index.array) IX.push(i + k); };
+      const f = at(1.036, 0), k = at(1.036, n / 2), zf = f[2] - h0.z + 0.014, zb = k[2] - h0.z - 0.014, y0 = 1.036 * U - h0.y;
+      box(0, y0, zf, 0.06, 0.052, 0.008, 0, M_); box(0, y0, zf + 0.004, 0.034, 0.028, 0.008, 0, L); box(0, y0, zf + 0.008, 0.007, 0.046, 0.007, 0, T_);
+      for (const s_ of [1, -1]) { box(0, y0 + 0.02, zb, 0.2, 0.034, 0.012, 0.75 * s_, L); box(0.07 * s_, y0 + 0.02 + 0.064, zb - 0.006, 0.03, 0.04, 0.014, 0.75 * s_, M_); box(-0.07 * s_, y0 + 0.02 - 0.064, zb - 0.006, 0.03, 0.04, 0.014, 0.75 * s_, T_); }
+      const g = new T3.BufferGeometry();
+      g.setAttribute("position", new T3.BufferAttribute(new Float32Array(P_), 3)); g.setAttribute("normal", new T3.BufferAttribute(new Float32Array(N_), 3)); g.setAttribute("acol", new T3.BufferAttribute(new Float32Array(C_), 4)); g.setAttribute("uv", new T3.BufferAttribute(new Float32Array((P_.length / 3) * 2).fill(0.5), 2)); g.setIndex(IX);
+      g0.rkg = g;
+    }
+    r.rkb = new T3.Mesh(g0.rkg, ps2(null));
+    r.rkb.material.side = T3.DoubleSide;
+    r.rkb.frustumCulled = false;
+    r.root.add(r.rkb);
+  }
+  r.rkb.visible = true;
+  r.rkb.position.copy(r.p[0]);
+  r.rkb.quaternion.copy(r.c[0]);
 }
 function scabTick(r) {
   frogs(r);

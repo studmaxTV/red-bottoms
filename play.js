@@ -298,7 +298,7 @@ function reach(r, u, two, w = 1) {
   for (let i = 0; i < (two ? 2 : 1); i++) {
     const s = i ? 1 : -1;
     const K = CARRY[r.swk] || CARRY0,
-      low = K.hip || K.sh;
+      low = K.hip || K.sh; // on the hip or low on her back: the hand goes past her side
     stowGrip(r, -s, t1);
     t4.set(s * 0.34, 0.16, 0.36).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
     // off her back: over the top, a little outside the shoulder. Off her hip: past her side. Out of the scabbard: across her belly
@@ -350,8 +350,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       // on her hip while the blade is in her hand
       const e = sst(rig.hs);
       if (rig.pre && m.at0) m.position.copy(m.at0);
-      m.position.lerp(hipAt(rig, i, t2), e);
-      _dq.setFromUnitVectors(Z, t1.set(i ? 0.12 : -0.12, -1, -0.12).applyQuaternion(rig.c[0]).normalize());
+      m.position.lerp(gunRest(rig, i, t2, _dq), e);
       m.quaternion.slerp(_dq, e);
     } else m.at0 = (m.at0 || V3()).copy(m.position);
   });
@@ -412,6 +411,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   put(rig.sw, 0, B.haR, rig.blade, 1);
   put(rig.sw2, 0, B.haL, rig.blade2, -1);
   if (rig.sw) scabTick(rig);
+  rackBelt(rig);
   if (rig.hn) {
     const po = rig.gk && GUNS[rig.gk].pose;
     rig.lh2 = !relax && (po === "rifle" || po === "pistol");
@@ -3726,11 +3726,14 @@ function animP(dt, w, sp) {
       } else POSE.grind(r, q.t, q.b);
     } else if (p.emo) {
       const e = EMO[p.emo.i];
+      // whatever she was toying with is put away first. This was why her arms did not follow and why a blade was in the way
+      if (p.fid) (idleOff(r), (p.fid = null));
+      p.idle = 0;
       p.ph += dt * emoW(e, sp, r.U * S) * (e.back && mz > 0 ? -1 : 1);
       emoPose(r, p.emo.i, { t: p.emo.t, sp: sp > 0.5 ? sp : 0, mx, mz, ph: p.ph, S });
       own = true;
       free = true;
-      k = 24;
+      k = e.st ? 38 : 24;
     } else if (p.roll > 0) {
       r.tag = "roll";
       POSE.roll(r, 1 - p.roll / 0.44);

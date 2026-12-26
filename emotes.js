@@ -30,7 +30,7 @@ function limbMix(r, u, w, f) {
 }
 const _rt = V3();
 // where a gun hangs
-const hipAt = (r, i, o) => o.set(i ? 0.2 : -0.2, -0.02, -0.02).applyQuaternion(r.c[0]).add(r.p[0]);
+const hipAt = (r, i, o) => gunRest(r, i, o);
 // ---------------------------------------------------------------- flat on the floor. u: how stretched out she is, 1 is a dive
 const PRONE = [B.root, B.chest, B.laR, B.laL, B.llL, B.llR];
 POSE.prone = (r, ph, mv, u = 0) => {
@@ -58,12 +58,12 @@ POSE.prone = (r, ph, mv, u = 0) => {
 const eS = Math.sin, eC = Math.cos, PI2 = Math.PI * 2;
 const _eh = V3(), _ea = V3(), _ep = V3(), _ev = V3(), _ew = V3(), _eq = new T3.Quaternion();
 // put a foot down: x to her left, y off the floor, z forward, in metres
-function step_(r, f, x, y, z, yaw = 0, pitch = 0) {
+function step_(r, f, x, y, z, yaw = 0, pitch = 0, kn) {
   const ul = f ? B.ulR : B.ulL, U = r.U;
   _eh.copy(r.h[ul]).sub(r.h[0]).applyQuaternion(r.q[0]).add(r.h[0]).add(r.off);
   const k = 0.13 * Math.max(0, eS(pitch * D2R));
   _ea.set(x * U, r.h[ul + 2].y + (y + k) * U, z * U);
-  _ep.set((f ? -0.18 : 0.18) + eS(yaw * D2R) * 0.9, 0, 1);
+  _ep.set(kn === undefined ? (f ? -0.18 : 0.18) + eS(yaw * D2R) * 0.9 : (f ? -kn : kn) + eS(yaw * D2R) * 0.35, 0, 1);
   r.q[ul].copy(r.q[0]);
   r.q[ul + 1].copy(r.q[0]);
   legTo(r, r.q, f, _eh, _ea, _ep);
@@ -178,18 +178,20 @@ function ebake(len, base, keys, once) {
     if (v.every((x) => x === v[0])) { out.C.push({ v0: v[0] }); continue; }
     for (let i = 0; i < n; i++) D.push((v[(i + 1) % n] - v[i]) / ((i + 1 < n ? t[i + 1] : t[0] + len) - t[i] || 1e-6));
     for (let i = 0; i < n; i++) { const a = D[(i + n - 1) % n], b = D[i]; M.push(a * b <= 0 || (once && (!i || i === n - 1)) ? 0 : (2 * a * b) / (a + b)); }
-    out.C.push({ t, v, M, lag });
+    out.C.push({ t, v, M, lag, ft: c === "a" || c === "b" });
   }
   return out;
 }
 const _ec = [];
-function ecurve(T_, b) {
-  const { len, C } = T_;
+// st: a foot stays down for the first part of every step of that many beats and is there a little before the next one
+const estay = (b, st) => { const i = Math.floor(b / st), u = b / st - i; return (i + clamp((u - 0.27) / 0.64, 0, 1)) * st; };
+function ecurve(T_, b, st) {
+  const { len, C } = T_, bf = st ? estay(b, st) : b;
   for (let i = 0; i < C.length; i++) {
     const c = C[i];
     if (c.v0 !== undefined) { _ec[i] = c.v0; continue; }
     const n = c.t.length;
-    let x = T_.once ? clamp(b - c.lag, c.t[0], len - 1e-4) : (((b - c.lag) % len) + len) % len;
+    let x = T_.once ? clamp(b - c.lag, c.t[0], len - 1e-4) : (((c.ft ? bf : b - c.lag) % len) + len) % len;
     if (x < c.t[0]) x += len;
     let j = n - 1;
     while (j > 0 && c.t[j] > x) j--;
@@ -208,14 +210,21 @@ const emir = (k) => {
 // first half, then the same thing on the other side
 const ehalf = (half, keys) => [...keys, ...keys.map(([t, k]) => [t + half, emir(k)])];
 function ekey(r, e, b, m, legs = 1) {
-  const T_ = e.T || (e.T = ebake(e.len, e.base || {}, e.K(), e.once)), c = ecurve(T_, b), live = 0.6 * eS(b * 1.1), U = r.U;
+  const T_ = e.T || (e.T = ebake(e.len, e.base || {}, e.K(), e.once)), c = ecurve(T_, b, e.st), live = 0.6 * eS(b * 1.1), U = r.U;
   const bn = e.bn ? -Math.abs(eS(b * Math.PI * (e.bs || 1))) * e.bn : 0, sh = e.sk ? e.sk(b) : 0;
   hips(r, c[0], c[1] + bn, c[2]);
-  r.rot(B.root, 1, 0, 0, c[3]); r.rot(B.root, 0, 0, 1, c[5]); r.rot(B.root, 0, 1, 0, c[4]);
+  const tn = e.tn ? e.tn(b) : 0, wv = e.wv ? e.wv(b) : null;
+  if (tn) r.off.applyAxisAngle(UP, tn * D2R);
+  r.rot(B.root, 1, 0, 0, c[3] + (wv ? wv[0] : 0)); r.rot(B.root, 0, 0, 1, c[5]); r.rot(B.root, 0, 1, 0, c[4] + tn);
+  if (wv) { r.rot(B.spine, 1, 0, 0, wv[1]); r.rot(B.chest, 1, 0, 0, wv[2]); r.rot(B.neck, 1, 0, 0, wv[3] * 0.4); r.rot(B.head, 1, 0, 0, wv[3] * 0.6); }
   // the spine bends over its whole length
   for (const [q, w] of [[B.spine, 0.45], [B.chest, 0.55]]) { r.rot(q, 1, 0, 0, (c[6] + live + sh) * w); r.rot(q, 0, 0, 1, c[8] * w); r.rot(q, 0, 1, 0, c[7] * w); }
   for (const [q, w] of [[B.neck, 0.35], [B.head, 0.65]]) { r.rot(q, 1, 0, 0, (c[9] - sh * 0.7) * w); r.rot(q, 0, 0, 1, c[11] * w); r.rot(q, 0, 1, 0, c[10] * w); }
-  if (legs) { step_(r, 0, c[18], c[19], c[20], c[21], c[22]); step_(r, 1, c[23], c[24], c[25], c[26], c[27]); }
+  if (legs) {
+    // the whole dance can be turned, and a dance that goes somewhere leaves its feet where they landed
+    const t = tn * D2R, ct = eC(t), st = eS(t), go = e.trv && m && m.sp > 0.5 ? e.trv(b) : null, v = go ? ((m.sp / (m.S || 1)) * 60) / e.bpm / U : 0;
+    for (let f = 0; f < 2; f++) { const o = 18 + f * 5, x = c[o], z = c[o + 2], g = go ? go[f] * v : 0; step_(r, f, x * ct + z * st + (go ? m.mx * g : 0), c[o + 1], z * ct - x * st + (go ? m.mz * g : 0), c[o + 3] + tn, c[o + 4], e.kn); }
+  }
   r.fg = [0, 1].map((s) => {
     const o = s ? 15 : 12, q = s ? B.haR : B.haL, w = c[s ? 41 : 40], y = s ? 34 : 28;
     _ev.set(c[o] * U, c[o + 1] * U, c[o + 2] * U).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
@@ -271,30 +280,10 @@ const EMO = [
     const leg = (o) => { const v = (((b / 2 + o) % 1) + 1) % 1; return v < 0.5 ? [lerp(0.3, -0.3, v * 2), v > 0.42 ? sst((v - 0.42) / 0.08) * 0.5 : 0] : [lerp(-0.3, 0.3, v * 2 - 1), v < 0.56 ? 0.5 + 0.5 * sst((v - 0.5) / 0.06) : v > 0.88 ? 1 - sst((v - 0.88) / 0.12) : 1]; }, A_ = leg(0), C = leg(0.5);
     step_(r, 0, 0.1, 0, A_[0], 5, 42 * A_[1]); step_(r, 1, -0.1, 0, C[0], -5, 42 * C[1]);
   } },
-  { id: "griddy", n: "Griddy", g: 0, sp: 4.6, bpm: 146, beat: "funk", len: 12, K: () => {
-    // a skip on every beat: one heel digs in front while the other foot hops, and she folds down into it
-    const K = [], see = { Ly: [0.12, 1, 0.02], Ry: [-0.12, 1, 0.02], Ln: [0.3, 0.05, -0.95], Rn: [-0.3, 0.05, -0.95], fL: "ring", fR: "ring", L: [0.095, 0.3, 0.24], R: [-0.095, 0.3, 0.24] };
-    for (let i = 0; i < 12; i++) {
-      const o = i % 2, s_ = o ? -1 : 1, g = i > 7, look = i < 10 ? 1 : -1;
-      const dig = [0.12 * s_, 0.015, 0.36, 20 * s_, -32], sup = [-0.11 * s_, 0, -0.04, -14 * s_, 0], a = g ? see : { fL: "soft", fR: "soft" };
-      const lift = (y) => (o ? { a: [0.1, y, 0.04, 8, 26], b: [-0.12, 0.09, 0.16, -14, -8] } : { b: [-0.1, y, 0.04, -8, 26], a: [0.12, 0.09, 0.16, 14, -8] });
-      K.push([i, { h: [-0.05 * s_, g ? -0.17 : -0.2, -0.05], r: [g ? 10 : 15, 8 * s_, -5 * s_], s: [g ? 8 : 19, -11 * s_, 9 * s_], n: g ? [-10, 24 * look, 7 * s_] : [-20, 5 * s_, -8 * s_], a: o ? sup : dig, b: o ? dig : sup, ...a }]);
-      K.push([i + 0.5, { h: [0, -0.05, 0], r: [g ? 5 : 7, 0, 0], s: [g ? 3 : 7, 0, 0], n: [g ? -4 : -9, g ? 24 * look : 0, 0], ...lift(0.045) }]);
-    }
-    return K;
-  }, hd(r, s, b, H) {
-    // both arms are one long pendulum. The shoulder leads, the elbow comes after it, the hand last
-    const x = ((b % 12) + 12) % 12, w = x < 7 ? 1 : x < 8 ? 1 - sst(x - 7) : x < 11 ? 0 : sst(x - 11);
-    if (w <= 0) return 0;
-    const p = Math.PI * b - 0.25 - (s ? 0 : 0.3), m = s ? -1 : 1, sw = eC(p) + 0.12 * eC(2 * p - 0.6), u = (4 + 47 * sw) * D2R, l = u + (40 + 27 * eC(p - 0.75)) * D2R, h = l + 26 * eC(p - 1.35) * D2R, d = (a, o, q) => q.set(m * o, -eC(a), eS(a)).normalize().applyQuaternion(r.c[B.chest]), f = s ? B.uaR : B.uaL;
-    H.v.copy(r.p[f]).addScaledVector(d(u, 0.3, H.y), r.len[f]).addScaledVector(d(l, 0.1, H.y), r.len[f + 1]);
-    d(h, 0.02, H.y);
-    H.n.set(m * 0.85, 0.1, 0.35).applyQuaternion(r.c[B.chest]);
-    return w;
-  }, pL: [0.7, -0.4, -0.9], pR: [-0.7, -0.4, -0.9] },
+  DANCE.griddy,
   // ---- toxic
   { id: "loser", n: "Hold this L", g: 1, bpm: 152, len: 4, pR: [-1, 0.05, 0.1], base: { R: [-0.065, 0.45, 0.2], Ry: [0.02, 1, 0.02], Rn: [0, 0.05, -1], fR: "ell" }, K: () => {
-    const a = { h: [0.085, -0.075, 0], r: [2, 9, -9], s: [-2, -8, 15], n: [-6, 6, 9], a: [0.09, 0, 0.02, 10, 0], b: [-0.5, 0.33, 0.14, -30, -16], L: [0.36, -0.06, 0.24], fL: "fist" }, j = { h: [0, 0.075, 0], r: [4, 0, 0], s: [3, 0, 0], n: [-12, 0, 0], a: [0.08, 0.075, 0.0, 10, 26], b: [-0.08, 0.075, 0.0, -10, 26] }, q = emir(a);
+    const a = { h: [0.085, -0.075, 0], r: [2, 9, -9], s: [-2, -8, 15], n: [-6, 6, 9], a: [0.09, 0, 0.02, 10, 0], b: [-0.27, 0.54, 0.2, -16, 12], L: [0.36, -0.06, 0.24], fL: "fist" }, j = { h: [0, 0.1, 0], r: [4, 0, 0], s: [3, 0, 0], n: [-12, 0, 0], a: [0.09, 0.13, 0.02, 8, 30], b: [-0.09, 0.13, 0.02, -8, 30] }, q = emir(a);
     delete q.R; delete q.fR;
     return [[0, a], [0.14, { h: [0.085, -0.1, 0] }], [0.55, { ...j, L: [0.26, -0.2, 0.2] }], [1, { ...q, L: [0.33, -0.27, 0.02] }], [1.14, { h: [-0.085, -0.1, 0] }], [1.55, { ...j, L: [0.3, -0.24, 0.12] }], [2, { ...a, L: [0.38, 0.02, 0.2], n: [-10, 12, 14] }], [2.14, { h: [0.085, -0.1, 0] }], [2.55, { ...j, L: [0.26, -0.2, 0.2] }], [3, { ...q, L: [0.33, -0.27, 0.02], n: [-10, -12, -14] }], [3.14, { h: [-0.085, -0.1, 0] }], [3.55, { ...j, L: [0.32, -0.2, 0.14] }]];
   } },
@@ -305,9 +294,9 @@ const EMO = [
     [3.6, { h: [0, -0.17, -0.14], r: [34, 0, 0], s: [32, -4, 4], n: [10, 0, 5], R: [-0.17, -0.3, 0.3], Ry: [0.15, -0.8, 0.5], Rn: [-0.2, 0.5, 0.85], fR: "flat" }],
     [4.1, { h: [0, -0.14, -0.12] }], [4.5, { h: [0, -0.18, -0.15], n: [16, 8, -4] }], [5, { h: [0, -0.15, -0.12] }], [5.4, { h: [0, -0.18, -0.15], n: [8, -10, 6] }],
     [6.8, { h: [0.03, -0.03, 0], r: [-2, -6, 3], s: [-6, -4, -3], n: [2, 8, -9], R: [-0.05, 0.43, 0.2], Ry: [0.45, 0.85, 0], Rn: [-0.35, 0, 0.9], fR: "point", L: [0.06, -0.1, 0.2] }],
-    [7.5, { R: [-0.12, 0.41, 0.19], n: [4, 10, -10] }], [8.1, { n: [0, -12, 4], R: [-0.24, 0.2, 0.3], fR: "soft" }], [8.7, { n: [2, 12, -4] }], [9.2, { n: [-4, -8, 5], R: [-0.2, 0.12, 0.38] }],
+    [7.5, { R: [-0.12, 0.41, 0.19], n: [4, 10, -10] }], [8.1, { n: [0, -12, 4], R: [-0.24, 0.2, 0.3], fR: "soft" }], [8.7, { n: [2, 12, -4] }], [9.2, { n: [-4, -8, 5], R: [-0.2, 0.12, 0.38] }], [10.3, { n: [-16, 6, 4], s: [-11, 4, 0], R: [-0.15, 0.2, 0.42] }], [11, { n: [-8, -4, 2], s: [-6, 6, 2], R: [-0.13, 0.14, 0.45] }],
   ], hd(r, s, b, H) {
-    const x = ((b % 10) + 10) % 10;
+    const x = ((b % 12) + 12) % 12;
     // the other arm holds her stomach
     if (!s) { emSkin(r, 1.02, 14, H.v, H.n); onSkin(r, 0, H, 0.006, [0.98, 0.12]); return 1; }
     // three slaps: down on the thigh, right above the knee, and it stays on top of it
@@ -329,7 +318,7 @@ const EMO = [
     const K = [];
     for (let i = 0; i < 8; i++) {
       const o = i % 2, w = eS(i * 0.785);
-      K.push([i, { h: [0.05 * w, -0.05, 0], r: [1, 8 * w, 5 * w], s: [4 + 3 * o, -8 * w, -8 * w], n: [12, 24, 12 + 4 * w], L: [0.225, 0.2, 0.33], Ly: [-0.55, 0.65, -0.1], Ln: [0.5, 0.1, 0.8], fL: "pinch", R: o ? [-0.17, 0.2, 0.32] : [0.035, 0.285, 0.33], Ry: [0.8, 0.12, 0.45], Rn: [-0.1, 0.95, 0.1], fR: "pinch", a: [0.1, 0, 0.05, 14, 0], b: [-0.12, 0, -0.03, -20, 10 * o] }]);
+      K.push([i, { h: [0.05 * w, -0.05, 0], r: [1, 8 * w, 5 * w], s: [4 + 3 * o, -8 * w, -8 * w], n: [12, 24, 12 + 4 * w], L: [0.27, 0.19, 0.44], Ly: [-0.5, 0.8, -0.15], Ln: [0.6, 0.2, 0.75], fL: "pinch", R: o ? [-0.33, 0.13, 0.17] : [-0.1, 0.275, 0.26], Ry: [0.75, 0.1, 0.55], Rn: [-0.25, 0.9, 0.2], fR: "pinch", a: [0.1, 0, 0.05, 14, 0], b: [-0.12, 0, -0.03, -20, 10 * o] }]);
     }
     return K;
   } },
@@ -343,11 +332,11 @@ const EMO = [
     [3.4, { h: [0, -0.03, 0], n: [0, 0, 0], s: [2, 0, 0], r: [0, 0, 0], R: [-0.27, -0.27, 0.1] }],
   ] },
   { id: "boy", n: "Boy", g: 1, bpm: 84, len: 8, pL: [0.5, -0.9, -0.2], pR: [-0.5, -0.9, -0.2], K: () => {
-    // both arms out at you, palms up: boy, if you don't
+    // both arms out at you, palms facing each other, thumbs on top: boy, if you don't
     const K = [], H_ = (x, y, z) => ({ L: [0.17 + x, 0.09 + y, 0.45 + z], R: [-0.17 - x, 0.09 + y, 0.45 + z] });
     for (let i = 0; i < 4; i++) {
       const q = i % 2 ? -1 : 1, t = i * 2;
-      K.push([t, { h: [0.02 * q, -0.13, 0.05], r: [15, 4 * q, 2 * q], s: [15, -4 * q, -2 * q], n: [-20, 6 * q, 8 * q], ...H_(0, 0, 0), Ly: [0.05, 0.12, 1], Ry: [-0.05, 0.12, 1], Ln: [0.12, -1, 0.05], Rn: [-0.12, -1, 0.05], fL: "open", fR: "open", a: [0.13, 0, 0.16, 10, 0], b: [-0.14, 0, -0.16, -26, 12] }]);
+      K.push([t, { h: [0.02 * q, -0.13, 0.05], r: [15, 4 * q, 2 * q], s: [15, -4 * q, -2 * q], n: [-20, 6 * q, 8 * q], ...H_(0, 0, 0), Ly: [0.05, 0.12, 1], Ry: [-0.05, 0.12, 1], Ln: [1, 0.12, 0.05], Rn: [-1, 0.12, 0.05], fL: "thumb", fR: "thumb", a: [0.13, 0, 0.16, 10, 0], b: [-0.14, 0, -0.16, -26, 12] }]);
       K.push([t + 0.35, { h: [0.02 * q, -0.17, 0.08], n: [-15, 6 * q, 9 * q], ...H_(0.01, -0.05, 0.01), Ly: [0.05, -0.02, 1], Ry: [-0.05, -0.02, 1] }]);
       K.push([t + 0.8, { h: [0.02 * q, -0.135, 0.055], n: [-21, 4 * q, 10 * q], ...H_(0.015, 0.012, 0) }]);
       K.push([t + 1.5, { h: [0.0, -0.14, 0.06], n: [-18, -2 * q, 2 * q], ...H_(0.005, -0.005, 0.005) }]);
@@ -357,15 +346,15 @@ const EMO = [
   { id: "tpose", n: "Assert dominance", g: 1, aura: 1, bpm: 60, len: 8, base: { L: [0.62, 0.21, 0.02], R: [-0.62, 0.21, 0.02], Ly: [1, 0, 0], Ry: [-1, 0, 0], Ln: [0, 1, 0], Rn: [0, 1, 0], fL: "flat", fR: "flat", a: [0.105, 0, 0, 8, 0], b: [-0.105, 0, 0, -8, 0], h: [0, 0.0, 0] }, pL: [0, 0, -1], pR: [0, 0, -1], K: () => [
     [0, { n: [0, 0, 0], h: [0, 0, 0] }], [2, { n: [-9, 0, 0], h: [0, 0.3, 0], a: [0.1, 0.3, 0, 6, 34], b: [-0.1, 0.3, 0, -6, 34] }], [4, { n: [9, 0, 0], h: [0, 0.36, 0], a: [0.1, 0.36, 0, 6, 40], b: [-0.1, 0.36, 0, -6, 40] }], [6, { n: [6, 0, 0], h: [0, 0.3, 0], a: [0.1, 0.3, 0, 6, 34], b: [-0.1, 0.3, 0, -6, 34] }],
   ] },
-  { id: "cry", n: "Cry about it", g: 1, bpm: 112, len: 9, pL: [0.8, -0.8, 0], pR: [-0.8, -0.8, 0], sk: (b) => { const x = ((b % 9) + 9) % 9; return x < 6 ? 5 * Math.max(0, eS(b * PI2 * 1.5)) : 0; }, K: () => {
+  { id: "cry", n: "Cry about it", g: 1, tears: 8, bpm: 112, len: 9, pL: [0.8, -0.8, 0], pR: [-0.8, -0.8, 0], sk: (b) => { const x = ((b % 12) + 12) % 12; return x < 8 ? 5 * Math.max(0, eS(b * PI2 * 1.5)) : 0; }, K: () => {
     // boo hoo: head down on one side, lip out, fists turning in her eyes, only the shoulders go. Then she drops the act
     const K = [], F_ = { a: [0.1, 0, 0.03, -9, 0], b: [-0.1, 0, 0.0, 9, 0] };
-    for (let i = 0; i < 3; i++) { const q = i % 2 ? -1 : 1; K.push([i * 2, { h: [0.01 * q, -0.07, -0.02], r: [3, 0, 1.5 * q], s: [17, 0, -2 * q], n: [15, 5 * q, 13 * q], L: [0.085, 0.36, 0.24], R: [-0.085, 0.36, 0.24], fL: "fist", fR: "fist", ...F_ }], [i * 2 + 1.5, { h: [0.01 * q, -0.08, -0.02] }]); }
-    K.push([6.1, { n: [14, 5, 13] }]);
-    K.push([6.8, { h: [0.04, -0.03, 0.02], r: [0, 3, 4], s: [-2, -5, -6], n: [-6, 0, 12], L: [0.27, -0.13, 0.24], R: [-0.27, -0.13, 0.24], Ly: [0.45, 0.12, 0.85], Ry: [-0.45, 0.12, 0.85], Ln: [0.3, -0.95, 0.1], Rn: [-0.3, -0.95, 0.1], fL: "relax", fR: "relax", a: [0.11, 0, 0.03, 8, 0], b: [-0.12, 0, 0, -18, 0] }], [7.3, { L: [0.285, -0.1, 0.25], R: [-0.285, -0.1, 0.25] }], [8.2, { n: [-4, 5, 15], h: [0.045, -0.035, 0.02], L: [0.28, -0.12, 0.25], R: [-0.28, -0.12, 0.25] }]);
+    for (let i = 0; i < 4; i++) { const q = i % 2 ? -1 : 1; K.push([i * 2, { h: [0.01 * q, -0.07, -0.02], r: [3, 0, 1.5 * q], s: [17, 0, -2 * q], n: [15, 5 * q, 13 * q], L: [0.085, 0.36, 0.24], R: [-0.085, 0.36, 0.24], fL: "fist", fR: "fist", ...F_ }], [i * 2 + 1.5, { h: [0.01 * q, -0.08, -0.02] }]); }
+    K.push([8.05, { n: [14, 5, 13] }]);
+    K.push([8.6, { h: [0.04, -0.03, 0.02], r: [0, 3, 4], s: [-2, -5, -6], n: [-6, 0, 12], L: [0.27, -0.13, 0.24], R: [-0.27, -0.13, 0.24], Ly: [0.45, 0.12, 0.85], Ry: [-0.45, 0.12, 0.85], Ln: [0.3, -0.95, 0.1], Rn: [-0.3, -0.95, 0.1], fL: "relax", fR: "relax", a: [0.11, 0, 0.03, 8, 0], b: [-0.12, 0, 0, -18, 0] }], [9.2, { L: [0.285, -0.1, 0.25], R: [-0.285, -0.1, 0.25] }], [10.6, { n: [-4, 5, 15], h: [0.045, -0.035, 0.02], L: [0.28, -0.12, 0.25], R: [-0.28, -0.12, 0.25] }]);
     return K;
   }, hd(r, s, b, H) {
-    const x = ((b % 9) + 9) % 9, w = x < 6.05 ? 1 : x < 6.5 ? 1 - sst((x - 6.05) / 0.45) : x > 8.45 ? sst((x - 8.45) / 0.55) : 0, m = s ? -1 : 1, k = hsc(r, s);
+    const x = ((b % 12) + 12) % 12, w = x < 8.05 ? 1 : x < 8.5 ? 1 - sst((x - 8.05) / 0.45) : x > 11.35 ? sst((x - 11.35) / 0.65) : 0, m = s ? -1 : 1, k = hsc(r, s);
     if (w <= 0) return 0;
     const t = b * PI2 * 0.75 + (s ? 0.9 : 0), a = 20 * eS(t) * D2R;
     emFace(r, m * (0.045 + 0.005 * eC(t)), 0.036 + 0.005 * eS(t), H.v, H.n);
@@ -375,7 +364,7 @@ const EMO = [
     H.v.addScaledVector(H.y, -0.078 * k).addScaledVector(H.n, 0.047 * k + 0.004);
     return w;
   } },
-  { id: "bye", n: "Kiss and bye", g: 1, bpm: 92, len: 6.6, once: 1, pR: [-0.8, -0.65, -0.1], pL: [0.8, 0.1, -1], base: { fL: "soft" }, K: () => [
+  { id: "bye", n: "Kiss and bye", g: 1, heart: 3.2, bpm: 92, len: 6.6, once: 1, pR: [-0.8, -0.65, -0.1], pL: [0.8, 0.1, -1], base: { fL: "soft" }, K: () => [
     [0, { h: [0.03, -0.03, 0], r: [0, 4, 4], s: [0, -5, -5], n: [2, 0, 5], R: [-0.24, -0.08, 0.24], fR: "soft", a: [0.12, 0, 0, 8, 0], b: [-0.13, 0, 0.09, -26, 0] }],
     // two fingers on her lips, looking at you
     [1.1, { h: [0.06, -0.035, 0], r: [0, 8, 7], s: [4, -8, -9], n: [9, -3, -5], R: [-0.1, 0.22, 0.26], Ry: [0.5, 0.85, 0], Rn: [-0.2, 0, 1], fR: "flat" }],
@@ -384,7 +373,7 @@ const EMO = [
     [3.0, { h: [0.0, -0.03, 0.05], r: [3, 0, 0], s: [7, 4, 2], n: [-8, -2, 6], R: [-0.1, 0.25, 0.35], Ry: [0.1, 0.12, 1], Rn: [0.05, -1, 0.15], fR: "flat" }],
     [3.7, { h: [-0.055, -0.035, 0.05], r: [2, -7, -7], s: [3, 9, 9], n: [-10, 0, 11], R: [-0.13, 0.22, 0.44], Ry: [0, 0.02, 1], fR: "open" }], [4.3, { n: [-9, 2, 12], R: [-0.14, 0.2, 0.45] }],
     [5.2, { h: [-0.06, -0.035, 0], r: [0, -8, -7], s: [0, 8, 8], n: [-3, 3, 7], R: [-0.3, -0.12, 0.1], fR: "soft" }],
-    [6.6, { h: [-0.05, -0.03, 0], n: [0, 2, 5] }],
+    [8, { h: [-0.05, -0.03, 0], n: [0, 2, 5] }],
   ], hd(r, s, b, H) {
     const hip = s ? sst(clamp((b - 4.45) / 0.9, 0, 1)) : sst(clamp(b / 0.7, 0, 1));
     if (hip > 0) { hipOn(r, s, H); return hip; }
@@ -398,23 +387,8 @@ const EMO = [
     return w;
   } },
   // ---- dances
-  { id: "passinho", n: "Passinho", g: 2, bpm: 132, beat: "funk", len: 8, bn: 0.05, bs: 2, K: () => {
-    const K = [], P_ = PASS;
-    for (let i = 0; i < 16; i++) {
-      const q = P_[i], o = P_[(i + 15) % 16], s = i % 2 ? -1 : 1, v = i % 4 < 2 ? 1 : -1, mv = (j) => (Math.hypot(q[j] - o[j], q[j + 1] - o[j + 1]) > 0.05 ? 1 : 0);
-      // each foot comes up on the way and lands on the beat
-      K.push([i / 2, { h: [q[6] - 0.03 * v, -0.11 + q[7], 0.02 * s], r: [10, q[8] * 1.2, -6 * v], s: [9 - 4 * s, -q[8] * 1.7, 12 * v], n: [-9 + 7 * s, q[8], -8 * v], a: [q[0], 0, q[1], q[2], q[1] > 0.1 ? -14 : 0], b: [q[3], 0, q[4], q[5], q[4] > 0.1 ? -14 : 0],
-        L: i > 7 && i < 12 ? [0.1 + 0.05 * s, 0.05, 0.3] : [0.29 - 0.04 * v, -0.06 + 0.14 * v * s, 0.25 + 0.1 * v], R: i > 11 ? [-0.06, 0.02 + 0.05 * s, 0.24] : [-0.29 - 0.04 * v, -0.06 - 0.14 * v * s, 0.25 - 0.1 * v], fL: i > 7 && i < 12 ? "point" : "soft", fR: i > 11 ? "flat" : "soft" }]);
-      const n = P_[(i + 1) % 16], la = Math.hypot(n[0] - q[0], n[1] - q[1]) > 0.05 ? 0.085 : 0, lb = Math.hypot(n[3] - q[3], n[4] - q[4]) > 0.05 ? 0.085 : 0, mid = (j) => (q[j] + n[j]) / 2;
-      K.push([i / 2 + 0.25, { a: [mid(0) + (la ? 0.03 : 0), la, mid(1), mid(2), la * 260], b: [mid(3) - (lb ? 0.03 : 0), lb, mid(4), mid(5), lb * 260] }]);
-    }
-    return K;
-  } },
-  { id: "shuffle", n: "Shuffle", g: 2, bpm: 128, beat: "house", len: 4, bn: 0.03, bs: 2, K: () => ehalf(1, [
-    [0, { h: [0.03, -0.1, 0.02], r: [9, 9, -3], s: [6, -17, 6], n: [-9, 7, -3], a: [0.1, 0, 0.17, 8, 0], b: [-0.1, 0, -0.2, -10, 22], L: [0.24, -0.02, 0.02], R: [-0.14, 0.12, 0.34], fL: "fist", fR: "fist" }],
-    [0.28, { h: [0.03, -0.03, 0], a: [0.1, 0, 0.05, 8, 0], b: [-0.1, 0.24, 0.02, -8, 20], r: [6, 0, 0] }],
-    [0.55, { h: [0.02, -0.04, 0], s: [2, 6, -4], n: [-4, -4, 3], a: [0.1, 0, -0.08, 8, 8], b: [-0.1, 0.38, 0.27, -8, 4], L: [0.18, 0.1, 0.24], R: [-0.2, 0.04, 0.2] }],
-  ]).concat([[2, {}]]).filter((q) => q[0] < 2), len2: 2 },
+  DANCE.passinho,
+  DANCE.shuffle,
   { id: "vogue", n: "Vogue", g: 2, bpm: 122, beat: "house", len: 8, pL: [0.8, 0.2, -0.4], pR: [-0.8, 0.2, -0.4], K: () => {
     const V_ = [
       { h: [0.08, -0.05, 0], r: [0, 10, 9], s: [-4, -12, -15], n: [-8, -26, 6], L: [0.1, 0.6, 0.06], Ly: [-0.95, 0.2, 0], Ln: [0.1, 1, 0.2], R: [-0.26, -0.18, 0.05], Ry: [0.5, -0.6, 0.4], Rn: [-0.7, -0.3, 0.6], fL: "flat", fR: "flat" },
@@ -426,29 +400,13 @@ const EMO = [
     [...V_, ...V_.map(emir)].forEach((v, i) => { K.push([i, { ...F_, ...v }]); K.push([i + 0.55, { h: [v.h[0] * 1.12, v.h[1] - 0.012, v.h[2]], n: [v.n[0] - 2, v.n[1] * 1.15, v.n[2]] }]); });
     return K;
   } },
-  { id: "wind", n: "Body roll", g: 2, bpm: 98, beat: "slow", len: 8, pL: [1, -0.1, -0.35], pR: [-1, -0.1, -0.35], K: () => ehalf(4, [
-    [0, { h: [0.06, -0.08, -0.05], r: [13, 7, 7], s: [-16, -6, -9], n: [-12, 6, 8], L: [0.2, 0.25, 0.2], fL: "soft", R: [-0.2, 0.1, 0.2], fR: "soft", a: [0.2, 0, 0.03, 20, 0], b: [-0.19, 0, 0.0, -22, 12] }],
-    [1, { h: [0.075, -0.12, 0.02], r: [2, 9, 9], s: [5, -8, -12], n: [4, 4, 9] }],
-    [2, { h: [0.05, -0.12, 0.06], r: [-11, 5, 6], s: [17, -4, -8], n: [12, 0, 5] }],
-    [3, { h: [0.0, -0.06, 0.02], r: [-3, 0, 0], s: [3, 0, 0], n: [-6, -4, 0] }],
-  ]), hd(r, s, b, H) {
-    // each hand goes down her neck, chest, waist and hip in turn, always just off the skin, and floats back up at arm's length
-    const x = ((((b + (s ? 0 : 4)) % 8) + 8) % 8) / 8, dn = x < 0.6, u = dn ? sst(x / 0.6) * 0.65 + (x / 0.6) * 0.35 : sst((x - 0.6) / 0.4), q = dn ? u : 1 - u, n = WPATH.length - 1, i = Math.min(n - 1, Math.floor(q * n)), f = q * n - i, a = WPATH[i], c = WPATH[i + 1], v = (j) => { const p0 = WPATH[Math.max(0, i - 1)][j], p3 = WPATH[Math.min(n, i + 2)][j]; return a[j] + 0.5 * f * (c[j] - p0 + f * (2 * p0 - 5 * a[j] + 4 * c[j] - p3 + f * (3 * (a[j] - c[j]) + p3 - p0))); };
-    emSkin(r, v(0), (s ? -1 : 1) * (v(1) + (dn ? 0 : 26 * eS(u * Math.PI))), H.v, H.n);
-    onSkin(r, s, H, 0.024 + (dn ? 0 : 0.17 * eS(u * Math.PI)), [v(2), v(3), 0.04]);
-    return 1;
-  } },
+  DANCE.wind,
+  // new ones only ever go on the end: other players are told the number of it
+  DANCE.smeeze,
+  DANCE.flex,
+  DANCE.jog,
 ];
-// down her body: height, angle from the front, fingers inward, fingers up
-const WPATH = [[1.33, 44, 0.45, 0.9], [1.25, 40, 0.75, 0.66], [1.16, 44, 0.95, 0.3], [1.05, 50, 0.95, -0.1], [0.96, 60, 0.8, -0.55], [0.87, 68, 0.45, -0.9]];
-for (const e of EMO) if (e.len2) e.len = e.len2;
-// passinho: left x z yaw, right x z yaw, hips x y, turn. Cross, open, heel out, cross the other way, then low swivels
-const PASS = [
-  [0.16, 0.0, 18, -0.16, 0.0, -18, 0, 0, 0], [-0.07, 0.14, -12, -0.1, -0.08, -18, -0.03, 0, -14], [0.24, 0.04, 30, -0.1, -0.02, -10, 0.04, 0, 6], [0.12, 0.26, 28, -0.12, -0.02, -18, 0.0, -0.03, 14],
-  [0.16, 0.0, 18, -0.16, 0.0, -18, 0, 0, 0], [0.1, -0.08, 18, 0.07, 0.14, 12, 0.03, 0, 14], [0.1, -0.02, 10, -0.24, 0.04, -30, -0.04, 0, -6], [0.12, -0.02, 18, -0.12, 0.26, -28, 0.0, -0.03, -14],
-  [0.2, 0.0, 46, -0.2, 0.0, -46, 0, -0.06, 0], [0.2, 0.0, -30, -0.2, 0.0, 30, 0, -0.09, 0], [0.24, 0.0, 46, -0.24, 0.0, -46, 0.03, -0.06, 10], [0.24, 0.0, -30, -0.24, 0.0, 30, -0.03, -0.09, -10],
-  [-0.04, 0.2, 0, -0.08, -0.12, -20, 0, -0.02, -18], [0.2, 0.02, 25, 0.04, 0.2, 0, 0, -0.02, 18], [0.08, -0.12, 20, 0.04, 0.2, 0, 0, -0.02, 18], [0.22, 0.05, 32, -0.22, 0.05, -32, 0, -0.05, 0],
-];
+for (const e of EMO) { const q = EMO_BPM[e.id]; e.bpm = q.bpm; e.len = q.len; }
 const EMOB = (e, t) => t * ((e.bpm || 120) / 60);
 // draws one on any body: yours and everybody else's. m: { t, sp, mx, mz, ph, S }
 function emoPose(r, i, m) {
@@ -464,6 +422,7 @@ function emoPose(r, i, m) {
   if (!r.gait) r.pl = 0;
   if (e.aura) auraOn(r);
   emoProp(r, e, b);
+  emoPix(r, e, b);
 }
 // how fast the feet go: a walk keeps its feet where they land, on the spot it follows the beat
 const emoW = (e, sp, US) => (e.id === "ninja" ? (sp > 0.5 ? gaitW(sp, US) : 0) : e.stp ? (sp > 0.5 ? (sp / (e.stp * US)) * Math.PI : ((e.bpm || 100) / 60) * Math.PI) : 0);
@@ -497,7 +456,7 @@ function emoProp(r, e, b) {
   const vi = !!(e && e.viol);
   if (vi && !r.Vi) {
     r.Vi = violin();
-    r.Vb = new T3.Mesh(new T3.BoxGeometry(0.004, 0.005, 0.26), new T3.MeshBasicMaterial({ color: 0xe8dcc8 }));
+    r.Vb = new T3.Mesh(new T3.BoxGeometry(0.006, 0.007, 0.42), new T3.MeshBasicMaterial({ color: 0xe8dcc8 }));
     r.root.add(r.Vi, r.Vb);
   }
   if (r.Vi) {
@@ -507,14 +466,15 @@ function emoProp(r, e, b) {
       const hold = (s, o) => { const h = r.hn[s].m; return o.set(s ? -0.028 : 0.028, 0.095, -0.05).multiplyScalar(h.scale.x).applyQuaternion(h.quaternion).add(h.position); };
       const a = hold(0, _ea), c = _ep.set(0.07, 0.235, 0.15).multiplyScalar(r.U).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
       _ev.subVectors(a, c).normalize();
-      const k = 1.25;
+      // its body sits on her collarbone, the neck of it ends in her fingers
+      const k = clamp(a.distanceTo(c) / 0.165, 1.2, 2.3);
       r.Vi.scale.setScalar(k);
-      r.Vi.position.copy(a).addScaledVector(_ev, -0.115 * k);
+      r.Vi.position.copy(c).addScaledVector(_ev, 0.035 * k);
       _ew.set(-0.25, 1, 0.1).applyQuaternion(r.c[B.chest]);
       r.Vi.quaternion.setFromRotationMatrix(_hM.makeBasis(_eh.crossVectors(_ew, _ev).normalize(), _ew.crossVectors(_ev, _eh).normalize(), _ev));
       const br = _eh.copy(r.Vi.position).addScaledVector(_ev, 0.03 * k).addScaledVector(_ew, 0.02 * k), h = hold(1, _ea);
       _ev.subVectors(br, h).normalize();
-      r.Vb.position.copy(h).addScaledVector(_ev, 0.11);
+      r.Vb.position.copy(h).addScaledVector(_ev, 0.18);
       r.Vb.quaternion.setFromUnitVectors(Z1_, _ev);
     }
   }
@@ -762,8 +722,8 @@ const EMOTE = {
   build() {
     const w = document.createElement("div");
     w.id = "emw";
-    const R = 42, G_ = ["On the move", "Toxic", "Dances"];
-    w.innerHTML = `<div class="r">${EMO.map((e, i) => { const a = (i + 0.5) * (360 / EMO.length) * D2R; return `<button type="button" data-i="${i}" class="g${e.g}" style="left:${(50 + R * Math.sin(a)).toFixed(2)}%;top:${(50 - R * Math.cos(a)).toFixed(2)}%">${e.n}</button>`; }).join("")}<div class="c"><span></span><b></b></div></div>`;
+    const R = 42, O_ = (this.O_ = EMO.map((_, i) => i).sort((x, y) => EMO[x].g - EMO[y].g || x - y)), G_ = ["On the move", "Toxic", "Dances"];
+    w.innerHTML = `<div class="r">${O_.map((i, n) => { const e = EMO[i], a = (n + 0.5) * (360 / EMO.length) * D2R; return `<button type="button" data-i="${i}" class="g${e.g}" style="left:${(50 + 55 * Math.sin(a)).toFixed(2)}%;top:${(50 - (R + (n % 2 && Math.abs(Math.cos(a)) > 0.95 ? 6 : 0)) * Math.cos(a)).toFixed(2)}%">${e.n}</button>`; }).join("")}<div class="c"><span></span><b></b></div></div>`;
     document.body.append(w);
     this.el = w;
     this.G_ = G_;
@@ -792,11 +752,11 @@ const EMOTE = {
     if (l > 130) { this.x *= 130 / l; this.y *= 130 / l; }
     if (l < 34) return;
     this.mv = 1;
-    const i = Math.floor((((Math.atan2(this.x, -this.y) / D2R) % 360) + 360) % 360 / (360 / EMO.length));
+    const i = this.O_[Math.min(EMO.length - 1, Math.floor((((Math.atan2(this.x, -this.y) / D2R) % 360) + 360) % 360 / (360 / EMO.length)))];
     if (i !== this.i) { this.i = i; this.draw(); AU.play("tick", 0.3, 1.3); }
   },
   draw() {
-    this.el.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === this.i));
+    this.el.querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.i === this.i));
     this.el.querySelector(".c span").textContent = this.G_[EMO[this.i].g];
     this.el.querySelector(".c b").textContent = EMO[this.i].n;
   },
@@ -857,5 +817,6 @@ const EMOTE = {
   step(dt) {
     tomStep(dt);
     auraStep(dt);
+    pixStep(dt);
   },
 };
