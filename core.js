@@ -451,6 +451,7 @@ class Rig {
     this.rt = 0;
     this.ox = 0;
     this.oxp = this.oyp = 0;
+    if (typeof handsOn === "function") handsOn(this);
   }
   hide(b, on = 1) {
     for (const i of this.kids[b]) this.hid[i] = on;
@@ -468,7 +469,7 @@ class Rig {
     this.gy = 0;
     this.push = -1;
     this.soft = 0.5;
-    this.mn = this.rt = 0;
+    this.mn = this.rt = this.abs = 0;
   }
   place(x, z, yaw, sc = 1) {
     const a = this.at;
@@ -678,7 +679,7 @@ class Rig {
       want = -m;
       rt = want > this.drop ? 120 : 32;
     } else if (this.pl === 2) want = -Math.min(this.drawn(0).y, this.drawn(1).y);
-    else want = ground && !this.gait ? -Math.min(fy(B.ftL), fy(B.ftR)) : -this.lo;
+    else want = ground && !this.gait && !this.abs ? -Math.min(fy(B.ftL), fy(B.ftR)) : -this.lo;
     const kd = 1 - Math.exp(-dt * rt);
     if (this.pin || this.sup || this.stiff || init) {
       const d0 = this.drop;
@@ -1254,6 +1255,7 @@ class Rig {
   }
   dispose() {
     this.mat.dispose();
+    if (this.hn) for (const h of this.hn) h.m.material.dispose();
     if (this.tm) {
       this.tm.geometry.dispose();
       this.tm.material.dispose();

@@ -32,6 +32,7 @@ const opt = {
   nums: SAVE.get("nums", 1),
   blur: SAVE.get("blur", 1),
   hint: SAVE.get("hint", 1),
+  fd: SAVE.get("fd", 1),
 };
 // ---------------------------------------------------------------- keys: every action can be moved
 const ACT = [

@@ -1616,6 +1616,7 @@ const OPT = [
     ["View", "fp", ["Third person", "First person"]],
     ["X sensitivity", "sx", 0.1, 5, 0.01, 1],
     ["Y sensitivity", "sy", 0.1, 5, 0.01, 1],
+    ["Hook key also dashes", "fd", ["Off", "On"]],
     ["Field of view", "fov", 70, 115, 1, 1],
     ["Aim help", "aid", 0, 1.6, 0.1, 0, "Story and co-op only. 1v1 and FFA are the same for everyone."],
   ],

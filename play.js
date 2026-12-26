@@ -434,6 +434,11 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   };
   put(rig.sw, 0, B.haR, rig.blade, 1);
   put(rig.sw2, 0, B.haL, rig.blade2, -1);
+  if (rig.hn) {
+    const po = rig.gk && GUNS[rig.gk].pose;
+    rig.lh2 = !relax && (po === "rifle" || po === "pistol");
+    handsTick(rig, sl || block);
+  }
 }
 // air tearing off the hands and heels when she is really moving
 const WB = [B.haL, B.haR, B.ftL, B.ftR];
@@ -992,7 +997,7 @@ function canHang(r, s, dir) {
   return true;
 }
 // ---------------------------------------------------------------- grab: throw the blade at the nearest rail, wire, chain or wall and let it pull you in
-const GR_ = 14,
+const GR_ = 18,
   gv = V3(),
   gw = V3();
 function railNear(r, o) {
@@ -1015,7 +1020,7 @@ function railNear(r, o) {
   return [Math.sqrt(bd), bs];
 }
 // F goes where you look. How far off the crosshair a thing can be, in radians: tight up close, tighter far away
-const hookCone = (l) => clamp(0.24 - l * 0.011, 0.085, 0.2);
+const hookCone = (l) => clamp(0.3 - l * 0.0105, 0.105, 0.25);
 // the spot on a rail closest to the line of sight
 function railLook(r, o, f) {
   let ba = 9,
@@ -1089,7 +1094,7 @@ function findGrab() {
 }
 function doGrab() {
   const p = P;
-  if (p.grab || p.grCd > 0 || p.gLock > 0 || G.time < (p.born || 0) + 0.8 || p.stunT > 0 || p.sigA || !p.alive) return false;
+  if (p.grab || p.grCd > 0 || p.gLock > 0 || G.time < (p.born || 0) + 0.5 || p.stunT > 0 || p.sigA || !p.alive) return false;
   const g = findGrab();
   if (!g) return false;
   p.rail = null;
@@ -1105,7 +1110,7 @@ function doGrab() {
   p.ground = false;
   p.air = 0.5;
   p.grCd = 0.3;
-  p.gLock = 0.9;
+  p.gLock = 0.5;
   squash(5);
   AU.play("chain", 0.7, 1.5);
   AU.play("whoosh", 0.4, 1.3);
@@ -3061,7 +3066,7 @@ function updP(dt) {
     if (I.grab) {
       I.grab = 0;
       if (p.rail) railFlip();
-      else if (!doGrab()) AU.play("tick", 0.35, 0.8);
+      else if (!doGrab()) opt.fd ? (I.dash = 1) : AU.play("tick", 0.35, 0.8);
     }
     const IB = I.block;
     if (IB && !p.block) p.blockT = G.time;
@@ -3096,7 +3101,7 @@ function updP(dt) {
   p.sprint = (!TOUCH || Math.hypot(I.x, I.y) > 0.8) && w.lengthSq() > 0.2 && !p.block && p.zm < 0.3 && I.y > -0.2 ? 1 : 0;
   const top = (p.block ? 5 : p.zm > 0.4 ? 6 : p.sprint ? 13.6 : 9.2) * (p.rage > 0 ? 1.15 : 1) * (GN.spd || 1) * (p.mute > 0 ? 0.7 : 1);
   EMOTE.tick(dt, w);
-  if (!p.emo && RG.Lm) RG.Lm.visible = false;
+  if (!p.emo && RG.fg) emoOff(RG);
   const EM = p.emo && EMO[p.emo.i];
   if (EM) p.sprint = 0;
   if (p.auto > 0) {
