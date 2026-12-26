@@ -29,16 +29,28 @@ const G = {
     uT: { value: 0 },
   },
 };
+// the net over skirts, coat tails and long hair (cloth.js). It moves the point and leans the normal with it
+const CLVS = `attribute vec3 cl; uniform vec3 uC[141]; uniform vec2 uCh;
+vec3 cloth(vec3 dn,inout vec3 n){
+ float h=step(1.5,cl.z),nc=mix(16.,9.,h),o=96.*h,u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0,u1=mod(u0+1.,nc);
+ vec3 a=mix(uC[int(o+v0*nc+u0+.5)],uC[int(o+v0*nc+u1+.5)],fu),b=mix(uC[int(o+(v0+1.)*nc+u0+.5)],uC[int(o+(v0+1.)*nc+u1+.5)],fu);
+ n=normalize(n-dn*dot(b-a,n)/mix(uCh.x,uCh.y,h)); return mix(a,b,fv);}`;
 const VS = `
 attribute vec4 acol; varying vec2 vUv; varying vec4 vC; varying vec3 vL,vN,vV; varying float vF;
 uniform vec3 uLC[6]; uniform vec4 uLP[6]; uniform vec2 uRes; uniform float uFogD,uBaked;
 #ifdef SKIN
 attribute vec2 bi,bw; uniform mat4 bones[17];
 #endif
+#ifdef CLOTH
+${CLVS}
+#endif
 void main(){
  vec4 p=vec4(position,1.); vec3 n=normal;
  #ifdef SKIN
  mat4 m=bones[int(bi.x+.5)]*bw.x+bones[int(bi.y+.5)]*bw.y; p=m*p; n=mat3(m)*n;
+ #endif
+ #ifdef CLOTH
+ if(cl.z>.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n);
  #endif
  vec4 w=modelMatrix*p; vec3 N=normalize(mat3(modelMatrix)*n);
  vec3 l; vC=acol;
@@ -451,6 +463,7 @@ class Rig {
     this.rt = 0;
     this.ox = 0;
     this.oxp = this.oyp = 0;
+    if (typeof clothOn === "function") clothOn(this);
     if (typeof handsOn === "function") handsOn(this);
   }
   hide(b, on = 1) {
@@ -782,6 +795,7 @@ class Rig {
         o = i * 16;
       for (let j = 0; j < 16; j++) e[j] = A0[o + j] + (A1[o + j] - A0[o + j]) * a;
     }
+    if (this.cl) clothMix(this, a);
     for (const c of this.root.children)
       if (c !== this.mesh && c !== this.tm) {
         if (!c._p1) {
@@ -1139,6 +1153,7 @@ class Rig {
     this.root.add(this.tm);
   }
   tails(dt, pos, q, cam) {
+    if (this.cl) clothTick(this, dt, pos, q);
     if (!this.tl) return;
     const sc = this.root.scale.x,
       iq = _tq.copy(q).conjugate();
@@ -3368,6 +3383,110 @@ POSE.leap = (r, vy, st, lead, ph) => {
     o[35] += 0.22 * Math.cos(ph * 1.6) * f;
   }
   lay(r, o);
+};
+// ---------------------------------------------------------------- one flight, from push to floor
+// Rising, tricks and falling are one pose with one memory. A trick is not played, it is driven: how far round she is (u) follows how fast
+// she moves up or down and how long she still has. Whatever she was doing when something new starts fades out of the new move.
+const TW_ = CK.length + 24,
+  _fa = new Float64Array(TW_),
+  _fb = new Float64Array(TW_),
+  wrapD = (a) => a - 360 * Math.round(a / 360);
+// q: the trick { n, u, s, a }. h: how far the floor is, g: how hard she is pulled down. Returns true once she is round
+function spinTick(q, dt, vy, h, g = 28) {
+  if (q.u === undefined) q.u = q.s = q.a = 0;
+  q.a += dt;
+  const T = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, h))) / g,
+    left = clamp(Math.min(T - 0.13, (q.n === 7 || q.n === 4 ? 1.02 : 0.88) - q.a), 0.05, 1),
+    // slow while she shoots up, quickest where she hangs, opening out before the floor
+    want = Math.min(3, (((1 - q.u) * 1.3) / left) * (0.8 + 0.4 * Math.exp((-vy * vy) / 30)));
+  q.s += (want - q.s) * (1 - Math.exp(-dt * (q.u > 0.7 ? 22 : 12)));
+  q.u = Math.min(1, q.u + q.s * dt);
+  return q.u > 0.985;
+}
+// x: { dt, vy, st, lead, run, ph, n, u, mx, mz }. Returns how much of the pose is the trick
+POSE.flight = (r, x) => {
+  const S = r.fly || (r.fly = { o: new Float64Array(TW_), d: new Float64Array(TW_), t: 9, T: 0.2, vy: 0, run: 0, ms: -9, k: "", u: 0 }),
+    cold = r.ms - S.ms > 2, // she comes from the ground, a rail, a wall
+    tk = x.n >= 0,
+    key = (tk ? "t" + x.n : "a") + (x.st & 3) + (x.lead < 0 ? 1 : 0);
+  S.ms = r.ms;
+  if (cold) {
+    S.vy = x.vy;
+    S.run = x.run ? 1 : 0;
+    S.u = tk ? x.u : 0;
+  }
+  // what she shows of her speed lags behind it: a kick in the air bends her before it lifts her
+  S.vy += (x.vy - S.vy) * (1 - Math.exp(-x.dt * 13));
+  S.run += ((x.run ? 1 : 0) - S.run) * (1 - Math.exp(-x.dt * 9));
+  S.u += ((tk ? x.u : 1) - S.u) * (1 - Math.exp(-x.dt * 60));
+  const o = _fa,
+    vy = S.vy,
+    lp = vy > -5 ? vU(vy) : lerp(0.56, 1, clamp((-vy - 5) / 16, 0, 1));
+  sample(AIRS[x.st & 3], vU(vy), o);
+  if (S.run > 0.01) {
+    sample(LEAP[x.st & 3], lp, _fb);
+    if (x.lead < 0) mirO(_fb);
+    for (let i = 0; i < TW_; i++) o[i] = lerp(o[i], _fb[i], S.run);
+  }
+  if (x.ph) {
+    // a long fall: the legs go on running, the hands catch at the air
+    const f = clamp((-vy - 9) / 8, 0, 1),
+      s = Math.sin(x.ph),
+      c = Math.cos(x.ph);
+    o[16] += s * 0.45 * f;
+    o[19] += c * 0.35 * f;
+    o[22] -= s * 0.45 * f;
+    o[25] -= c * 0.35 * f;
+    o[29] += 0.22 * Math.sin(x.ph * 1.7) * f;
+    o[35] += 0.22 * Math.cos(x.ph * 1.6) * f;
+  }
+  let w = 0;
+  if (tk) {
+    const t = TRK[x.n] || TRK[0],
+      m = t.m ? (x.mx < 0 ? -1 : 1) : x.mx < -0.5 ? -1 : 1,
+      u = S.u;
+    w = sst(u / 0.2) * (1 - sst((u - 0.76) / 0.24));
+    // the trunk turns first, the legs follow, the arms come last
+    sample(t.c, u, _fb);
+    const rx = _fb[0],
+      ry = _fb[1] * m,
+      rz = _fb[2] * m;
+    for (let i = 3; i < 14; i++) o[i] = lerp(o[i], _fb[i], w);
+    sample(t.c, clamp(u - 0.03, 0, 1), _fb);
+    for (let i = 14; i < 26; i++) o[i] = lerp(o[i], _fb[i], w);
+    sample(t.c, clamp(u - 0.07, 0, 1), _fb);
+    for (let i = 26; i < 38; i++) o[i] = lerp(o[i], _fb[i], w);
+    o[0] = o[0] * (1 - w) + rx;
+    o[1] = o[1] * (1 - w) + ry;
+    o[2] = o[2] * (1 - w) + rz;
+    S.sg = [Math.sign(TRK[x.n].c.V[TRK[x.n].c.V.length - 1][0]), Math.sign(TRK[x.n].c.V[TRK[x.n].c.V.length - 1][1] * m), Math.sign(TRK[x.n].c.V[TRK[x.n].c.V.length - 1][2] * m)];
+  }
+  if (cold) S.t = 9;
+  else if (S.k !== key) {
+    // something new: remember the difference and let it die out
+    S.t = 0;
+    S.T = 0.24;
+    for (let i = 0; i < TW_; i++) {
+      let d = S.o[i] - o[i];
+      if (i < 3) {
+        d = wrapD(d);
+        // half way round already: she goes on round, never back
+        if (S.sg && S.half && S.sg[i] && d * S.sg[i] > 50) d -= 360 * S.sg[i];
+        if (Math.abs(d) > 90) S.T = 0.38;
+      }
+      S.d[i] = d;
+    }
+  }
+  S.k = key;
+  S.half = tk && S.u < 0.95;
+  if (S.t < S.T) {
+    S.t += x.dt;
+    const f = 1 - sst(S.t / S.T);
+    for (let i = 0; i < TW_; i++) o[i] += S.d[i] * f;
+  }
+  S.o.set(o);
+  lay(r, o);
+  return w;
 };
 // both legs reaching down, soft in the knee
 const DOWN = clip([

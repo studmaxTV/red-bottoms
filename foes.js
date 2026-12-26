@@ -383,6 +383,7 @@ class Human extends Foe {
   constructor(p, k, sc = 1) {
     super(p);
     this.rig = new Rig(k);
+    this.rig.warm = 1;
     this.pts = 1;
     this.g = this.rig.root;
     sc *= sc > 1.5 ? 1.06 : BIG;
@@ -456,9 +457,9 @@ class Human extends Foe {
       const vy = this.vel.y;
       if (vy < -2.5) {
         const t = Math.max(0, this.pos.y - floorY(this.pos)) / -vy;
-        POSE.leap(r, vy, 1, 1);
+        POSE.flight(r, { dt, vy, st: 1, lead: 1, run: sp > 3, ph: 0, n: -1 });
         if (t < 0.24) POSE.reach(r, sst(1 - t / 0.24), 1, sp, lx, lz);
-      } else sp > 3 ? POSE.leap(r, vy, 1, 1) : POSE.air(r, vy);
+      } else POSE.flight(r, { dt, vy, st: 1, lead: 1, run: sp > 3, ph: 0, n: -1 });
       this.gnd = false;
     } else if (sp > (this.gt_ ? 0.6 : 0.9)) {
       if (!this.gt_) this.ph = wasG === false ? 0 : r.tag0 === "idle" ? 0.7 : matchPh(r, Math.max(sp, 2), lx, lz, this.sc);
@@ -497,11 +498,12 @@ class Human extends Foe {
       if (!this.dead && !(DU && DU.e === this)) POSE.broke(r, this.bkT);
     }
     r.solve(dt, this.swat > 0 ? 40 : k, this.gnd);
+    if (r.warm) settle(r, k, this.gnd);
     this.puthd();
     this.g.position.copy(this.pos);
     this.g.rotation.set(0, this.yaw, 0);
     this.g.visible = true;
-    if (r.tm) r.tails(dt, this.pos, _yq.setFromAxisAngle(UP, this.yaw), CAM.position);
+    if (r.tm || r.cl) r.tails(dt, this.pos, _yq.setFromAxisAngle(UP, this.yaw), CAM.position);
     const f = this.fl * 0.8,
       cd = Math.hypot(this.pos.x - CAM.position.x, Math.max(0, Math.abs(this.pos.y + 1 - CAM.position.y) - 0.8), this.pos.z - CAM.position.z),
       nr = opt.fp ? 0.7 * (1 - clamp((cd - 0.5) / 0.4, 0, 1)) : 0.8 * (1 - clamp((cd - 0.9) / 1, 0, 1)),

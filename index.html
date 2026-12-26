@@ -10,7 +10,7 @@
     <meta property="og:title" content="Red Bottoms" />
     <meta property="og:description" content="Wires, wall runs, guns and blades. Join the room." />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <link rel="stylesheet" href="fonts/fonts.css?v=90" />
+    <link rel="stylesheet" href="fonts/fonts.css?v=92" />
     <style>
       :root {
         --r: #ff3346;
@@ -453,7 +453,7 @@
       };
     </script>
     <script>paintTitle();</script>
-    <script async src="heel.js?v=90" onload="heelOn()"></script>
+    <script async src="heel.js?v=92" onload="heelOn()"></script>
     <div id="shade"></div>
     <div id="grain"></div>
     <canvas id="hl" aria-hidden="true"></canvas>
@@ -1010,15 +1010,6 @@
           white-space: normal;
           text-wrap: balance;
         }
-        #mto {
-          min-width: 0 !important;
-        }
-        #mft .sm {
-          padding: 4px 5px !important;
-        }
-        #mft {
-          flex-wrap: nowrap !important;
-        }
       }
       @media (max-height: 430px) and (min-aspect-ratio: 1/1) {
         #gal.on {
@@ -1196,440 +1187,19 @@
       #mine {
         font-size: clamp(14px, min(1vw, 1.7vh), 34px);
       }
-      #mhl {
-        position: absolute;
-        left: 2em;
-        top: 1em;
-      }
-      #mhl h2 {
-        font-size: 3.4em;
-        text-shadow:
-          0 0.06em 0 #000,
-          0 0 0.4em #000;
-      }
-      #mst {
-        font: 400 max(16px, 1.2em)/1.2 var(--sc);
-        text-shadow:
-          0 1px 0 #000,
-          0 0 6px #000;
-        min-height: 1.2em;
-      }
-      #mct {
-        position: absolute;
-        left: 0;
-        width: 46%;
-        bottom: 1em;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 0.4em;
-      }
-      #mct .sm {
-        font-size: max(18px, 1.35em);
-        text-shadow:
-          0 1px 0 #000,
-          0 0 8px #000;
-      }
-      #mct .on {
-        color: #ff8f8b;
-        text-decoration-color: var(--r);
-      }
-      #mct .zz {
-        width: 48px;
-        height: 48px;
-        font-size: 0;
-        background:
-          url(ui_coin.webp) center/100% 100%,
-          radial-gradient(#1d0d12e0 66%, #0000 67%);
-        display: grid;
-        place-items: center;
-      }
-      #mct .zz::after {
-        content: "";
-        width: 18px;
-        height: 18px;
-        background: linear-gradient(var(--w), var(--w)) center/100% 3px no-repeat;
-      }
-      #mzi::after {
-        background:
-          linear-gradient(var(--w), var(--w)) center/100% 3px no-repeat,
-          linear-gradient(var(--w), var(--w)) center/3px 100% no-repeat !important;
-      }
-      #mct .zz:focus-visible {
-        border-radius: 50%;
-      }
-      #mpn {
-        position: absolute;
-        right: 1.6em;
-        top: 2.4vh;
-        bottom: 2.4vh;
-        width: min(52em, 56vw);
-        display: flex;
-        flex-direction: column;
-        border-width: 3em !important;
-        border-image-width: 3em !important;
-      }
-      #mhd {
-        display: flex;
-        align-items: center;
-        gap: 0.8em;
-        margin: -0.7em 0 0;
-        flex: none;
-      }
-      #mnm {
-        font-size: 2.9em;
-        white-space: nowrap;
-      }
-      #mhd .nmi {
-        height: 44px;
-      }
-      #mtx {
-        font-size: max(15px, 1.1em);
-        line-height: 1.2;
-        color: #e3d3ba;
-        min-height: 1.2em;
-        margin-bottom: 0.4em;
-        flex: none;
-      }
-      #mbd {
-        flex: 1;
-        min-height: 0;
-        display: grid;
-        grid-template-columns: minmax(0, 15.5em) minmax(0, 1fr);
-        gap: 1.1em;
-        border: solid #cbb89c99;
-        border-width: 1px 0;
-        padding: 0.3em 0;
-      }
-      #msl {
-        overflow: auto;
-        touch-action: pan-y;
-        display: flex;
-        flex-direction: column;
-        scrollbar-color: #cbb89c #0a0407;
-        scrollbar-width: thin;
-        padding: 2px;
-      }
-      #msl button {
-        flex: 1 0 auto;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 0.6em;
-        min-height: max(2.3em, 40px);
-        padding: 0 0.6em;
-        text-align: left;
-        border-top: 1px solid #cbb89c33;
-        font: 400 max(15px, 1.12em)/1.05 var(--sc);
-        background: #0a040766;
-      }
-      #msl b {
-        font-weight: 400;
-        white-space: nowrap;
-      }
-      #msl span {
-        color: #d9c3a8;
-        font-size: max(14px, 0.9em);
-        text-align: right;
-      }
-      #msl .sw {
-        width: 2.2em;
-        height: 1.25em;
-      }
-      #msl .on {
-        background: linear-gradient(90deg, #7d0716, #3a0710);
-      }
-      #msl button:focus,
-      #msl button:hover {
-        outline: 1px solid var(--r);
-        outline-offset: -2px;
-        color: #ffb3b0;
-      }
       .sw {
         display: block;
         background: var(--c);
         border: 1px solid #efe2ca;
         box-shadow: inset 0 0 0 2px #0a0407;
       }
-      #mrt {
-        min-height: 0;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      #mon {
-        font-size: 2.2em;
-        margin: 0.05em 0 0.15em;
-        flex: none;
-      }
-      #mop {
-        flex: 1;
-        overflow: auto;
-        touch-action: pan-y;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(max(9.4em, 120px), 1fr));
-        grid-auto-rows: min-content;
-        gap: 0.45em;
-        padding: 3px;
-        scrollbar-color: #cbb89c #0a0407;
-        scrollbar-width: thin;
-      }
-      #mop button {
-        position: relative;
-        background: var(--k) url(ui_wood.webp) center;
-        border: 1px solid #7c6a58;
-        min-height: max(4.2em, 56px);
-        padding: 0.4em 0.5em;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.3em;
-        text-align: center;
-      }
-      #mop b {
-        font: 400 max(15px, 1.12em)/1.1 var(--sc);
-      }
-      #mop span {
-        font-size: max(14px, 1em);
-        line-height: 1.2;
-        color: #dcc9ae;
-      }
-      #mop .on {
-        border-color: var(--w);
-        background:
-          linear-gradient(#7d0716d8, #4a040fd8),
-          url(ui_wood.webp) center;
-        outline: 1px solid var(--w);
-        outline-offset: -4px;
-      }
-      #mop button:focus,
-      #mop button:hover {
-        border-color: var(--r);
-        outline: 2px solid var(--r);
-        outline-offset: -4px;
-      }
-      #mop.co {
-        grid-template-columns: repeat(auto-fill, minmax(max(6.6em, 84px), 1fr));
-      }
-      #mop .sw {
-        width: 100%;
-        height: 2.7em;
-      }
-      #mop.po {
-        grid-template-columns: repeat(auto-fill, minmax(max(14em, 170px), 1fr));
-      }
-      #mop.po b {
-        font: 400 1.7em/1 var(--bl);
-      }
-      #mop.st {
-        grid-template-columns: 1fr;
-      }
-      #mop .bl {
-        width: 100%;
-        height: 0.8em;
-        border: 1px solid #cbb89c;
-        background: linear-gradient(90deg, #c30f24 calc(var(--v) * 100%), #0a0407 0);
-      }
-      #mop.st button {
-        min-height: 48px;
-      }
-      #mft {
-        display: flex;
-        align-items: center;
-        gap: 0.2em 0.6em;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        margin: 0.4em 0 -0.8em;
-        flex: none;
-      }
-      #mft .sm {
-        font-size: max(17px, 1.25em);
-        min-height: 46px;
-        padding: 4px 8px;
-      }
-      #mft .sm:disabled {
-        opacity: 0.45;
-      }
-      #mto {
-        font: 400 max(17px, 1.25em)/1.1 var(--sc);
-        min-width: 7.4em;
-        text-align: center;
-      }
-      #mft .big {
-        font-size: max(19px, 1.4em);
-        min-height: 46px;
-        padding: 2px 1em 5px;
-      }
-      #mft > div {
-        display: flex;
-        align-items: center;
-      }
-      #mbk {
-        position: absolute;
-        left: 1.6em;
-        bottom: 1em;
-      }
       @media (max-width: 1100px) and (min-aspect-ratio: 1/1), (max-height: 600px) and (min-aspect-ratio: 1/1) {
-        #mct {
-          width: 44%;
-          padding-left: 60px;
-        }
-        #mct .sm {
-          padding: 6px 6px;
-        }
-        #mhl h2 {
-          font-size: 30px;
-        }
-        #mpn {
-          right: 8px;
-          width: 56vw;
-        }
-        #mbd {
-          gap: 8px;
-          grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-        }
-        #msl span {
-          display: none;
-        }
-        #mbk {
-          left: 6px;
-          bottom: 4px;
-        }
-        #mhl {
-          left: 14px;
-          top: 8px;
-        }
       }
       @media (max-height: 430px) and (min-aspect-ratio: 1/1) {
-        #mpn {
-          top: 3px;
-          bottom: 3px;
-          border-width: 18px !important;
-          border-image-width: 18px !important;
-        }
-        #mtx,
-        #mon {
-          display: none;
-        }
-        #mnm {
-          font-size: 26px;
-        }
-        #mhd {
-          margin: -10px 0 0;
-        }
-        #mhd .sm {
-          min-height: 44px;
-          padding: 2px 8px;
-          font-size: 17px;
-        }
-        #mft {
-          margin: 0 0 -12px;
-          flex-wrap: nowrap;
-        }
-        #mft .sm {
-          padding: 2px 4px;
-          font-size: 16px;
-        }
-        #mft .ar {
-          width: 30px;
-        }
-        #mto {
-          min-width: 0;
-          font-size: 16px;
-          white-space: nowrap;
-        }
-        #mft .big {
-          font-size: 17px;
-          padding: 0 12px 3px;
-        }
-        #mct {
-          bottom: 0;
-          padding-left: 64px;
-          gap: 0;
-        }
-        #mct .sm {
-          font-size: 16px;
-        }
       }
       @media (max-aspect-ratio: 1/1) {
         .mn.s-mine #shade {
           background: linear-gradient(180deg, #050103b0, #0000 16%);
-        }
-        #mhl {
-          left: 12px;
-          top: 6px;
-        }
-        #mhl h2 {
-          font-size: 32px;
-        }
-        #mpn {
-          left: 8px;
-          right: 8px;
-          width: auto;
-          top: auto;
-          bottom: 6px;
-          height: 56vh;
-          border-width: 20px !important;
-          border-image-width: 20px !important;
-        }
-        #mct {
-          width: auto;
-          left: auto;
-          right: 4px;
-          bottom: auto;
-          top: 44px;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 0;
-        }
-        #mct .sm {
-          font-size: 18px;
-        }
-        #mbk {
-          left: 4px;
-          bottom: auto;
-          top: calc(44vh - 60px);
-        }
-        #mhd {
-          margin: -8px 0 0;
-        }
-        #mnm {
-          font-size: 28px;
-        }
-        #mhd .sm {
-          min-height: 44px;
-        }
-        #mbd {
-          grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-          gap: 4px;
-        }
-        #msl {
-          flex-direction: row;
-          overflow: auto hidden;
-          touch-action: pan-x;
-          gap: 4px;
-        }
-        #msl button {
-          flex: none;
-          min-height: 46px;
-          border: 1px solid #cbb89c66;
-          padding: 0 12px;
-          font-size: 16px;
-        }
-        #msl span,
-        #msl .sw {
-          display: none;
-        }
-        #mon {
-          display: none;
-        }
-        #mop {
-          grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-        }
-        #mft {
-          margin: 2px 0 -10px;
-          gap: 0 4px;
         }
       }
       @media (max-height: 430px) and (min-aspect-ratio: 1/1) {
@@ -1681,13 +1251,7 @@
           display: none;
         }
       }
-      #mst {
-        max-width: 44vw;
-      }
       @media (max-width: 700px) and (min-aspect-ratio: 1/1) {
-        #mhl h2 {
-          font-size: 22px !important;
-        }
         #cpn {
           width: 49vw !important;
         }
@@ -1709,25 +1273,8 @@
         }
       }
       @media (max-aspect-ratio: 1/1) {
-        #mst {
-          max-width: 62vw;
-        }
-      }
-      #mop .th {
-        width: min(7.4em, 100%);
-        aspect-ratio: 1;
-        display: block;
-        background: #0a0407;
-        border: 1px solid #7c6a58;
-        opacity: 0.35;
-      }
-      #mop .th.ok {
-        opacity: 1;
       }
       @media (max-height: 620px), (max-aspect-ratio: 1/1) {
-        #mop .th {
-          width: min(74px, 100%);
-        }
       }
     </style>
     <section id="classes" class="scr">
@@ -1778,34 +1325,29 @@
       <button class="bk" id="gbk">Back</button>
     </section>
     <section id="mine" class="scr">
-      <div id="mhl">
-        <h2>Make your own</h2>
-        <p id="mst" role="status"></p>
-      </div>
-      <div id="mct">
-        <button class="sm on" id="mid1">Stand</button><button class="sm" id="mid2">Run</button><button class="zz" id="mzo">Zoom out</button
-        ><button class="zz" id="mzi">Zoom in</button>
-      </div>
-      <div id="mpn" class="pnl">
-        <div id="mhd">
+      <div id="mwh">
+        <canvas id="mfc" width="288" height="288" role="img" aria-label="Her portrait"></canvas>
+        <div>
           <h2 id="mnm"></h2>
+          <p id="mto" class="cap"></p>
           <button class="sm" id="mrn">Rename</button>
         </div>
-        <p id="mtx"></p>
-        <div id="mbd">
-          <nav id="msl"></nav>
-          <div id="mrt">
-            <h3 id="mon"></h3>
-            <div id="mop"></div>
-          </div>
+      </div>
+      <nav id="mgr" class="ls" aria-label="Parts"></nav>
+      <div id="mbr">
+        <div id="msb"></div>
+        <div id="mrw">
+          <button id="mpv" aria-label="Previous"><img id="mi0" alt="" /></button>
+          <button id="mnv" role="spinbutton" aria-label="Piece"><img id="mi1" alt="" /><b id="mnn"></b></button>
+          <button id="mnx" aria-label="Next"><img id="mi2" alt="" /></button>
         </div>
-        <div id="mft">
-          <div><button class="sm" id="mra">Randomise</button><button class="sm" id="mun">Undo</button></div>
-          <div>
-            <button class="ar l" id="mtl">Previous class</button><span id="mto"></span><button class="ar" id="mtr">Next class</button
-            ><button class="big" id="msv">Save</button>
-          </div>
-        </div>
+        <div id="mtk" aria-hidden="true"></div>
+        <div id="mco"><div id="mcl"></div><div id="msw"></div></div>
+        <p id="mst" role="status"></p>
+      </div>
+      <div id="mac">
+        <button class="sm" id="mfl" aria-pressed="false">Whole body</button><button class="sm" id="mru" aria-pressed="false">Run</button
+        ><button class="sm" id="mra">Random</button><button class="sm" id="mun">Undo</button><button class="big" id="msv">Save</button>
       </div>
       <button class="bk" id="mbk">Back</button>
     </section>
@@ -2377,13 +1919,37 @@
       }
       #tags i {
         display: block;
-        height: 5px;
-        background: #e0182e;
+        position: relative;
+        width: 78px;
+        height: 9px;
+        background: #1c070c;
         margin: 2px auto 0;
         box-shadow:
           0 0 0 1px #0a0407,
           0 0 0 2px #cbb89c,
           0 0 0 3px #0a0407;
+      }
+      #tags s,
+      #tags u,
+      #tags em {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 6px;
+        width: 100%;
+        background: #e0182e;
+      }
+      #tags s {
+        background: #f3dcc0;
+        transition: width 0.45s 0.18s;
+      }
+      #tags em {
+        top: 7px;
+        height: 2px;
+        background: #cfd0d6;
+      }
+      #tags .lo u {
+        background: #ff4a3c;
       }
       #board {
         display: none;
@@ -2724,7 +2290,7 @@
       </div>
       <div id="pw"></div>
       <div id="wtg" role="status"><b id="wtt"></b><span id="wtc"></span></div>
-      <div id="mid">
+      <div id="mwh">
         <div id="tm"></div>
         <div id="tw">
           <svg class="ico" viewBox="0 0 24 24"><path id="twp" /></svg>
@@ -3695,35 +3261,36 @@
         <button id="mn" class="bk">Menu</button>
       </div>
     </section>
-    <link rel="stylesheet" href="menu.css?v=90" />
-    <link rel="stylesheet" href="cyber.css?v=90" />
-    <script src="cyber.js?v=90"></script>
-    <script src="three.min.js?v=90"></script>
-    <script src="peerjs.min.js?v=90"></script>
-    <script src="relay.js?v=90"></script>
-    <script src="p2p.js?v=90"></script>
-    <script src="core.js?v=90"></script>
-    <script src="body.js?v=90"></script>
-    <script src="data.js?v=90"></script>
-    <script src="custom.js?v=90"></script>
-    <script src="maps.js?v=90"></script>
-    <script src="world.js?v=90"></script>
-    <script src="maps2.js?v=90"></script>
-    <script src="maps3.js?v=90"></script>
-    <script src="maps4.js?v=90"></script>
-    <script src="hands.js?v=90"></script>
-    <script src="play.js?v=90"></script>
-    <script src="emotes.js?v=90"></script>
-    <script src="input.js?v=90"></script>
-    <script src="foes.js?v=90"></script>
-    <script src="more.js?v=90"></script>
-    <script src="net.js?v=90"></script>
-    <script src="coop.js?v=90"></script>
-    <script src="live.js?v=90"></script>
-    <script src="ui.js?v=90"></script>
-    <script src="encore.js?v=90"></script>
-    <script src="skins.js?v=90"></script>
-    <script src="sfx.js?v=90"></script>
-    <script src="modes.js?v=90"></script>
+    <link rel="stylesheet" href="menu.css?v=92" />
+    <link rel="stylesheet" href="cyber.css?v=92" />
+    <script src="cyber.js?v=92"></script>
+    <script src="three.min.js?v=92"></script>
+    <script src="peerjs.min.js?v=92"></script>
+    <script src="relay.js?v=92"></script>
+    <script src="p2p.js?v=92"></script>
+    <script src="core.js?v=92"></script>
+    <script src="body.js?v=92"></script>
+    <script src="data.js?v=92"></script>
+    <script src="custom.js?v=92"></script>
+    <script src="maps.js?v=92"></script>
+    <script src="world.js?v=92"></script>
+    <script src="maps2.js?v=92"></script>
+    <script src="maps3.js?v=92"></script>
+    <script src="maps4.js?v=92"></script>
+    <script src="hands.js?v=92"></script>
+    <script src="cloth.js?v=92"></script>
+    <script src="play.js?v=92"></script>
+    <script src="emotes.js?v=92"></script>
+    <script src="input.js?v=92"></script>
+    <script src="foes.js?v=92"></script>
+    <script src="more.js?v=92"></script>
+    <script src="net.js?v=92"></script>
+    <script src="coop.js?v=92"></script>
+    <script src="live.js?v=92"></script>
+    <script src="ui.js?v=92"></script>
+    <script src="encore.js?v=92"></script>
+    <script src="skins.js?v=92"></script>
+    <script src="sfx.js?v=92"></script>
+    <script src="modes.js?v=92"></script>
   </body>
 </html>

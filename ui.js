@@ -51,7 +51,7 @@ const list = (c) => [...$(c).querySelectorAll("button,input")].filter((e) => e.o
     return c === "gal"
       ? $("gl").querySelector(".sel") || L[0]
       : c === "mine"
-        ? $("mop").querySelector(".on") || L[0]
+        ? $("mnv")
         : c === "classes" && !$("cll").offsetParent
           ? $("gg").querySelector(".on") || $("gg").firstChild
           : L.find((e) => e.classList.contains("on")) || L.find((e) => e.closest(".ls")) || L[0];
@@ -103,7 +103,7 @@ function go(dx, dy) {
   b = b || far;
   if (b) {
     b.focus();
-    b.scrollIntoView({ block: b.closest("#gl,#mop") ? "center" : "nearest" });
+    b.scrollIntoView({ block: b.closest("#gl") ? "center" : "nearest" });
     AU.play("tick", 0.22, 1.5);
   }
 }
@@ -126,6 +126,10 @@ function navKey(e) {
       e.preventDefault();
       e.stopImmediatePropagation();
     };
+  if (UI.cur === "mine" && MINE.nav(e)) {
+    eat();
+    return;
+  }
   if (D) {
     if (D[0] && a && a.type === "range") {
       if (k[0] === "K") {
@@ -140,7 +144,7 @@ function navKey(e) {
     else go(...D);
     return;
   }
-  if ((UI.cur === "gal" && !e.repeat && ARM.key(k)) || (UI.cur === "mine" && !e.repeat && MINE.key(k))) {
+  if (UI.cur === "gal" && !e.repeat && ARM.key(k)) {
     eat();
     return;
   }
@@ -182,7 +186,7 @@ function bindUi() {
   // turn her by hand
   let dg = null;
   addEventListener("pointerdown", (e) => {
-    if ((UI.cur === "classes" || UI.cur === "gal" || UI.cur === "mine") && !e.target.closest("button,input,.rug,.pnl")) dg = e.clientX;
+    if ((UI.cur === "classes" || UI.cur === "gal" || UI.cur === "mine") && !e.target.closest("button,input,.rug,.pnl,#mbr")) dg = e.clientX;
   });
   addEventListener("pointermove", (e) => {
     if (dg === null) return;
@@ -312,8 +316,10 @@ function girlWall() {
   );
   if (ownOk()) {
     const b = el("button"),
-      n = c.cc ? c.cn || "Yours" : "Yours";
+      n = (c.cc && c.cn) || NONAME;
     b.append(el("b", "", n));
+    b.classList.toggle("nw", !c.cc);
+    b.setAttribute("aria-label", c.cc ? n : "Make your own");
     if (c.cc) MINE.face(c, (u) => (b.style.backgroundImage = `url(${u})`));
     b.classList.toggle("on", !!c.c);
     b.onclick = () => pickGirl(-1);
@@ -721,7 +727,7 @@ const ARM = {
               k = i === 0 ? "" : i < 3 ? c.guns[i - 1] : c.b,
               on = i - 1 === UI.slot;
             const p = i ? pic(el("i", "pic"), k) : el("i", "fc");
-            if (!i && c.c) MINE.face({ cc: c.c }, (u) => (p.style.backgroundImage = `url(${u})`));
+            if (!i && c.c) MINE.face(c, (u) => (p.style.backgroundImage = `url(${u})`));
             else if (!i) p.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp)`;
             e.append(p, el("span", "cap", n), el("b", "", i ? this.name(k) : herName()));
             e.classList.toggle("on", on);
@@ -1087,7 +1093,7 @@ const ARM = {
 const stage = () => (UI.cur === "gal" && state === "menu" ? ARM.scene() : SC);
 const herName = () => {
   const c = CLS[CI];
-  return c.c && ME.c !== undefined ? c.cn || "Your own" : ME.n;
+  return c.c && ME.c !== undefined ? c.cn || NONAME : ME.n;
 };
 function gallery(s, brw = 0) {
   ARM.brw = brw;
@@ -1096,7 +1102,6 @@ function gallery(s, brw = 0) {
   ARM.rk = [];
   ARM.kind = "";
   UI.turn = 0;
-  UI.rest = 0;
   UI.slot = -1;
   UI.hold = s;
   show(["gal"]);
@@ -1106,7 +1111,6 @@ const pickGun = (s) => gallery(s),
   pickBlade = () => gallery(2);
 function leaveGallery(f) {
   UI.turn = 0;
-  UI.rest = 2;
   if (ARM.brw) {
     resetP();
     toMenu();
@@ -1121,281 +1125,323 @@ function leaveGallery(f) {
 }
 // ---------------------------------------------------------------- make your own girl. Parts and colours come from custom.js; without that file this screen never shows
 const ownOk = () => typeof CP !== "undefined" && typeof loadCustom === "function" && typeof cpCode === "function" && CP.slots.length > 0;
+const NONAME = "Nameless"; // the girl you make, until you name her
+// the same clothes as pieces, so the creator opens on what she is wearing: face, hair, hair colour, skin, top, outer, bottom, hands, boots, head piece, neck, cloth 1, cloth 2, blood
+const WEARS = {
+  ribs: "hollow side black porcelain cage none stitch black laced none none soot driedblood 2",
+  ribs_2: "hollow bun black porcelain vest none grave lace laced fingers none soot driedblood 1",
+  ribs_3: "hollow side black porcelain bones coat bones bone bone none none soot driedblood 1",
+  vesper: "priest blunt black porcelain laced count lace none laced none cross soot driedblood 1",
+  vesper_2: "lace blunt black porcelain puff none widow lace needle crown none soot midnight 1",
+  vesper_3: "priest blunt black porcelain laced inq strap none needle none none soot driedblood 1",
+  mask: "gas crop black fair vest none cargo black straps none tanks soot rust 2",
+  mask_2: "gas crop black fair vest plague cargo rubber butcher none none coal driedblood 2",
+  mask_3: "gas crop black fair strait none stitch none laced none none bone soot 2",
+  riot: "stitch nun black grey habit none habit none butcher none none soot bone 3",
+  riot_2: "stitch nunb black grey rubber apron stitch rubber butcher none none soot driedblood 3",
+  riot_3: "stitch nunb black grey laced cape shroud none needle halo cross soot driedblood 1",
+  knox: "brute tail black fair crop none shorts box fight horns none driedblood soot 2",
+  knox_2: "brute tail black fair crop robe teeth wrap fight horns none soot driedblood 1",
+  knox_3: "brute tail black fair plate plates shorts gaunt iron horns none coal soot 1",
+  spine: "paper shaved black porcelain grown none grown black bone halo spikes soot soot 0",
+  spine_2: "paper shaved black porcelain flayed none grown black bone crest spine driedblood driedblood 2",
+  spine_3: "paper shaved black porcelain grown none husk black bone ram hands coal soot 0",
+  fang: "grin part black porcelain vest none strap black needle none fan soot driedblood 2",
+  fang_2: "grin bun black porcelain kimono none short none ankle pins none driedblood bone 1",
+  fang_3: "grin part black porcelain tank bite teeth black spiked none none soot bone 1",
+  ash: "patch side bonewhite fair wraps none hakama none ankle none none soot driedblood 2",
+  ash_2: "patch tail bonewhite fair lamel boards strap none iron oni none soot driedblood 1",
+  ash_3: "patch side bonewhite fair wraps none shroud wrap ankle none none oldlinen driedblood 3",
+};
+const wornSpec = (c) => {
+  const k = skinId(c),
+    b = typeof CP_BAKED !== "undefined" && CP_BAKED[k],
+    w = (WEARS[k] || WEARS[GIRLS[c.g].k] || WEARS.ribs).split(" ");
+  if (b) return cpFix(cpMake(b));
+  const o = {};
+  ["head", "hair", "hairc", "skin", "top", "outer", "bottom", "gloves", "shoes", "extra", "extra2", "c1", "c2"].forEach((q, i) => (o[q] = w[i]));
+  o.blood = +w[13];
+  return cpFix(cpMake(o));
+};
+// which slot sits under which word. A slot nobody listed lands under Extras by itself
+const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Extras", "extra", "extra2"]],
+  // where the camera looks for each: [height of the middle, how much height to show]
+  MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], extra2: [1.35, 0.95] };
+const FACE = [1.61, 0.5];
 const MINE = {
   spec: null,
   g: 0,
   cn: "",
-  to: 0,
-  at: "ready",
+  at: "head",
+  ct: 0,
+  dir: 1,
   hist: [],
   run: 0,
-  zm: 0,
-  tz: 0,
-  fy: 0.93,
+  far: 0,
   hk: 1,
-  n: 0,
+  busy: 0,
+  want: "",
+  rn: 0,
+  rt: 0,
   draft: {},
   open() {
     if (!ownOk()) return;
     const c = CLS[CI],
       d = this.draft[CI];
-    this.to = CI;
     this.hist = [];
-    this.run = 0;
+    this.run = this.far = 0;
     this.g = d ? d.g : c.g;
     this.cn = d ? d.cn : c.cn || "";
-    this.spec = cpFix(
-      d ? d.spec : (c.c && cpParse(c.c)) || (c.cc && cpParse(c.cc)) || (typeof CPRESETS !== "undefined" && CPRESETS[CI % CPRESETS.length].s) || cpRandom(),
-    );
+    this.spec = d ? cpFix(d.spec) : (c.c && cpParse(c.c)) || wornSpec(c);
+    this.at = "head";
+    this.ct = 0;
     UI.turn = 0;
-    UI.rest = 3;
-    this.at = "ready";
-    $("mid1").classList.add("on");
-    $("mid2").classList.remove("on");
-    this.focus();
-    this.head();
-    this.slots();
-    this.opts();
     show(["mine"]);
+    this.bar();
+    this.head();
     this.apply();
-    this.say("");
+    if (!TOUCH) $("mnv").focus({ preventScroll: true });
   },
   say(t) {
     $("mst").textContent = t;
   },
-  key(k) {
-    if (k === "KeyZ") this.undo();
-    else if (k === "KeyR") this.random();
+  // ---- the slots, read from the lists in custom.js
+  slots() {
+    return [...CP.slots.filter((s) => !/^(hairc|c1|c2)$/.test(s.k)), { k: "power", n: "Power", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
+  },
+  slot(k = this.at) {
+    return this.slots().find((s) => s.k === k) || this.slots()[0];
+  },
+  groups() {
+    const S = this.slots(),
+      known = MGRP.flatMap((g) => g.slice(1));
+    return MGRP.map(([n, ...k], i) => [n, [...k.map((q) => S.find((s) => s.k === q)).filter(Boolean), ...(i === MGRP.length - 1 ? S.filter((s) => !known.includes(s.k)) : [])]]).filter((g) => g[1].length);
+  },
+  val(s) {
+    return s.k === "power" ? GP().indexOf(GIRLS[this.g]) : this.spec[s.k] | 0;
+  },
+  // the colours that belong to a slot
+  tones(s) {
+    const k = s.t !== "part" || /^(head|paint)$/.test(s.k) ? [] : s.k === "hair" ? [/^(nunb?|veil)$/.test((s.opts[this.val(s)] || {}).k) ? "c1" : "hairc"] : ["c1", "c2"];
+    return k.map((q) => CP.slots.find((a) => a.k === q)).filter(Boolean);
+  },
+  // ---- keys: A D the piece, W S the slot, Q E the colour. Held down they speed up
+  held(rep) {
+    const t = performance.now();
+    if (!rep) this.rn = 0;
+    else if (t - this.rt < Math.max(55, 200 - this.rn * 16)) return false;
+    this.rn++;
+    this.rt = t;
+    return true;
+  },
+  nav(e) {
+    const k = e.code,
+      d = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[k],
+      v = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[k],
+      c = { KeyQ: -1, KeyE: 1 }[k];
+    if (d) this.held(e.repeat) && this.step(d);
+    else if (v) this.held(e.repeat) && this.move(v);
+    else if (c) this.held(e.repeat) && this.tone(c);
+    else if (k === "KeyZ") this.undo();
+    else if (k === "KeyR") e.repeat || this.random();
+    else if (k === "KeyT") e.repeat || this.side();
+    else if (k === "Enter" && document.activeElement === $("mnv")) $("msv").focus();
     else return false;
     return true;
   },
-  snap() {
-    this.hist.push({ spec: { ...this.spec }, g: this.g, cn: this.cn });
+  move(d) {
+    const L = this.groups().flatMap((g) => g[1]);
+    this.go(L[(L.findIndex((s) => s.k === this.at) + d + L.length) % L.length].k);
+  },
+  go(k) {
+    this.at = k;
+    this.ct = 0;
+    this.far = 0;
+    if (/^(head|paint|hair|extra)$/.test(k)) UI.turn = 0;
+    this.bar();
+    AU.play("tick", 0.22, 1.5);
+  },
+  step(d) {
+    const s = this.slot(),
+      n = s.opts.length;
+    this.dir = d;
+    this.set(s, (this.val(s) + d + n) % n);
+  },
+  tone(d) {
+    const s = this.slot(),
+      q = this.tones(s)[this.ct] || (s.t === "color" ? s : null);
+    if (q) this.set(q, (this.val(q) + d + q.opts.length) % q.opts.length);
+  },
+  side() {
+    this.ct = this.tones(this.slot()).length > 1 ? 1 - this.ct : 0;
+    this.mark();
+  },
+  set(s, i) {
+    if (this.val(s) === i) return;
+    this.snap(s.k);
+    if (s.k === "power") this.g = GIRLS.indexOf(GP()[i]);
+    else this.spec[s.k] = i;
+    this.mark();
+    this.apply();
+    AU.play("tick", 0.3, 1.2);
+  },
+  // flicking through one slot is one step back, not thirty
+  snap(k) {
+    const t = performance.now(),
+      h = this.hist[this.hist.length - 1];
+    if (!(k && h && h.k === k && t - h.t < 900)) this.hist.push({ spec: { ...this.spec }, g: this.g, cn: this.cn, k, t });
+    else h.t = t;
     if (this.hist.length > 60) this.hist.shift();
     $("mun").disabled = false;
   },
   undo() {
     const h = this.hist.pop();
     if (!h) return;
-    Object.assign(this, h);
+    Object.assign(this, { spec: h.spec, g: h.g, cn: h.cn });
     this.after();
-    this.thumbs();
     AU.play("ui", 0.5);
   },
   random() {
     this.snap();
     this.spec = cpFix(cpRandom());
     this.after();
-    this.thumbs();
-    UI.rest = 0;
     AU.play("reload", 0.5);
   },
   after() {
     this.head();
-    this.slots();
     this.mark();
     this.apply();
   },
-  pick(k, i) {
-    if (k === "power") {
-      if (this.g === i) return;
-      this.snap();
-      this.g = i;
-    } else if (k === "ready") {
-      this.snap();
-      this.spec = cpFix(CPRESETS[i].s);
-    } else {
-      if (this.spec[k] === i) return;
-      this.snap();
-      this.spec[k] = i;
-    }
-    this.after();
-    if (k !== "power" && k !== this.at) this.thumbs();
-    AU.play("reload", 0.4);
-  },
-  list() {
-    return [
-      ...(typeof CPRESETS !== "undefined" ? [{ k: "ready", n: "Ready made", t: "part", opts: CPRESETS }] : []),
-      ...CP.slots,
-      { k: "power", n: "Power", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) },
-    ];
-  },
-  val(s) {
-    return s.k === "power" ? this.g : s.k === "ready" ? s.opts.findIndex((p) => cpCode(p.s) === cpCode(this.spec)) : this.spec[s.k] | 0;
-  },
-  // dress the girl on the stage. Only the newest change counts
+  // ---- dress the girl on the stage. One outfit is sewn at a time, she keeps the old one until the new one is done, and only the newest wish counts
   apply() {
-    const n = ++this.n,
-      code = cpCode(this.spec),
-      c = { ...CLS[CI], g: this.g, c: code };
+    this.want = cpCode(this.spec);
     this.draft[CI] = { spec: { ...this.spec }, g: this.g, cn: this.cn };
-    let slow = setTimeout(() => n === this.n && this.say("Dressing her"), 250);
-    loadCustom(code)
-      .then(() => {
-        clearTimeout(slow);
-        if (n !== this.n || UI.cur !== "mine") return;
+    $("mbr").classList.toggle("wt", !A["~" + this.want]);
+    clearTimeout(this.tp);
+    clearTimeout(this.ta);
+    // while a key is held, wait for a pause: sewing would make the bar stutter
+    if (A["~" + this.want]) this.pump();
+    else this.ta = setTimeout(() => this.pump(), this.rn > 3 ? 110 : 0);
+  },
+  async pump() {
+    if (this.busy) return;
+    this.busy = 1;
+    try {
+      for (let c = ""; c !== this.want && UI.cur === "mine"; ) {
+        c = this.want;
+        await loadCustom(c);
+        if (c !== this.want || UI.cur !== "mine") continue;
         const t = UI.turn;
-        setGirl(kitOf(c));
+        setGirl(kitOf({ ...CLS[CI], g: this.g, c }));
         resetP();
         P.yaw = P.byaw = Math.PI;
         UI.turn = t;
-        this.say("");
         this.tint();
-      })
-      .catch(() => {
-        clearTimeout(slow);
-        if (n === this.n) this.say("Those clothes would not load. Try another.");
-      });
+        this.say(this.slot().k === "power" ? ME.sd : "");
+      }
+      $("mbr").classList.remove("wt");
+    } catch {
+      this.say("That piece would not load. Try another.");
+    }
+    this.busy = 0;
+    clearTimeout(this.tp);
+    this.tp = setTimeout(() => this.rest(), 140);
+  },
+  // a quiet moment: her portrait, then the piece that comes next, sewn ahead
+  rest() {
+    if (UI.cur !== "mine" || this.busy) return;
+    const c = this.want,
+      s = this.slot();
+    if (A["~" + c]) this.shoot(c, FACE, $("mfc"));
+    if (s.k === "power") return;
+    const n = s.opts.length,
+      q = cpCode({ ...this.spec, [s.k]: (this.val(s) + this.dir + n) % n });
+    this.tp = setTimeout(() => UI.cur === "mine" && !this.busy && c === this.want && loadCustom(q).catch(() => {}), 60);
   },
   tint() {
     document.documentElement.style.setProperty("--fl", `rgb(${ME.fl.map((v) => Math.round(Math.min(1, v * 1.15) ** 0.8 * 255)).join()})`);
   },
   head() {
-    $("mnm").textContent = this.cn || "Your own";
-    $("mtx").textContent = typeof cpText === "function" ? cpText(this.spec) : "";
-    $("mto").textContent = CLS[this.to].n;
+    $("mnm").textContent = this.cn || NONAME;
+    $("mto").textContent = CLS[CI].n;
     $("mun").disabled = !this.hist.length;
   },
-  slots() {
-    const f = document.activeElement && document.activeElement._s,
-      box = $("msl"),
-      y = box.scrollTop,
-      x = box.scrollLeft;
-    box.replaceChildren(
-      ...this.list().map((s) => {
-        const b = el("button"),
-          o = s.opts[this.val(s)];
-        b._s = s.k;
-        b.append(el("b", "", s.n), s.t === "color" && o ? Object.assign(el("i", "sw"), { style: "--c:" + o.c }) : el("span", "", o ? o.n : "Mixed"));
-        b.classList.toggle("on", s.k === this.at);
-        b.onclick = () => {
-          this.at = s.k;
-          this.focus();
-          this.slots();
-          this.opts();
-        };
+  // ---- the bar: built when the slot changes, only updated when the piece does
+  bar() {
+    const G_ = this.groups(),
+      g = G_.find((q) => q[1].some((s) => s.k === this.at)) || G_[0],
+      s = this.slot();
+    $("mgr").replaceChildren(
+      ...G_.map((q) => {
+        const b = el("button", q === g ? "on" : "", q[0]);
+        b.onclick = () => this.go(q[1][0].k);
+        if (q === g) b.setAttribute("aria-current", "true");
         return b;
       }),
     );
-    box.scrollTop = y;
-    box.scrollLeft = x;
-    const on = box.querySelector(".on");
-    if (on && box.offsetParent) on.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const q = [...box.children].find((b) => b._s === f);
-    if (q) q.focus({ preventScroll: true });
-  },
-  // look where the change happens
-  focus() {
-    const k = this.at,
-      h = /^(head|hair|hairc|paint|extra|skin)$/.test(k),
-      f = k === "shoes";
-    this.fy = h ? 1.64 : f ? 0.2 : k === "bottom" ? 0.62 : /^(top|outer|gloves|extra2)$/.test(k) ? 1.18 : 0.93;
-    if (UI.cur === "mine") {
-      if (h) UI.turn = 0;
-      UI.rest = h ? 1e9 : 3;
-    }
-    this.tz = h ? 0.8 : f ? 0.62 : /^(top|outer|gloves|extra2|bottom)$/.test(k) ? 0.42 : 0;
-  },
-  opts() {
-    const s = this.list().find((q) => q.k === this.at) || this.list()[0],
-      o = $("mop");
-    o.className = s.t === "color" ? "co" : s.t === "step" ? "st" : s.t === "power" ? "po" : "";
-    $("mon").textContent = s.n;
-    o.replaceChildren(
-      ...s.opts.map((q, i) => {
-        const b = el("button");
-        b._i = i;
-        if (s.t === "color") b.append(Object.assign(el("i", "sw"), { style: "--c:" + q.c }));
-        if (s.t === "part") {
-          const c = el("canvas");
-          c.width = c.height = 136;
-          c.className = "th";
-          b.append(c);
-        }
-        if (s.t === "step") b.append(Object.assign(el("i", "bl"), { style: "--v:" + (s.opts.length > 1 ? i / (s.opts.length - 1) : 0) }));
-        b.append(el("b", "", q.n));
-        if (q.d) b.append(el("span", "", q.d));
-        b.onclick = () => this.pick(s.k, i);
+    $("msb").replaceChildren(
+      ...g[1].map((q) => {
+        const on = q.k === s.k,
+          b = el(g[1].length > 1 ? "button" : "span", on ? "on" : "", q.n);
+        if (on) b.append(el("i"));
+        b.onclick = () => on || this.go(q.k);
         return b;
       }),
     );
-    o.scrollTop = 0;
+    $("mtk").replaceChildren(...(s.t === "color" ? [] : s.opts.map(() => el("i"))));
+    $("mbr").classList.toggle("im", s.t === "part");
+    this.say(s.k === "power" ? s.opts[this.val(s)].d : "");
     this.mark();
-    const n = o.querySelector(".on");
-    n && n.scrollIntoView({ block: "nearest" });
-    this.thumbs();
   },
-  // small pictures of every choice, on her as she is now. Sewn one at a time so the page never stalls
-  TH: new Map(),
-  VIEW: {
-    ready: [1.42, 0.96],
-    head: [1.67, 0.42],
-    paint: [1.67, 0.42],
-    hair: [1.62, 0.66],
-    extra: [1.76, 0.62],
-    extra2: [1.42, 0.86],
-    top: [1.28, 0.92],
-    outer: [1.1, 1.34],
-    bottom: [0.62, 1.24],
-    gloves: [1.02, 0.92],
-    shoes: [0.27, 0.82],
+  // one plain picture per piece, itm/<slot>_<piece>.webp. No file, no picture: the name is enough
+  pic(e, s, i) {
+    const n = s.opts.length,
+      o = s.opts[(i + n) % n],
+      u = s.t === "part" && o.k !== "none" ? `itm/${s.k}_${o.k}.webp` : "";
+    if (e._u === u) return;
+    e._u = u;
+    e.style.visibility = "hidden";
+    if (!u) return;
+    e.onload = () => (e.style.visibility = "");
+    e.src = u;
   },
-  thumbs() {
-    clearTimeout(this.tt);
-    const k = this.at,
-      V = this.VIEW[k];
-    if (!V) return;
-    const base = k === "ready" ? "" : cpCode({ ...this.spec, [k]: 0 }),
-      go = () => {
-        if (UI.cur !== "mine" || this.at !== k || document.hidden) return;
-        const box = $("mop"),
-          y0 = box.scrollTop - 40,
-          y1 = y0 + box.clientHeight + 80,
-          b = [...box.children].find((b) => {
-            const c = b.firstChild;
-            if (!c || c.className !== "th" || c._f === base) return false;
-            const y = b.offsetTop - box.offsetTop;
-            return y + b.offsetHeight > y0 && y < y1;
-          });
-        if (!b) {
-          box.onscroll = () => {
-            clearTimeout(this.tt);
-            this.tt = setTimeout(go, 120);
-          };
-          return;
-        }
-        const c = b.firstChild,
-          id = k + b._i + base,
-          put = (z) => {
-            c._f = base;
-            c.getContext("2d").drawImage(z, 0, 0);
-            c.classList.add("ok");
-          },
-          hit = this.TH.get(id);
-        if (hit) {
-          put(hit);
-          go();
-          return;
-        }
-        const code = cpCode(k === "ready" ? CPRESETS[b._i].s : { ...this.spec, [k]: b._i });
-        loadCustom(code)
-          .then(() => {
-            if (UI.cur !== "mine") return;
-            const z = document.createElement("canvas");
-            z.width = z.height = 136;
-            this.shoot(code, V, z);
-            if (this.TH.size > 160) this.TH.clear();
-            this.TH.set(id, z);
-            if (c.isConnected) put(z);
-          })
-          .catch(() => {
-            c._f = base;
-          })
-          .finally(() => {
-            this.tt = setTimeout(go, 60);
-          });
-      };
-    this.tt = setTimeout(go, 260);
+  mark() {
+    const s = this.slot(),
+      i = this.val(s),
+      o = s.opts[i] || s.opts[0],
+      T = this.tones(s),
+      q = s.t === "color" ? s : T[(this.ct = Math.min(this.ct, Math.max(0, T.length - 1)))];
+    $("mnn").textContent = o.n;
+    $("msb").querySelector(".on i").textContent = i + 1 + " of " + s.opts.length;
+    $("mnv").setAttribute("aria-valuetext", `${s.n} ${i + 1} of ${s.opts.length}, ${o.n}`);
+    [...$("mtk").children].forEach((e, j) => (e.className = j === i ? "on" : ""));
+    this.pic($("mi0"), s, i - 1);
+    this.pic($("mi1"), s, i);
+    this.pic($("mi2"), s, i + 1);
+    if (s.k === "power") this.say(o.d);
+    const key = q ? s.k + q.k + T.length : "";
+    if ($("mco")._k !== key) {
+      $("mco")._k = key;
+      $("mcl").replaceChildren(
+        ...T.map((t, j) => {
+          const b = el(T.length > 1 ? "button" : "span", t === q ? "on" : "", t.n);
+          if (T.length > 1) b.onclick = () => ((this.ct = j), this.mark());
+          return b;
+        }),
+      );
+      $("msw").replaceChildren(
+        ...(q ? q.opts : []).map((c, j) => {
+          const b = el("button");
+          b.style.setProperty("--c", c.c);
+          b.title = c.n;
+          b.tabIndex = -1;
+          b.setAttribute("aria-label", c.n);
+          b.onclick = () => this.set(q, j);
+          return b;
+        }),
+      );
+    }
+    if (q) [...$("msw").children].forEach((b, j) => b.classList.toggle("on", j === this.val(q)));
   },
   shoot(code, V, z) {
     if (!A["~" + code]) return;
@@ -1421,7 +1467,7 @@ const MINE = {
       r.limb(B.uaR, B.laR, [-0.5, -0.86, 0.12], [-0.22, -0.72, 0.66]);
       r.limb(B.uaL, B.laL, [0.45, -0.9, -0.05], [0.3, -0.8, 0.4]);
       r.solve(1 / 60, 30);
-      if (r.tm) r.tails(1 / 60, r.root.position, rootQ, cam.position);
+      if (r.tm || r.cl) r.tails(1 / 60, r.root.position, rootQ, cam.position);
     }
     aim(r.p[B.head].y / 1.637);
     r.mat.uniforms.uRim.value.setRGB(0.12, 0.09, 0.11);
@@ -1438,47 +1484,51 @@ const MINE = {
     if (r.tm) S.remove(r.tm);
     r.dispose();
   },
-  mark() {
-    const s = this.list().find((q) => q.k === this.at),
-      v = s ? this.val(s) : -1;
-    for (const b of $("mop").children) {
-      b.classList.toggle("on", b._i === v);
-      b.setAttribute("aria-pressed", b._i === v);
-    }
-  },
   save() {
-    const c = CLS[this.to],
-      code = cpCode(this.spec);
+    const c = CLS[CI],
+      code = cpCode(this.spec),
+      z = $("mfc");
     c.c = c.cc = code;
     c.g = c.cg = this.g;
     c.cn = this.cn;
+    if (A["~" + code]) this.shoot(code, FACE, z);
+    this.keep(c, z);
     delete this.draft[CI];
-    delete this.draft[this.to];
-    CI = this.to;
     saveCls();
     AU.play("deal", 0.7);
     this.leave();
   },
   leave() {
     UI.turn = 0;
-    UI.rest = 2;
     UI.keep = "";
+    this.run = 0;
     wearNow();
     show(["classes"]);
     card();
     if (!TOUCH && $("cmk").offsetParent) $("cmk").focus();
   },
-  // a small picture of her for the wall
-  FC: {},
+  // her portrait, kept with the class: ph the picture, pk the clothes it was taken in
+  keep(c, z) {
+    if (!A["~" + c.cc]) {
+      delete c.pk;
+      return;
+    }
+    const s = cvs(144, 144, (x) => x.drawImage(z, 0, 0, 144, 144));
+    c.ph = s.toDataURL("image/webp", 0.82);
+    c.pk = c.cc;
+  },
   face(c, put) {
-    const k = c.cc;
-    if (this.FC[k]) return put(this.FC[k]);
-    loadCustom(k)
+    if (c.ph && c.pk === c.cc) return put(c.ph);
+    loadCustom(c.cc)
       .then(() => {
-        const z = document.createElement("canvas");
-        z.width = z.height = 160;
-        this.shoot(k, [1.6, 0.52], z);
-        put((this.FC[k] = z.toDataURL("image/webp", 0.85)));
+        if (!(c.ph && c.pk === c.cc)) {
+          const z = document.createElement("canvas");
+          z.width = z.height = 288;
+          this.shoot(c.cc, FACE, z);
+          this.keep(c, z);
+          saveCls();
+        }
+        put(c.ph);
       })
       .catch(() => {});
   },
@@ -1508,7 +1558,6 @@ const MINE = {
     }
     for (const m of [...r.gun, r.sw, r.sw2]) if (m) m.visible = false;
     this.hk = lerp(this.hk, this.run ? 1 : clamp(r.p[B.head].y / 1.637, 0.85, 1.15), 1 - Math.exp(-dt * 6));
-    this.zm = lerp(this.zm, this.tz, 1 - Math.exp(-dt * 6));
   },
 };
 function wireMine() {
@@ -1522,60 +1571,68 @@ function wireMine() {
   $("mrn").onclick = () =>
     rename(
       $("mrn"),
-      MINE.cn || "Your own",
+      MINE.cn || NONAME,
       (v) => {
         MINE.snap();
-        MINE.cn = v === "Your own" ? "" : v;
+        MINE.cn = v === NONAME ? "" : v;
       },
       () => MINE.after(),
     );
-  const to = (d) => {
-    MINE.to = (MINE.to + d + CLS.length) % CLS.length;
-    MINE.head();
-    AU.play("tick", 0.22, 1.5);
+  const tog = (k, b) => {
+    MINE[k] = MINE[k] ? 0 : 1;
+    b.setAttribute("aria-pressed", !!MINE[k]);
+    if (k === "run" && !MINE.run) (resetP(), (P.yaw = P.byaw = Math.PI));
   };
-  $("mtl").onclick = () => to(-1);
-  $("mtr").onclick = () => to(1);
-  const gait = (n) => {
-    MINE.run = n;
-    $("mid1").classList.toggle("on", !n);
-    $("mid2").classList.toggle("on", !!n);
-    if (!n) (resetP(), (P.yaw = P.byaw = Math.PI));
-  };
-  $("mid1").onclick = () => gait(0);
-  $("mid2").onclick = () => gait(1);
-  const zo = (d) => (MINE.tz = clamp(MINE.tz + d, 0, 1));
-  $("mzi").onclick = () => zo(0.25);
-  $("mzo").onclick = () => zo(-0.25);
+  $("mfl").onclick = (e) => tog("far", e.currentTarget);
+  $("mru").onclick = (e) => tog("run", e.currentTarget);
+  // arrows: press, or hold to run through them
+  for (const [id, d] of [["mpv", -1], ["mnx", 1]]) {
+    const b = $(id);
+    let t = 0;
+    const end = () => (clearTimeout(t), (MINE.rn = 0)),
+      tick = (w) =>
+        (t = setTimeout(() => {
+          MINE.rn++;
+          MINE.step(d);
+          tick(Math.max(60, 190 - MINE.rn * 14));
+        }, w));
+    b.onpointerdown = (e) => {
+      if (e.button) return;
+      MINE.rn = 0;
+      MINE.step(d);
+      clearTimeout(t);
+      tick(360);
+    };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = end;
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.onclick = (e) => e.detail || MINE.step(d);
+  }
+  // the ticks: tap one, or drag along them
+  const tk = $("mtk"),
+    at = (e) => {
+      const r = tk.getBoundingClientRect(),
+        s = MINE.slot();
+      MINE.set(s, clamp(Math.floor(((e.clientX - r.left) / r.width) * s.opts.length), 0, s.opts.length - 1));
+    };
+  tk.onpointerdown = (e) => (tk.setPointerCapture(e.pointerId), (MINE.rn = 0), at(e));
+  tk.onpointermove = (e) => tk.hasPointerCapture(e.pointerId) && ((MINE.rn = 9), at(e));
+  let wh = 0,
+    wt = 0;
   addEventListener(
     "wheel",
     (e) => {
-      if (UI.cur === "mine" && !e.target.closest(".pnl")) zo(-Math.sign(e.deltaY) * 0.12);
+      if (UI.cur !== "mine") return;
+      const n = performance.now();
+      if (n - wt > 250) wh = 0;
+      wh += e.deltaY * (e.deltaMode ? 30 : 1);
+      if (Math.abs(wh) < 50 || n - wt < 60) return;
+      MINE.rn = n - wt < 130 ? MINE.rn + 1 : 0;
+      wt = n;
+      MINE.step(Math.sign(wh));
+      wh = 0;
     },
     { passive: true },
   );
-  const T = new Map();
-  let d0 = 0;
-  $("mine").addEventListener("pointerdown", (e) => {
-    if (!e.target.closest(".pnl,button")) T.set(e.pointerId, [e.clientX, e.clientY]);
-    d0 = 0;
-  });
-  $("mine").addEventListener("pointermove", (e) => {
-    if (!T.has(e.pointerId)) return;
-    T.set(e.pointerId, [e.clientX, e.clientY]);
-    if (T.size === 2) {
-      const [a, b] = [...T.values()],
-        d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (d0) zo((d - d0) / 260);
-      d0 = d;
-      UI.rest = 2;
-    }
-  });
-  for (const q of ["pointerup", "pointercancel"])
-    addEventListener(q, (e) => {
-      T.delete(e.pointerId);
-      d0 = 0;
-    });
 }
 // ---------------------------------------------------------------- duel: where
 function pickMap(ai) {
@@ -1989,26 +2046,30 @@ function wire() {
   };
   $("onm").onkeydown = (e) => e.stopPropagation();
 }
-// ---------------------------------------------------------------- hits: a drawn Japanese word instead of a number (Suda's marks.webp)
-// b soft hit, B heavy hit, h head, s blade, k kill: [x, y, w, h] on the sheet
+// ---------------------------------------------------------------- hits: a drawn Japanese word instead of a number
+// b soft hit, B heavy hit: marks.webp. In blood, marks2.webp: h head, s blade, k kill, H killed by the head. [x, y, w, h] on the sheet
 const MARKS = {
-    h: [[589, 2, 237, 131], [830, 2, 135, 127], [2, 167, 134, 127], [140, 167, 236, 126], [380, 167, 232, 126]],
-    k: [[2, 2, 203, 161]],
-    s: [[209, 2, 186, 154], [399, 2, 186, 145]],
+    h: [[2, 2, 187, 183], [191, 2, 197, 165], [390, 2, 182, 208]],
+    k: [[574, 2, 202, 197], [778, 2, 197, 205]],
+    H: [[2, 212, 192, 215]],
+    s: [[196, 212, 207, 181], [405, 212, 187, 185]],
     B: [[2, 298, 344, 113], [350, 298, 216, 106], [570, 298, 214, 103], [788, 298, 227, 93]],
     b: [[2, 415, 229, 90], [235, 415, 216, 87], [455, 415, 216, 85], [675, 415, 190, 85], [869, 415, 117, 85], [2, 509, 185, 82]],
   },
-  MARKZ = { b: 0.46, B: 0.6, h: 0.72, s: 0.62, k: 0.95 },
+  MARKZ = { b: 0.46, B: 0.6, h: 0.78, s: 0.64, k: 0.98, H: 1.06 },
   markL = {};
+new Image().src = "marks2.webp";
 function hitWord(n) {
   if (!n.ko && n.e && n.e.dead) {
     n.ko = 1;
     n.t = G.time;
   }
-  const k = n.ko ? "k" : n.sl ? "s" : n.h ? "h" : n.d > 75 ? "B" : "b";
+  const k = n.ko ? (n.h ? "H" : "k") : n.h ? "h" : n.sl ? "s" : n.d > 75 ? "B" : "b",
+    red = k !== "b" && k !== "B";
   if (n.k !== k) {
     n.k = k;
     n.t1 = G.time;
+    n.r0 = n.r;
     const L = MARKS[k];
     let i = (Math.random() * L.length) | 0;
     if (L.length > 1 && i === markL[k]) i = (i + 1) % L.length;
@@ -2018,11 +2079,18 @@ function hitWord(n) {
     s.width = c[2] + "px";
     s.height = c[3] + "px";
     s.margin = `${-c[3] / 2}px 0 0 ${-c[2] / 2}px`;
+    s.backgroundImage = red ? "url(marks2.webp)" : "";
     s.backgroundPosition = `${-c[0]}px ${-c[1]}px`;
   }
+  const a = G.time - n.t1,
+    z = MARKZ[k] * clamp(innerHeight / 760, 0.55, 1.4);
+  // blood does not float in: it hits the glass, digs in too deep, shakes and stays
+  if (red) {
+    n.r = n.r0 * 0.6 + 7 * Math.exp(-a * 16) * Math.sin(a * 95);
+    return (z * (a < 0.06 ? 2.7 - (a / 0.06) * 1.84 : 1 - 0.14 * Math.exp(-(a - 0.06) * 20) * Math.cos((a - 0.06) * 42))).toFixed(3);
+  }
   // slams in too big, tilts, settles
-  const a = G.time - n.t1;
-  return (MARKZ[k] * clamp(innerHeight / 760, 0.55, 1.4) * (1 + 1.1 * Math.exp(-a * 24))).toFixed(3);
+  return (z * (1 + 1.1 * Math.exp(-a * 24))).toFixed(3);
 }
 // ---------------------------------------------------------------- the girl on the stage
 // fx: where she stands across the picture, d: how far, y/ly: eye and aim height, o: which side we look from
@@ -2046,20 +2114,18 @@ function menuCam(dt, pt) {
   CAM.aspect = innerWidth / innerHeight;
   const wide = innerWidth > 1100 && innerHeight > 600,
     s = UI.cur,
-    mz = MINE.zm,
-    mf = (a, b) => lerp(a, b, mz),
     W_ = pt
       ? {
           menu: [0.5, 4.5, 0.9, 1.42, 50, 0.14],
           dif: [0.5, 3.2, 1.3, 1.0, 36, 0.2],
           classes: [0.5, 4.9, 1.0, 0.42, 46, 0],
-          mine: [0.5, mf(4.6, 1.6), mf(1.0, MINE.fy * MINE.hk + 0.02), mf(0.3, MINE.fy * MINE.hk - 0.42), 46, 0],
+          mine: [0.5, 4.6, 1, 0.9, 36, 0],
         }
       : {
           menu: [0.72, 3.2, 0.62, 1.36, 50, 0.5],
           classes: [wide ? 0.355 : 0.24, 3.75, 1.0, 0.93, 36, 0],
           dif: [0.5, 3.1, 1.3, 1.19, 36, 0.3],
-          mine: [wide ? 0.27 : 0.23, mf(3.75, 1.25), mf(1.0, MINE.fy * MINE.hk + 0.04), mf(0.93, MINE.fy * MINE.hk), 36, 0],
+          mine: [0.5, 3.75, 1, 0.9, 36, 0],
         },
     t = W_[s] || W_.menu;
   if (s === "classes") {
@@ -2078,6 +2144,18 @@ function menuCam(dt, pt) {
       t[2] = l + (pt ? 0.12 : 0.06);
       t[3] = l;
     }
+  }
+  if (s === "mine") {
+    // the part you are working on, in the middle of what the bar leaves free
+    if (pt) $("mine").style.setProperty("--mh", $("mbr").offsetHeight + "px");
+    const H_ = innerHeight,
+      T = pt ? $("mwh").getBoundingClientRect().bottom + 4 : H_ * 0.03,
+      B_ = $(pt ? "mgr" : "mbr").getBoundingClientRect().top - 8,
+      [y, h] = (!MINE.far && !MINE.run && MSEE[MINE.at]) || [0.97, 2.1],
+      V = h / Math.max(0.2, (B_ - T) / H_);
+    t[1] = V / 2 / Math.tan(18 * D2R);
+    t[3] = y * MINE.hk - (0.5 - (T + B_) / 2 / H_) * V;
+    t[2] = t[3] + 0.05;
   }
   const c = (UI.c = UI.c || [...t]),
     k = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 1 - Math.exp(-dt * 7);
@@ -2139,13 +2217,11 @@ function menuPose(dt) {
   {
     const g = r.mat.uniforms.uGlow;
     if (r.g0 === undefined) r.g0 = g.value;
-    g.value = r.g0 + (mi ? 0.42 : cl ? 0.16 : 0);
+    g.value = r.g0 + (mi ? 0.2 : cl ? 0.16 : 0);
   }
   rootQ.setFromAxisAngle(UP, yaw);
-  if (r.tm) {
-    r.tm.visible = true;
-    r.tails(dt, P.pos, rootQ, CAM.position);
-  }
+  if (r.tm) r.tm.visible = true;
+  if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
   placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
   if (!bl && up && r.gun[1]) {

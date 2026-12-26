@@ -310,15 +310,22 @@ const LEGS0 = { lL: [0.15, -1, 0.13, 0.05, -1, -0.09], lR: [-0.12, -1, -0.03, -0
 POSE.stand = (r, t, w = 1) => {
   const b = Math.sin(t * 1.75),
     s = Math.sin(t * 0.47);
-  r.rot(B.root, 0, 0, 1, 3);
-  r.rot(B.root, 0, 1, 0, -12);
-  r.rot(B.spine, 0, 0, 1, -4 + 0.9 * s);
-  r.rot(B.spine, 1, 0, 0, 1.5 + 0.5 * b);
-  r.rot(B.chest, 0, 1, 0, 10 + 1.2 * s);
-  r.rot(B.chest, 1, 0, 0, -1.3 * b);
-  r.rot(B.head, 0, 1, 0, 6 + 2.2 * Math.sin(t * 0.31));
-  r.rot(B.head, 1, 0, 0, 1.1 * b);
+  // her weight goes over to one hip, rests there, and comes back. The chest answers the other way and the head stays with you
+  const g = Math.sin(t * 0.62 + 0.9 * Math.sin(t * 0.21)),
+    h = Math.sign(g) * sst(Math.min(1, Math.abs(g) * 1.5)),
+    q = Math.sin(t * 0.62 - 0.55 + 0.9 * Math.sin(t * 0.21));
+  r.rot(B.root, 0, 0, 1, 3 + 3.4 * h);
+  r.rot(B.root, 0, 1, 0, -12 + 4 * h);
+  r.rot(B.spine, 0, 0, 1, -4 - 3.6 * q + 0.9 * s);
+  r.rot(B.spine, 1, 0, 0, 1.5 + 0.9 * b);
+  r.rot(B.chest, 0, 1, 0, 10 - 4.5 * q + 1.2 * s);
+  r.rot(B.chest, 1, 0, 0, -2 * b);
+  r.rot(B.head, 0, 1, 0, 6 + 1.5 * q + 3.4 * Math.sin(t * 0.31));
+  r.rot(B.head, 0, 0, 1, 2.2 * q);
+  r.rot(B.head, 1, 0, 0, 1.5 * b);
   POSE.planted(r, w);
+  r.off.x = 0.026 * h * w;
+  r.off.y -= 0.006 * (1 - Math.abs(h));
 };
 POSE.planted = (r, w = 1) => {
   const [a, c, d, e, f, g] = LEGS0.lL,
@@ -413,7 +420,107 @@ POSE.fidget = (r, n, u) => {
   lay(r, sample(FID[n].c, u), { noLegs: 1 });
   POSE.planted(r);
 };
-window.FIDN = { neck: 0, inspect: 1, yawn: 2, hip: 3, nails: 4 };
+// with a pistol she plays. The gun itself is moved by gunPlay
+FID.push(
+  // looks at herself in the slide, fixes her lipstick, laughs at what she sees
+  {
+    d: 3.6,
+    pi: 1,
+    c: clip([
+      [0, S0],
+      [0.16, { hx: 13, hy: -4, aR: [-0.42, -0.95, -0.05, 0.72, 0.1, 0.68] }],
+      [0.32, { hx: 17, hy: -8, cy: 6, aR: [-0.42, -0.93, 0.05, 0.74, 0.16, 0.66], aL: [0.4, -0.52, 0.7, -0.6, 0.78, 0.1] }],
+      [0.46, { hx: 15, hy: -12, aL: [0.4, -0.5, 0.71, -0.52, 0.8, 0.2] }],
+      [0.58, { hx: -6, hy: 4, cx: -4, sx: -3, aL: [0.4, -0.86, 0.3, -0.3, 0.2, 0.9], aR: [-0.36, -0.96, 0.0, 0.2, -0.3, 0.9] }],
+      [0.66, { hx: -16, hy: 8, cx: -9, sx: -5 }],
+      [0.72, { hx: -10, cx: -4 }],
+      [0.78, { hx: -17, hy: 3, cx: -9 }],
+      [0.86, { hx: -4, cx: -2, sx: 0, aL: [0.33, -0.98, 0, 0.1, -0.7, 0.6], aR: [-0.3, -1, 0, 0, -0.75, 0.55] }],
+      [1, S0],
+    ]),
+  },
+  // throws it up, two turns, and it lands back in her hand without her looking
+  {
+    d: 2.1,
+    pi: 2,
+    c: clip([
+      [0, S0],
+      [0.16, { hx: 6, hy: 0, aR: [-0.3, -0.98, -0.12, -0.02, -0.45, 0.9] }],
+      [0.27, { hx: -8, cx: -3, sx: -2, aR: [-0.34, -0.86, 0.36, -0.02, 0.42, 0.9] }],
+      [0.44, { hx: -20, cx: -5, aR: [-0.32, -0.94, 0.14, 0.0, 0.02, 1] }],
+      [0.6, { hx: -4, hy: 16, aR: [-0.32, -0.92, 0.2, 0.0, 0.16, 1] }],
+      [0.7, { hx: 5, hy: 12, sx: 3, aR: [-0.3, -0.98, -0.02, 0.0, -0.4, 0.92] }],
+      [1, S0],
+    ]),
+  },
+  // slams it into the floor. It goes off, comes back up into her hand, and she spins it on one finger
+  {
+    d: 3.0,
+    pi: 3,
+    c: clip([
+      [0, S0],
+      [0.12, { hx: 6, sx: -4, cx: -5, cy: -8, aR: [-0.5, 0.1, 0.55, -0.1, 0.95, 0.1] }],
+      [0.2, { hx: 20, sx: 14, cx: 10, cy: 14, aR: [-0.3, -0.86, 0.4, -0.02, -0.92, 0.36] }],
+      [0.26, { hx: 14, sx: 6, cx: 3, aR: [-0.32, -0.9, 0.26, 0.0, -0.3, 0.95] }],
+      [0.36, { hx: 2, sx: 0, cx: -2, cy: 10, aR: [-0.34, -0.9, 0.26, 0.02, 0.24, 0.96] }],
+      [0.5, { hx: 6, hy: -6, aR: [-0.36, -0.92, 0.14, 0.04, 0.34, 0.92] }],
+      [0.8, { hx: 0, hy: 8, sz: -6 }],
+      [0.88, { aR: [-0.3, -0.98, 0.02, 0, -0.4, 0.9] }],
+      [1, S0],
+    ]),
+  },
+);
+// where the gun is while it is not in her hand. Runs after placeWeapons, u goes from 0 to 1 over the whole move
+const _g0 = V3(), _g1 = V3(), _gq = new T3.Quaternion();
+function gunPlay(r, F, st, u, S) {
+  const m = r.gun[0];
+  if (!m || !F.pi || F.pi < 2) return;
+  _g0.copy(m.position);
+  const turn = (a) => m.quaternion.multiply(_gq.setFromAxisAngle(X_AX, a));
+  if (F.pi === 2) {
+    const a = 0.26, b = 0.64;
+    if (u < a || u > b) return void (u < a && (st.p0 = null));
+    st.p0 = st.p0 || _g0.clone();
+    const k = (u - a) / (b - a), T = (b - a) * F.d;
+    m.position.lerpVectors(st.p0, _g0, sst(k));
+    m.position.y += (4.9 * T * T * k * (1 - k)) / S;
+    m.quaternion.slerp(_gq.identity(), Math.min(1, 6 * k * (1 - k)));
+    turn(-k * PI2_ * 2);
+    return;
+  }
+  const a = 0.19, c = 0.235, b = 0.37;
+  if (u < a) return void ((st.p0 = null), (st.hit = 0));
+  if (u < b) {
+    st.p0 = st.p0 || _g0.clone();
+    _g1.set(-0.12, 0.05, 0.62);
+    if (u < c) {
+      const k = (u - a) / (c - a);
+      m.position.lerpVectors(st.p0, _g1, k);
+      turn(k * 5);
+    } else {
+      const k = (u - c) / (b - c), T = (b - c) * F.d;
+      if (!st.hit) {
+        st.hit = 1;
+        const w = r.root.localToWorld(_g1.clone());
+        AU.play(gunSnd(r.gk), 0.45, 1, r === RG ? null : w);
+        AU.play("clang", 0.4, 1.3, w);
+        sparks(w, 9);
+        flash(w, [1.4, 0.7, 0.25], 9, 0.06);
+      }
+      m.position.lerpVectors(_g1, _g0, k);
+      m.position.y += (4.9 * T * T * k * (1 - k)) / S;
+      turn(5 + (PI2_ * 2 - 5) * k);
+    }
+    return;
+  }
+  // round her finger: fast, slower, and it stops in her grip
+  if (u < 0.84) {
+    const k = (u - b) / (0.84 - b);
+    turn((1 - (1 - k) * (1 - k)) * PI2_ * 6);
+  }
+}
+const X_AX = V3(1, 0, 0), PI2_ = Math.PI * 2;
+window.FIDN = { mirror: 5, toss: 6, floor: 7,  neck: 0, inspect: 1, yawn: 2, hip: 3, nails: 4 };
 // ---------------------------------------------------------------- getting hurt
 // a blow folds her away from where it came from, snaps the shoulder round, and is over in a third of a second.
 // x,z: which way she was knocked, in her own space. a: how hard

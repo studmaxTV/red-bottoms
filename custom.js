@@ -83,27 +83,27 @@ const CP = (() => {
       P(
         "top",
         "Top",
-        "wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness|corset:Boned corset|bustier:Lace bustier|slip:Satin slip|latex:Latex bodysuit|harness:Strap harness|fishtop:Fishnet and lace bra|halter:Plunge halter|shoulder:Off the shoulder|braces:Shirt and braces|keyhole:Keyhole sweater",
+        "wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness|corset:Boned corset|bustier:Lace bustier|slip:Satin slip|latex:Latex bodysuit|harness:Strap harness|fishtop:Fishnet and lace bra|halter:Plunge halter|shoulder:Off the shoulder|braces:Shirt and braces|keyhole:Keyhole sweater|ribcage:Bone-rib corset",
       ),
       P(
         "outer",
         "Outer layer",
-        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe",
+        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe|hornyoke:Horned collar|ripper:Torn leather coat",
       ),
       P(
         "bottom",
         "Bottom",
-        "stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt|garter:Garters and stockings|slit:Slit gown|pencil:Pencil skirt|latexmini:Latex mini|fishnets:Fishnets and hot pants|lacegown:Black lace gown|laceleg:Laced latex leggings|showgirl:High cut and seams|mermaid:Mermaid gown|cancan:Can-can skirt",
+        "stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt|garter:Garters and stockings|slit:Slit gown|pencil:Pencil skirt|latexmini:Latex mini|fishnets:Fishnets and hot pants|lacegown:Black lace gown|laceleg:Laced latex leggings|showgirl:High cut and seams|mermaid:Mermaid gown|cancan:Can-can skirt|medals:Medallion belts and tails|chaps:Chaps and bullet belt",
       ),
       P(
         "gloves",
         "Hands",
-        "none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves|opera:Opera gloves|latexg:Latex to the shoulder|netg:Fishnet arms|cuffs:Diamond cuffs",
+        "none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves|opera:Opera gloves|latexg:Latex to the shoulder|netg:Fishnet arms|cuffs:Diamond cuffs|talon:Armored arm",
       ),
       P(
         "shoes",
         "Boots",
-        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels",
+        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave",
       ),
       P(
         "extra",
@@ -609,7 +609,8 @@ const CP_OUT = {
 // head pieces past the ninth would read like "extra2", so they get a dash
 const cpId = (k, i) => (k === "extra" && i > 9 ? "extra_" + i : k + i);
 const cpNap = () => new Promise((r) => setTimeout(r, 0));
-async function cpBuild(D, s) {
+// only: just the piece in that slot, off the body (tools/items.mjs makes the menu pictures with it)
+async function cpBuild(D, s, only) {
   const kO = cpOpt(s, "outer").k,
     kH = cpOpt(s, "head").k,
     kT = cpOpt(s, "top").k,
@@ -623,6 +624,7 @@ async function cpBuild(D, s) {
     m2 = rgb("c2"),
     L = [];
   for (const k of ["body", "bottom", "top", "gloves", "shoes", "hair", "outer", "head", "extra", "extra2"]) {
+    if (only && k !== only && (k !== "body" || !/^(head|hair|paint|top|bottom|gloves|shoes)$/.test(only))) continue;
     const id = k === "body" ? "body0" : cpId(k, s[k]),
       p = cpPart(D, id);
     if (p && p.n) L.push({ k, id, p, t1: k === "body" ? rgb("skin") : k === "hair" && !/^nun|veil/.test(kR) ? rgb("hairc") : m1, t2: m2 });
@@ -696,9 +698,10 @@ async function cpBuild(D, s) {
         ["extra", s.extra],
         ["paint", s.paint],
       ]) {
+        if (only && k !== only) continue;
         const p = cpPart(D, cpId(k, i));
         // hair needs roots: paint the scalp under it, so no skin shows through a parting or a bun
-        const q = k === "hair" && p && !p.ov ? cpPart(D, "hair7") : p;
+        const q = k === "hair" && p && !p.ov && !only ? cpPart(D, "hair7") : p;
         if (q && q.ov) ov.push([cpTile(D, q.ov[0]), q.ov[1], q.ov[2], q.ov[3], q !== p]);
       }
     const o = new Uint8Array(w * h * 4);
@@ -709,7 +712,7 @@ async function cpBuild(D, s) {
         g = c[i] * 0.0078431,
         f = g > 1 ? 1 + (g - 1) * 0.4 : g;
       for (let k = 0; k < 3; k++) o[i + k] = cl(c[i + k] * w0 + (w1 * T1[k] + w2 * T2[k]) * f);
-      o[i + 3] = c[i + 3] > 107 ? 255 : 0;
+      o[i + 3] = c[i + 3] > 107 && !(only && e.skin && only !== "head") ? 255 : 0;
     }
     for (const [t, ox, oy, dy, root] of ov)
       for (let j = 0; j < t.h; j++) {
@@ -718,6 +721,7 @@ async function cpBuild(D, s) {
         for (let i = 0; i < t.w; i++, a += 4, q += 4) {
           const k = t.c[q + 3] / 255;
           if (k < 0.02) continue;
+          if (only && k > 0.3) o[a + 3] = 255;
           if (root) {
             const kr = Math.min(1, k * 2.2);
             for (let z = 0; z < 3; z++) o[a + z] += (hr[z] * 0.8 - o[a + z]) * kr;
@@ -883,7 +887,8 @@ async function cpBuild(D, s) {
         }
       }
     }
-    const keep = [];
+    const keep = [],
+      both = []; // a part tagged "one" is worn on her left side only
     tagR(p, (t, a, b) => {
       if (O && l.k === "top" && (O.drop.includes(t) || (O.puff && t === "slv" && kT === "puff"))) return;
       if (O && l.k === "bottom" && t === "pch" && tail) return;
@@ -902,15 +907,16 @@ async function cpBuild(D, s) {
           if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (kH === "gas" ? 0.04 : 0.055)) continue;
         }
         keep.push(u, v, w);
+        if (t !== "one") both.push(u, v, w);
       }
     });
     const mir = l.k === "shoes" || l.k === "gloves",
       mp = new Int32Array(n).fill(-1);
     let c = 0;
     for (const i of keep) if (mp[i] < 0) mp[i] = c++;
-    out.push({ l, P, mp, c, keep, mir, li });
+    out.push({ l, P, mp, c, keep, both, mir, li });
     nv += c * (mir ? 2 : 1);
-    ni += keep.length * (mir ? 2 : 1);
+    ni += keep.length + (mir ? both.length : 0);
   });
   const g = new T3.BufferGeometry(),
     VP = new Float32Array(nv * 3),
@@ -919,6 +925,7 @@ async function cpBuild(D, s) {
     VU = new Uint16Array(nv * 2),
     BI = new Uint8Array(nv * 2),
     BW = new Uint8Array(nv * 2),
+    TG = new Uint8Array(nv), // what hangs loose: 1 skirts and coat tails, 2 hair
     IX = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
   let o = 0,
     q = 0;
@@ -926,11 +933,19 @@ async function cpBuild(D, s) {
     for (let m = 0; m < (e.mir ? 2 : 1); m++) {
       const p = e.l.p,
         sg = m ? -1 : 1;
+      if (!e.loose) {
+        const T_ = (e.loose = new Uint8Array(p.n));
+        tagR(p, (t, a, b) => {
+          const z = e.l.k === "hair" ? 2 : t === "skt" || t === "tail" ? 1 : 0;
+          if (z) for (let i = a * 3; i < b * 3; i++) T_[p.I[i]] = z;
+        });
+      }
       for (let i = 0; i < p.n; i++) {
         const j = e.mp[i];
         if (j < 0) continue;
         const v = o + j,
           c = p.c[i] * 5 + 1;
+        TG[v] = e.loose[i];
         VP[v * 3] = e.P[i * 3] * sg;
         VP[v * 3 + 1] = e.P[i * 3 + 1];
         VP[v * 3 + 2] = e.P[i * 3 + 2];
@@ -958,10 +973,11 @@ async function cpBuild(D, s) {
         BW[v * 2] = p.b[i * 3 + 2];
         BW[v * 2 + 1] = 255 - p.b[i * 3 + 2];
       }
-      for (let i = 0; i < e.keep.length; i += 3) {
-        IX[q++] = o + e.mp[e.keep[i]];
-        IX[q++] = o + e.mp[e.keep[i + (m ? 2 : 1)]];
-        IX[q++] = o + e.mp[e.keep[i + (m ? 1 : 2)]];
+      const K = m ? e.both : e.keep;
+      for (let i = 0; i < K.length; i += 3) {
+        IX[q++] = o + e.mp[K[i]];
+        IX[q++] = o + e.mp[K[i + (m ? 2 : 1)]];
+        IX[q++] = o + e.mp[K[i + (m ? 1 : 2)]];
       }
       o += e.c;
     }
@@ -976,8 +992,9 @@ async function cpBuild(D, s) {
   let lo = 9;
   for (let i = 1; i < VP.length; i += 3) if (VP[i] < lo) lo = VP[i];
   g.lo = lo;
+  g.tag = TG;
   g.computeBoundingSphere();
-  fixHands(g, D.g.parts.body0.bones, "~");
+  if (!only) fixHands(g, D.g.parts.body0.bones, "~");
   return { tex, g, bones: D.g.parts.body0.bones };
 }
 const CP_EYE = [1.536, 0.083],
@@ -1028,13 +1045,13 @@ function cpTrim(cur) {
       }
   }
 }
-// the loose hair that swings behind her
-const CP_TL = { side: 0, blunt: 1, part: 6, tail: 4, nun: 3, nunb: 3, twins: 2, hime: 1, peek: 0 };
+// what is tied up high and swings on its own. Long loose hair needs nothing here: it moves with cloth.js
+const CP_TL = { tail: 4, twins: 2 };
 const cpTails = (c) => {
   const s = cpParse(c),
     k = s && CP_TL[cpOpt(s, "hair").k];
   if (k === undefined) return [];
-  const h = cpHex(cpOpt(s, k === 3 ? "c1" : "hairc").c).map((v) => (v / 255) * (k === 3 ? 0.85 : 1.05));
+  const h = cpHex(cpOpt(s, "hairc").c).map((v) => (v / 255) * 1.05);
   return GIRLS[k].tl.filter((t) => t.b === HD_).map((t) => ({ ...t, c: h }));
 };
 // what another player says she is wearing: checked, and not allowed to change faster than we can sew
@@ -1056,6 +1073,9 @@ const CP_BAKED = {
   encore: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "latex", bottom: "cancan", gloves: "opera", shoes: "lacehigh", extra: "halfmask", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
   encore_2: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "bustier", outer: "tails", bottom: "showgirl", gloves: "cuffs", shoes: "latexhigh", extra: "halfmask", extra2: "beads", c1: "openvein", c2: "soot", blood: 0 },
   encore_3: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "corset", outer: "fur", bottom: "fishnets", gloves: "opera", shoes: "cage", extra: "halo", extra2: "choker", c1: "bone", c2: "openvein", blood: 1 },
+  ribs_4: { head: "hollow", hair: "side", skin: "porcelain", top: "ribcage", outer: "hornyoke", bottom: "medals", gloves: "talon", shoes: "greave", c1: "soot", c2: "openvein", blood: 0 },
+  vesper_4: { head: "priest", hair: "blunt", skin: "porcelain", top: "ribcage", outer: "ripper", bottom: "chaps", gloves: "opera", shoes: "greave", extra2: "cross", c1: "soot", c2: "driedblood", blood: 0 },
+  spine_4: { head: "paper", hair: "part", skin: "porcelain", top: "harness", bottom: "medals", gloves: "talon", shoes: "latexhigh", extra: "devilhorns", extra2: "choker", c1: "soot", c2: "openvein", blood: 0 },
   mask_4: { head: "hollow", hair: "bob", skin: "fair", top: "tank", bottom: "cargo", gloves: "wrap", shoes: "laced", c1: "soot", c2: "rust", blood: 1 },
   ash_4: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "wraps", outer: "boards", bottom: "hakama", gloves: "wrap", shoes: "ankle", c1: "coal", c2: "openvein", blood: 2 },
 };

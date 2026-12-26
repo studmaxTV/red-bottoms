@@ -724,7 +724,7 @@ class Duelist extends Rival {
     r.recR *= Math.exp(-dt * 12);
     r.recL *= Math.exp(-dt * 12);
     if (this.ground) this.dj = 1;
-    if (this.tk && ((this.tk.t += dt) >= this.tk.d || this.ground)) this.tk = null;
+    if (this.tk && (this.ground || spinTick(this.tk, dt, this.vel.y, this.pos.y - floorY(this.pos), 22))) this.tk = null;
     if (this.sd_ > 0) this.sd_ -= dt;
     if (this.pop <= 0) {
       if (this.stun <= 0 && this.dash > 0) {
@@ -748,7 +748,8 @@ class Duelist extends Rival {
       lx = (this.vel.x * c - this.vel.z * s) / (sp || 1),
       lz = (this.vel.x * s + this.vel.z * c) / (sp || 1),
       ok = this.stun <= 0 && !this.pinned;
-    let full = false;
+    let full = false,
+      kk = 0;
     r.zero();
     r.place(this.pos.x, this.pos.z, this.yaw, this.sc);
     if (this.dash > 0 && this.dd) {
@@ -764,9 +765,10 @@ class Duelist extends Rival {
       this.gnd = false;
       full = true;
     } else if (this.tk && ok && !this.ground) {
-      r.tag = "s5" + this.tk.n;
+      r.tag = "air";
       this.gt_ = 0;
-      POSE.trick(r, this.tk.n, clamp(this.tk.t / this.tk.d, 0, 1), lx, lz);
+      const w = POSE.flight(r, { dt, vy: this.vel.y, st: 1, lead: 1, run: 1, ph: 0, n: this.tk.n, u: this.tk.u, mx: lx, mz: lz });
+      if (w > 0) r.ff = r.fa = 0.55 * w;
       this.gnd = false;
       full = true;
     } else if (this.sd_ > 0 && this.ground && ok && sp > 4) {
@@ -783,9 +785,10 @@ class Duelist extends Rival {
         meleePose(r, this.cfg.fist ? 5 : this.sl.n, clamp(this.sl.t / this.sl.d, 0.08, 1), 0, this.cfg.two, this.sl.n % 2);
       } else if (this.wind > 0 || this.ax > 0) this.tell(r);
       else if (bk) POSE.block(r);
+      else if (r.recR + r.recL < 0.05 && stow(r, this.cfg)) kk = 34;
       else if (!full) POSE[this.gn.pose](r, y, 1, r.recR, r.recL);
     }
-    this.done(dt, full || this.dash > 0 ? 28 : 20);
+    this.done(dt, Math.max(kk, full || this.dash > 0 ? 28 : 20));
     placeWeapons(r, y, 1, !!this.sl || this.wind > 0, bk, full);
     trail(r, !!this.sl && this.sl.t > 0, [1, 0.1, 0.2]);
     if (this.wind > 0) {
@@ -1106,7 +1109,7 @@ function hostPose(r, t, dt) {
     m.quaternion.copy(r.c[B.chest]).multiply(qa.setFromAxisAngle(Y_, m.sd * (24 + 5 * Math.sin(t * 1.7)) * D2R));
     m.scale.set(m.sd * s, s, s);
   }
-  if (r.tm) r.tails(dt, DL.p, _yq.setFromAxisAngle(UP, r.root.rotation.y), CAM.position);
+  if (r.tm || r.cl) r.tails(dt, DL.p, _yq.setFromAxisAngle(UP, r.root.rotation.y), CAM.position);
 }
 // ---------------------------------------------------------------- training: every gun on the floor, bodies to hit, and a course against the clock
 class Dummy extends Human {

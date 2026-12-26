@@ -829,7 +829,7 @@ function hud(dt) {
       }
       const v = n.p.clone().project(CAM);
       const z_ = hitWord(n);
-      n.el.style.opacity = v.z < 1 ? 1 - u * u : 0;
+      n.el.style.opacity = v.z < 1 ? 1 - u ** (n.h || n.sl || n.ko ? 6 : 2) : 0;
       n.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth + n.x).toFixed(0)}px,${((-v.y * 0.5 + 0.5) * innerHeight - 30 - u * 34).toFixed(0)}px) scale(${z_}) rotate(${n.r}deg)`;
     }
   if (ONL()) {
@@ -1320,6 +1320,7 @@ function frame(now) {
     n++;
     if (state === "pause") break;
   }
+  poseNow();
   P.rp.lerpVectors(P.op, P.pos, state === "play" ? clamp(acc / H, 0, 1) : 1);
   if (P.op.distanceToSquared(P.pos) > 9) P.rp.copy(P.pos);
   camera(raw);

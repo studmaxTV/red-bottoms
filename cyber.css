@@ -59,9 +59,6 @@ h2.cut::after { display: none; }
 #gld button:hover, #gld button:focus { background: #a50f1c48 !important; }
 #gl .sel, #gl button:focus { background: linear-gradient(#a50f1c10, #a50f1c55) !important; box-shadow: inset 0 0 0 1px var(--rd); }
 #gl .on { background: #a50f1c1c !important; }
-#mop .on, #msl .on { background: #a50f1c55 !important; box-shadow: inset 0 0 0 1px var(--rd); }
-#mop button { background: #a50f1c0c !important; }
-#mop button:hover, #mop button:focus, #msl button:hover, #msl button:focus { background: #a50f1c38 !important; }
 .sr i { background: linear-gradient(90deg, #a50f1c 0, #d3192a calc(var(--v) * 100%), #ffffff14 0) !important; height: 0.32em !important; }
 /* skins: a strip of pictures */
 .sk #gsk { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(max(7.4em, 104px), 1fr)); gap: 0.35em; max-height: 40vh; padding-top: 0.6em; }

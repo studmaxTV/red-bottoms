@@ -777,24 +777,7 @@ const GIRLS = [
     d: "Fastest blades in the game",
     col: [1, 0.2, 0.25],
     fl: [0.55, 0.03, 0.1],
-    tl: [
-      ...hair([0.05, 0.04, 0.13], 0.62, 0.05, [
-        [
-          [0.05, 0.04, -0.1],
-          [0.1, -0.8, -0.7],
-        ],
-        [
-          [-0.05, 0.04, -0.1],
-          [-0.1, -0.8, -0.7],
-        ],
-        [
-          [0, 0.08, -0.11],
-          [0, -0.7, -0.8],
-        ],
-      ]),
-      { b: CH_, o: [0.04, 0.18, -0.1], d: [0.2, -0.3, -1], l: 1.1, w: 0.07, n: 6, c: [0.32, 0.01, 0.02], fl: 1 },
-      { b: CH_, o: [-0.02, 0.18, -0.1], d: [-0.2, -0.4, -1], l: 0.85, w: 0.06, n: 5, c: [0.26, 0.0, 0.02], fl: 1 },
-    ],
+    tl: [],
   },
   {
     k: "vesper",
@@ -806,20 +789,7 @@ const GIRLS = [
     d: "Slow, huge swings",
     col: [0.95, 0.9, 1],
     fl: [0.28, 0.16, 0.62],
-    tl: [
-      ...hair([0.025, 0.025, 0.035], 0.6, 0.055, [
-        [
-          [0.05, 0.03, -0.1],
-          [0.1, -0.8, -0.7],
-        ],
-        [
-          [-0.05, 0.03, -0.1],
-          [-0.1, -0.8, -0.7],
-        ],
-      ]),
-      { b: B.root, o: [0.1, 0.06, -0.11], d: [0.25, -0.7, -0.8], l: 0.95, w: 0.11, n: 5, c: [0.03, 0.03, 0.04], fl: 1, sh: 0.3 },
-      { b: B.root, o: [-0.1, 0.06, -0.11], d: [-0.25, -0.7, -0.8], l: 0.95, w: 0.11, n: 5, c: [0.03, 0.03, 0.04], fl: 1, sh: 0.3 },
-    ],
+    tl: [],
   },
   {
     k: "mask",
@@ -858,26 +828,7 @@ const GIRLS = [
     d: "Loud, close and messy",
     col: [1, 0.35, 0.7],
     fl: [0.75, 0.3, 0.02],
-    tl: hair(
-      [0.03, 0.027, 0.035],
-      0.75,
-      0.06,
-      [
-        [
-          [0.06, 0.02, -0.12],
-          [0.2, -0.8, -0.7],
-        ],
-        [
-          [-0.06, 0.02, -0.12],
-          [-0.2, -0.8, -0.7],
-        ],
-        [
-          [0, 0.04, -0.13],
-          [0, -0.7, -0.8],
-        ],
-      ],
-      { fl: 1 },
-    ),
+    tl: [],
   },
   {
     k: "knox",
@@ -915,19 +866,7 @@ const GIRLS = [
     d: "Long reach on both arms",
     col: [0.8, 0.85, 1],
     fl: [0.16, 0.18, 0.24],
-    tl: [
-      ...hair([0.022, 0.022, 0.03], 0.7, 0.05, [
-        [
-          [0.05, 0.02, -0.1],
-          [0.1, -0.9, -0.5],
-        ],
-        [
-          [-0.05, 0.02, -0.1],
-          [-0.1, -0.9, -0.5],
-        ],
-      ]),
-      ...[1, -1].map((s) => ({ b: B.spine, o: [s * 0.06, 0.05, -0.1], d: [s * 0.5, -0.4, -1], l: 1.0, w: 0.035, n: 6, c: [0.03, 0.03, 0.04], sh: 0.5 })),
-    ],
+    tl: [],
   },
   {
     k: "fang",
@@ -939,20 +878,7 @@ const GIRLS = [
     d: "Smiles with her whole face",
     col: [1, 0.75, 0.35],
     fl: [0.05, 0.32, 0.3],
-    tl: hair([0.028, 0.025, 0.032], 0.62, 0.055, [
-      [
-        [0.05, 0.02, -0.1],
-        [0.1, -0.8, -0.7],
-      ],
-      [
-        [-0.05, 0.02, -0.1],
-        [-0.1, -0.8, -0.7],
-      ],
-      [
-        [0, 0.0, -0.11],
-        [0, -0.7, -0.8],
-      ],
-    ]),
+    tl: [],
   },
   {
     k: "ash",
@@ -981,7 +907,6 @@ const GIRLS = [
         ],
         { n: 7 },
       ),
-      { b: B.root, o: [-0.08, 0.05, -0.12], d: [-0.2, -0.5, -1], l: 0.8, w: 0.06, n: 5, c: [0.3, 0.01, 0.02], fl: 1 },
     ],
   },
 ];
@@ -1262,10 +1187,10 @@ const BK = Object.keys(BLADES),
   okCls = (c) => c && GIRLS[c.g] && BLADES[c.b] && Array.isArray(c.guns) && c.guns.length === 2 && c.guns.every((k) => GUNS[k]);
 const CLS = (() => {
   const s = SAVE.get("classes", []),
-    n = ["First sin", "Second sin", "Third sin", "Fourth sin", "Fifth sin", "Sixth sin", "Last sin"];
+    n = ["Bad habit", "Black mass", "Last breath", "Mercy kill", "Blood money", "Slow burn", "Kiss of death"];
   return n.map((t, i) => {
     const g = GIRLS[i];
-    return okCls(s[i]) ? { n: t, ...s[i], o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: [...g.guns], b: g.blade };
+    return okCls(s[i]) ? { ...s[i], n: s[i].n && !/^(First|Second|Third|Fourth|Fifth|Sixth|Last) sin$/.test(s[i].n) ? s[i].n : t, o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: [...g.guns], b: g.blade };
   });
 })();
 let CI = clamp(SAVE.get("ci", 1) | 0, 0, CLS.length - 1);
@@ -1273,8 +1198,8 @@ const saveCls = () => {
   SAVE.set("classes", CLS);
   SAVE.set("ci", CI);
 };
-const UPDO = ["ribs_2", "fang_2"],
-  tlOf = (c) => (c.c && A["~" + c.c] ? cpTails(c.c) : UPDO.includes(skinId(c)) ? (c.tl || []).filter((t) => t.b !== HD_) : c.tl);
+// long hair is part of the body and moves by itself (cloth.js). Only what is tied up high hangs on chains of its own: ponytails and twin tails
+const tlOf = (c) => (c.c && A["~" + c.c] ? cpTails(c.c) : skinId(c) === "spine_2" ? GIRLS[4].tl : c.tl);
 // only the girls can be played. Anything old or odd that points at a man becomes one of the girls
 const PLAYABLE = () => GIRLS.filter((g) => !g.m),
   girlI = (i) => (GIRLS[i] && !GIRLS[i].m ? i : PLAYABLE()[(((i | 0) % PLAYABLE().length) + PLAYABLE().length) % PLAYABLE().length].i);

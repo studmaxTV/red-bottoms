@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 12,
+const VER = 13,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -254,6 +254,7 @@ const NET = {
   },
   got(g, t, d) {
     if (!Array.isArray(d) || !d.every((v) => Number.isFinite(v) || typeof v === "string")) return;
+    if (t === "m") return tomHear(g, d);
     if (COOP()) return WV.got(g, t, d);
     const V = (i) => V3(clamp(d[i], -200, 200), clamp(d[i + 1], -60, 120), clamp(d[i + 2], -200, 200));
     if (t === "h") {
@@ -455,6 +456,9 @@ const NET = {
       Math.max(0, GK.indexOf(p.gk)),
       r2(wrapA(p.byaw)),
       p.emo ? p.emo.i : p.rail && p.rail.tk ? p.rail.tk.n : p.tr ? p.tr.n : p.ast | 0,
+      // the bar over her head: armour, and how much health she can have
+      p.alive ? Math.ceil(p.ap) : 0,
+      hpMax(),
     ];
   },
   tick(raw) {
@@ -646,7 +650,10 @@ class Ghost extends Human {
     this.k = this.d = this.gn = 0;
     this.nm = "";
     this.tag = document.createElement("div");
-    this.tag.append(document.createElement("b"), document.createElement("i"));
+    // the frame keeps its size. What is left of her drains inside it
+    const fr = document.createElement("i");
+    fr.append(...(this.tb_ = ["s", "u", "em"].map((k) => document.createElement(k))));
+    this.tag.append(document.createElement("b"), fr);
     $("tags").append(this.tag);
     this.rig.setTails(tlOf(c));
     this.gear();
@@ -761,6 +768,8 @@ class Ghost extends Human {
     this.off = !alive || away ? 1 : 0;
     if (was && alive) r.hid.fill(0);
     this.hp = clamp(s[13], 0, 150);
+    this.ap = clamp(+s[18] || 0, 0, Math.min(50, this.hp));
+    this.hm = clamp(+s[19] || 100, 50, 100);
     this.dead = false;
     this.pop = this.off ? 1 : 0;
     if (GK[s[15]] && GK[s[15]] !== this.gkk) {
@@ -856,7 +865,7 @@ class Ghost extends Human {
       const i = clamp(s[17] | 0, 0, EMO.length - 1);
       if (this.ei !== i) ((this.ei = i), (this.et = 0));
       this.et += dt;
-      if (sp > 0.5 && EMO[i].id === "ninja") this.ph += dt * gaitW(sp, r.U * this.sc);
+      this.ph += dt * emoW(EMO[i], sp, r.U * this.sc) * (EMO[i].back && lz > 0 ? -1 : 1);
       emoPose(r, i, { t: this.et, sp: sp > 0.5 ? sp : 0, mx: lx, mz: lz, ph: this.ph, S: this.sc });
       this.eb = this.eb || {};
       this.eb.t = this.et;
@@ -881,11 +890,6 @@ class Ghost extends Human {
       POSE.climb(r, this.ph);
       r.ff = r.fa = 0.9;
       free = false;
-    } else if (st === 5) {
-      r.tag += clamp(s[17] | 0, 0, 9);
-      this.tu = u < (this.tu || 0) - 0.3 ? u : Math.max(u, (this.tu || 0) + dt * 1.8);
-      POSE.trick(r, clamp(s[17] | 0, 0, 9), clamp(this.tu, 0, 1), lx, lz);
-      kk = 30;
     } else if (st === 6) POSE.grind(r, this.t, u * 60);
     else if (st === 7) {
       POSE.hang(r, this.t, u * 90);
@@ -918,15 +922,24 @@ class Ghost extends Human {
       POSE.air(r, vy);
       r.rot(B.root, 1, 0, 0, 20);
     } else if (!on) {
-      const go = sp > 2;
-      if (go) POSE.leap(r, vy, s[17], this.lead || 1, vy < -8 ? this.t * 9.5 : 0);
-      else POSE.air(r, vy, s[17], vy < -8 ? this.t * 9.5 : 0);
-      if (vy < -2.5) {
-        const t = Math.max(0, this.pos.y - floorY(this.pos)) / -vy;
-        if (t < 0.26) POSE.reach(r, sst(1 - t / 0.26), this.lead || 1, sp, lx, lz);
+      // the same flight as the player: her machine says how far round she is
+      const tk = st === 5;
+      if (tk) this.tu = u < (this.tu || 0) - 0.3 ? u : Math.max(u, Math.min(1, (this.tu || 0) + dt * 1.2));
+      else if (this.as !== (s[17] | 0)) {
+        this.as = s[17] | 0;
+        this.lead = -(this.lead || 1);
       }
+      r.tag = "air";
+      const w = POSE.flight(r, { dt, vy, st: this.as || 0, lead: this.lead || 1, run: sp > 2, ph: vy < -8 ? this.t * 9.5 : 0, n: tk ? clamp(s[17] | 0, 0, 9) : -1, u: clamp(this.tu || 0, 0, 1), mx: lx, mz: lz }),
+        rd = tk ? sst((this.tu - 0.8) / 0.18) : 1;
+      if (vy < -2.5 && rd > 0) {
+        const t = Math.max(0, this.pos.y - floorY(this.pos)) / -vy;
+        if (t < 0.3) POSE.reach(r, sst(1 - t / 0.3) * rd, this.lead || 1, sp, lx, lz);
+      }
+      if (r.ff === 0 && w > 0) r.ff = r.fa = 0.55 * w;
+      this.fk = lerp(this.fk || 17, tk ? 32 : 17, 1 - Math.exp(-dt * 9));
       r.rot(B.root, lz, 0, -lx, clamp(sp * 0.5, 0, 7));
-      kk = 15;
+      kk = this.fk;
       if (free) free = 2;
     } else if (sp > (was0 === "gait" ? 0.5 : 0.9) && !(sl && sp < 5)) {
       walk = true;
@@ -993,6 +1006,7 @@ class Ghost extends Human {
       } else POSE.carry(r, 0, 0);
     }
     if (sl) r.fa = 0;
+    else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
       AU.play(snd("b_" + this.cfg.blade) || this.cfg.fist ? bladeSnd(this.cfg.blade, "punch") : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, 1, this.pos);
@@ -1076,10 +1090,17 @@ function tags() {
       g.tn = g.nm;
       g.tag.firstChild.textContent = g.nm;
     }
-    const hp = Math.round(g.hp / 1.5);
+    // health, then armour under it, both the way she sees them herself. The pale part is what she just lost
+    const hp = Math.round((clamp(g.hp - (g.ap || 0), 0, 100) / (g.hm || 100)) * 100),
+      ap = Math.round((g.ap || 0) * 2);
     if (g.th !== hp) {
       g.th = hp;
-      g.tag.lastChild.style.width = hp * 0.6 + "px";
+      g.tb_[0].style.width = g.tb_[1].style.width = hp + "%";
+      g.tag.classList.toggle("lo", hp < 35);
+    }
+    if (g.ta !== ap) {
+      g.ta = ap;
+      g.tb_[2].style.width = ap + "%";
     }
   }
 }
