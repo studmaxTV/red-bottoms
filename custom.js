@@ -83,17 +83,17 @@ const CP = (() => {
       P(
         "top",
         "Top",
-        "wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness|corset:Boned corset|bustier:Lace bustier|slip:Satin slip|latex:Latex bodysuit|harness:Strap harness|fishtop:Fishnet and lace bra|halter:Plunge halter|shoulder:Off the shoulder|braces:Shirt and braces|keyhole:Keyhole sweater|ribcage:Bone-rib corset",
+        "wraps:Bandages|tank:Torn tank|vest:Laced vest|cage:Rib corset|bones:Painted bones|laced:Mourning gown|puff:Widow bodice|habit:Bloody habit|kimono:Torn kimono|crop:Fight top|plate:Breastplate|lamel:War lacquer|grown:Grown skin|flayed:Flayed|strait:Straitjacket|rubber:Rubber harness|corset:Boned corset|bustier:Lace bustier|slip:Satin slip|latex:Latex bodysuit|harness:Strap harness|fishtop:Fishnet and lace bra|halter:Plunge halter|shoulder:Off the shoulder|braces:Shirt and braces|keyhole:Keyhole sweater|ribcage:Bone-rib corset|navel:Cut to the navel|cropslip:Cropped hoodie, lace slip|ringsuit:Ring cut bodysuit",
       ),
       P(
         "outer",
         "Outer layer",
-        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe|hornyoke:Horned collar|ripper:Torn leather coat",
+        "none:Nothing|coat:Long coat|count:High collar|robe:Prize robe|bite:Biting jacket|inq:Inquisitor|plague:Plague coat|cape:Order cape|plates:Iron plates|boards:Lacquer boards|apron:Butcher apron|fur:Fur coat|trench:Trench coat|tails:Tailcoat|moto:Cropped leather jacket|negligee:Sheer robe|hornyoke:Horned collar|ripper:Torn leather coat|gunfur:Fur collar gunslinger|bomber:Fur hood bomber|pinned:Slashed pinstripe|marrow:Bone coat|sidecape:One shoulder cape",
       ),
       P(
         "bottom",
         "Bottom",
-        "stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt|garter:Garters and stockings|slit:Slit gown|pencil:Pencil skirt|latexmini:Latex mini|fishnets:Fishnets and hot pants|lacegown:Black lace gown|laceleg:Laced latex leggings|showgirl:High cut and seams|mermaid:Mermaid gown|cancan:Can-can skirt|medals:Medallion belts and tails|chaps:Chaps and bullet belt",
+        "stitch:Stitched trousers|bones:Bone trousers|teeth:Tooth stripe|strap:Strapped leather|cargo:Pouch trousers|hakama:Hakama|grown:Grown skin|habit:Habit and apron|lace:Lace high low|widow:Widow skirt|shroud:Shroud|husk:Husk skirt|shorts:Fight shorts|grave:Grave skirts|short:Torn short skirt|garter:Garters and stockings|slit:Slit gown|pencil:Pencil skirt|latexmini:Latex mini|fishnets:Fishnets and hot pants|lacegown:Black lace gown|laceleg:Laced latex leggings|showgirl:High cut and seams|mermaid:Mermaid gown|cancan:Can-can skirt|medals:Medallion belts and tails|chaps:Chaps and bullet belt|stripes:Striped, two studded belts|flares:Buckled leather flares",
       ),
       P(
         "gloves",
@@ -103,7 +103,7 @@ const CP = (() => {
       P(
         "shoes",
         "Boots",
-        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave",
+        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave|sixstrap:Six strap boots",
       ),
       P(
         "extra",
@@ -620,7 +620,7 @@ function cpDrape(out) {
     nx = 28,
     ny = 40,
     st = 0.02,
-    y1 = 1.5,
+    y1 = 1.53,
     Z = new Float32Array(nx * ny).fill(9);
   if (!h) return;
   for (const e of out) {
@@ -951,7 +951,7 @@ async function cpBuild(D, s, only) {
       }
     }
     const d = l.k === "body" ? 0.005 : 0.0042,
-      lift = { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0045, hair: 0.004 }[l.k] || 0;
+      lift = { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0085, hair: 0.004 }[l.k] || 0;
     // cloth sits on her, not in her
     if (lift) for (let i = 0; i < n * 3; i++) P[i] += (p.N[i] / 127) * lift;
     for (let i = 0; i < n; i++) if (near[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] -= (p.N[i * 3 + k] / 127) * d;
@@ -1044,6 +1044,7 @@ async function cpBuild(D, s, only) {
     cpClear(out, (e) => e.l.k === "hair", (t) => t === "hair", (e) => /^(top|outer|bottom)$/.test(e.l.k), 0.013, 0.72, 1.5);
     cpDrape(out);
     cpClear(out, (e) => e.l.k === "bottom", (t) => t === "skt" || t === "fr", (e) => e.l.k === "shoes", 0.022, 0, 0.95);
+    cpClear(out, (e) => e.l.k === "bottom", (t) => t === "fl", (e) => e.l.k === "shoes", 0.012, 0.16, 0.95);
     cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "shoes", 0.02, 0, 0.95);
   }
   const g = new T3.BufferGeometry(),
@@ -1206,5 +1207,14 @@ const CP_BAKED = {
   spine_4: { head: "paper", hair: "part", skin: "porcelain", top: "harness", bottom: "medals", gloves: "talon", shoes: "latexhigh", extra: "devilhorns", extra2: "choker", c1: "soot", c2: "openvein", blood: 0 },
   mask_4: { head: "hollow", hair: "bob", skin: "fair", top: "tank", bottom: "cargo", gloves: "wrap", shoes: "laced", c1: "soot", c2: "rust", blood: 1 },
   ash_4: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "wraps", outer: "boards", bottom: "hakama", gloves: "wrap", shoes: "ankle", c1: "coal", c2: "openvein", blood: 2 },
+  ribs_5: { head: "hollow", hair: "side", skin: "porcelain", top: "navel", outer: "gunfur", bottom: "laceleg", shoes: "sixstrap", c1: "soot", c2: "openvein", blood: 0 },
+  vesper_5: { head: "priest", hair: "blunt", skin: "porcelain", top: "navel", outer: "sidecape", bottom: "garter", gloves: "opera", shoes: "lacehigh", c1: "soot", c2: "openvein", blood: 0 },
+  spine_5: { head: "paper", hair: "part", skin: "porcelain", top: "harness", outer: "marrow", bottom: "showgirl", gloves: "talon", shoes: "latexhigh", c1: "soot", c2: "openvein", blood: 1 },
+  mask_5: { head: "hollow", hair: "bob", skin: "fair", top: "bustier", outer: "bomber", bottom: "stripes", gloves: "wrap", shoes: "sixstrap", c1: "driedblood", c2: "soot", blood: 0 },
+  ash_5: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "tank", outer: "pinned", bottom: "garter", gloves: "wrap", shoes: "sixstrap", c1: "coal", c2: "openvein", blood: 1 },
+  riot_4: { head: "stitch", hair: "nunb", skin: "grey", top: "ringsuit", bottom: "chaps", gloves: "opera", shoes: "sixstrap", extra2: "cross", c1: "soot", c2: "openvein", blood: 2 },
+  knox_4: { head: "brute", hair: "tail", skin: "brown", top: "crop", outer: "bomber", bottom: "flares", gloves: "box", shoes: "fight", c1: "soot", c2: "openvein", blood: 1 },
+  fang_4: { head: "grin", hair: "part", hairc: "auburn", skin: "fair", top: "cropslip", bottom: "stripes", gloves: "none", shoes: "sixstrap", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
+  encore_4: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "ringsuit", outer: "sidecape", bottom: "stripes", gloves: "opera", shoes: "sixstrap", extra: "halfmask", c1: "soot", c2: "openvein", blood: 0 },
 };
 const cpBake = (k) => cpFiles().then((D) => cpBuild(D, cpFix(cpMake(CP_BAKED[k])))).then((a) => (A[k] = a));
