@@ -54,8 +54,13 @@ Object.assign(MAPS, {
       for (const s of [1, -1]) for (const z of [-6, 6]) face("gate", s > 0 ? "w" : "e", s * 14, z, 0, 2.6, 3, { off: 0.03 });
       // the block in the middle, where it ends
       cyl(0, 0, 0, 2.6, 1.1, 10, "stone", { uw: 0.7, vh: 0.6 });
-      quad("rug", [-2.2, 1.12, 2.2], [4.4, 0, 0], [0, 0, -4.4], [0, 1, 0], 2, 2);
-      W.col.push({ x0: -2.3, y0: 0, z0: -2.3, x1: 2.3, y1: 1.1, z1: 2.3 });
+      // the red top has the ten sides of the block under it, a hand in from the edge
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * 6.2832, b = ((i + 1) / 10) * 6.2832, R_ = 2.32;
+        q4("rug", [Math.cos(b) * R_, 1.12, Math.sin(b) * R_], [Math.cos(a) * R_, 1.12, Math.sin(a) * R_], [0, 1.12, 0], [0, 1.12, 0], 0.6, 1);
+      }
+      W.col.push({ x0: -2.3, y0: 0, z0: -2.3, x1: 2.3, y1: 1.1, z1: 2.3, nog: 1 });
+      rimRail(0, 1.1, 0, 2.54, 10);
       // four towers hold the iron ring the cages hang from
       const Y = 11.5;
       for (const x of [-15.6, 15.6])
@@ -72,6 +77,12 @@ Object.assign(MAPS, {
         const x = [-8.5, 8.5, 8.5, -8.5][i],
           z = [-3, -3, 3, 3][i] * 1.4;
         box(x - 0.15, Y + 0.2, -15.6, 0.3, 0.3, 31.2, "metal", { m: 1, nc: 1 });
+        // every beam up there can be ridden, and two more cross them
+        if (i < 2) {
+          rail([[x, Y + 0.54, -15.4], [x, Y + 0.54, 15.4]]);
+          box(-15.6, Y + 0.2, x - 0.15, 31.2, 0.3, 0.3, "metal", { m: 1, nc: 1 });
+          rail([[-15.4, Y + 0.54, x], [15.4, Y + 0.54, x]]);
+        }
         mover(
           (t, m) => {
             m.p.set(x + 0.4 * Math.sin(t * 0.5 + i), 3.4 + 2.2 * Math.sin(t * 0.42 + i * 1.57), z);
@@ -479,10 +490,10 @@ Object.assign(MAPS, {
         (W.belts = W.belts || []).push({ m, v: v / 2.2 });
       };
       W.belts = [];
-      belt(-14, -13, 2.6, 26, 0, 5);
-      belt(11.4, -13, 2.6, 26, 0, -5);
-      belt(-11.4, 10.4, 22.8, 2.6, 5, 0);
-      belt(-11.4, -13, 22.8, 2.6, -5, 0);
+      belt(-14, -13, 2.6, 26, 0, 9.5);
+      belt(11.4, -13, 2.6, 26, 0, -9.5);
+      belt(-11.4, 10.4, 22.8, 2.6, 9.5, 0);
+      belt(-11.4, -13, 22.8, 2.6, -9.5, 0);
       // catwalk
       for (const s of [1, -1]) {
         box(s > 0 ? 17.6 : -21.4, 4.6, -22, 3.8, 0.25, 44, "metal", { m: 1.6 });

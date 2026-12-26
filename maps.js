@@ -2173,6 +2173,12 @@ function moveBody(e, dt) {
         }
       }
   }
+  // off a moving belt you keep its speed
+  if (e.bt && !(e.on && e.on.belt)) {
+    e.vel.x += e.bt[0] * 0.9;
+    e.vel.z += e.bt[1] * 0.9;
+    e.bt = null;
+  }
   e.ground = g;
 }
 const keepIn = (e) => {

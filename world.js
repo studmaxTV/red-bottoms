@@ -112,6 +112,17 @@ const floorT = (tex, x0, x1, z0, z1, s = 8, m = 4, y = 0, o = {}) => {
       quad(tex, [i, y, j + d], [w, 0, 0], [0, 0, -d], [0, 1, 0], w / m, d / m, { cell: 2.2, ...o });
     }
 };
+// the edge of something round: the line follows its real shape, and you can go round it a few times
+const rimRail = (x, y, z, r, n) => {
+  const P = [], N = n * 3;
+  for (let i = 0; i <= N; i++) {
+    const a = (i / n) * 6.28318;
+    P.push([x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r]);
+  }
+  tubeq(P.slice(0, n + 1), 0.05, "_w", { tint: [0.85, 0.1, 0.13] }, 3);
+  rail(P);
+  W.rails[W.rails.length - 1].edge = 1;
+};
 const slab = () => W.col.push({ x0: -90, y0: -2, z0: -90, x1: 90, y1: 0, z1: 90 });
 const glow = (x, y, z, r, c) => W.lamps.push({ x, y, z, r, c });
 const pillar = (x, z, r, h, t = "stone", y = 0) => {
@@ -713,6 +724,9 @@ Object.assign(MAPS, {
         for (const s of [1, -1]) {
           box(s > 0 ? a : -a - 2.4, 0, -20, 2.4, h, 40, "dark", { m: 3, top: "conc" });
           box(-14, 0, s > 0 ? a : -a - 2.4, 28, h, 2.4, "dark", { m: 3, top: "conc" });
+          // the front lip of every row is a rail
+          bar(s > 0 ? [a + 0.06, h + 0.08, -19.8] : [-a - 0.06, h + 0.08, -19.8], s > 0 ? [a + 0.06, h + 0.08, 19.8] : [-a - 0.06, h + 0.08, 19.8], 0.07, i % 2 ? [1.3, 0.06, 0.12] : [0.9, 0.86, 0.8]);
+          bar([-13.8, h + 0.08, s * (a + 0.06)], [13.8, h + 0.08, s * (a + 0.06)], 0.07, i % 2 ? [1.3, 0.06, 0.12] : [0.9, 0.86, 0.8]);
           if (i) {
             quad("crowd", s > 0 ? [a + 0.9, h, 20] : [-a - 0.9, h, -20], [0, 0, s > 0 ? -40 : 40], [0, 1.5, 0], [s > 0 ? -1 : 1, 0, 0], 14, 1, {
               cell: 9,
