@@ -2174,10 +2174,10 @@ function moveBody(e, dt) {
       }
   }
   // off a moving belt you keep its speed
-  if (e.bt && !(e.on && e.on.belt)) {
-    e.vel.x += e.bt[0] * 0.9;
-    e.vel.z += e.bt[1] * 0.9;
-    e.bt = null;
+  if (e.blt && !(e.on && e.on.belt)) {
+    e.vel.x += e.blt[0] * 0.9;
+    e.vel.z += e.blt[1] * 0.9;
+    e.blt = null;
   }
   e.ground = g;
 }

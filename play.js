@@ -1481,6 +1481,7 @@ function doSlash(up) {
   if (!up) P.combo++;
   P.rel = 0;
   P.bq = 0;
+  if ((up || c[2] > 70) && !ME.fist && snd("v_bigswing")) AU.play("v_bigswing", 0.4, rnd(0.92, 1.06));
   if (snd("b_" + ME.blade)) AU.play("b_" + ME.blade, 0.65, up || c[2] > 70 ? 0.88 : i % 2 ? 1.08 : 1);
   else if (ME.k === "riot") AU.play("saw", P.slash.hits > 3 ? 0.42 : 0.26, P.slash.hits > 3 ? 1 : 1.2);
   else if (ME.fist) AU.play("punch", 0.55, c[2] > 60 ? 0.8 : 1.1);

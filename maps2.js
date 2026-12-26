@@ -120,7 +120,7 @@ function ride(e, dt) {
   if (b.belt) {
     e.pos.x += b.belt[0] * dt;
     e.pos.z += b.belt[1] * dt;
-    e.bt = b.belt; // it still has you when you step off
+    e.blt = b.belt; // it still has you when you step off
   }
 }
 function movers(dt) {

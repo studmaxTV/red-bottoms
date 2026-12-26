@@ -72,6 +72,15 @@ const onShoulder = (r, w) => {
 const ISB = { ...S0, rz: 5, ry: -16, sz: -7, cz: 2 };
 // weight for every hang time: seconds in the air, metres up
 const lob = (r, T, k) => ((4.9 * T * T * k * (1 - k)) / (r.root.scale.x || 1)) * 1;
+// one sound when an idle passes a moment. A name that is not on the sheet stays silent
+const cue = (r, u, at, s, v) => {
+  const k = "q_" + s;
+  if (u < at) r[k] = 0;
+  else if (!r[k] && u < at + 0.12) {
+    r[k] = 1;
+    if (snd(s)) AU.play(s, state === "menu" ? v * 0.5 : v, 1, r === RG ? null : r.root.position);
+  }
+};
 const spark_ = (r, w, n = 8, s = "clang", v = 0.35, p = 1.4) => {
   if (state === "menu") v *= 0.5;
   AU.play(s, v, p, r === RG ? null : w);
@@ -101,6 +110,8 @@ FID.push(
       [1, S0],
     ]),
     wep(r, u, st) {
+      cue(r, u, 0.17, "v_toss", 0.5);
+      cue(r, u, 0.53, "v_catch", 0.55);
       const m = r.gun[0], q = r.gun[1], a = 0.17, b = 0.53, T = (b - a) * this.d;
       if (u < a) return void ((st.p0 = null), (st.hit = 0), (st.sp = 0), (st.an = 0));
       if (u < b) {
@@ -158,7 +169,7 @@ FID.push(
   // 10 twirls it by her side, points it at you, and it goes back on the shoulder
   {
     d: 4.6, bl: 1, ok: (r) => IK_.sho.test(r.swk), pp: 4,
-    pre: (r, u) => onShoulder(r, 1 - ramp(u, 0.03, 0.14) + ramp(u, 0.7, 0.82)),
+    pre: (r, u) => (cue(r, u, 0.16, "v_batspin", 0.4), cue(r, u, 0.8, "v_batrest", 0.45), onShoulder(r, 1 - ramp(u, 0.03, 0.14) + ramp(u, 0.7, 0.82))),
     legs: (r, u) => wideLegs(r, lerp(-0.8, 1, ramp(u, 0.45, 0.6)), 0.03 * Math.sin(Math.PI * clamp(u, 0, 1))),
     bk(u, o) {
       if (u < 0.5) {
@@ -210,12 +221,12 @@ FID.push(
       const at = (d) => (r.root.updateMatrix(), r.sw.position.clone().addScaledVector(_i2, d).applyMatrix4(r.root.matrix));
       if (u > 0.44 && !st.g) {
         st.g = 1;
-        AU.play("katana", 0.16, 1.7, r === RG ? null : at(0));
+        AU.play(snd("v_unsheathe", "katana"), snd("v_unsheathe") ? 0.4 : 0.16, snd("v_unsheathe") ? 1 : 1.7, r === RG ? null : at(0));
         parts.push({ p: at(0.2), v: V3(), t: 0, l: 0.22, s: 0.16, c: [0.9, 0.95, 1.2], g: 0, add: 1, fl: 1 });
       }
       if (u > 0.715 && !st.k) {
         st.k = 1;
-        AU.play("tick", 0.5, 1.5, r === RG ? null : at(0));
+        AU.play(snd("v_click", "tick"), 0.5, snd("v_click") ? 1 : 1.5, r === RG ? null : at(0));
         r.bump(-0.7);
       }
     },
