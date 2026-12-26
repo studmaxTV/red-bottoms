@@ -5,7 +5,7 @@ const SIG = {
   on: !!window.SIGNAL,
   t: 0,
   // her face in blocks. [across, down, how many metres fit in the height of the screen, fade from x, to x]
-  AT: { menu: [0.72, 0.47, 0.45, 0.42, 0.56], dif: [0.75, 0.46, 0.45, 0.5, 0.64], online: [0.84, 0.45, 0.46, 0.64, 0.78] },
+  AT: { menu: [0.725, 0.4, 0.4, 0.4, 0.5], dif: [0.75, 0.46, 0.45, 0.5, 0.64], online: [0.84, 0.45, 0.46, 0.64, 0.78] },
   // screens with her or a gun in colour: where the halo sits
   GIRL: { classes: [0.5, 0.36], gal: [0.3, 0.36], mine: [0.5, 0.36] },
   DIM: { opts: 1, keysp: 1 },
@@ -20,6 +20,9 @@ const SIG = {
     this.L = [];
     this.sp = [];
     this.r = (n = 1) => Math.random() * n;
+    // the layers slide against each other a little as the mouse moves
+    this.mx = this.my = 0;
+    addEventListener("pointermove", (e) => { if (state === "menu") (this.tx = (e.clientX / innerWidth - 0.5) * -2), (this.ty = (e.clientY / innerHeight - 0.5) * -2); }, { passive: true });
   },
   // a line of her file: names, guns, numbers. Some of it rots
   line() {
@@ -69,14 +72,18 @@ const SIG = {
    vec3 o=texture2D(b,(q+.5)/r).rgb;
    if(k<.5){gl_FragColor=vec4(o,1.);return;}
    if(k<1.5){ // blocks of bone: three pixels a block, two of them lit
-    vec2 c=floor(q/3.),e=q-c*3.,m=c*3.+1.5;vec4 a=texture2D(g,m/r);vec2 u=m/r;float n=h(c+floor(s*3.+h(c)*7.)*.37),n2=h(c*1.31+7.),f=smoothstep(fx.x,fx.y,u.x+(n2-.5)*.16)*smoothstep(-.02,.30,u.y+(n2-.5)*.16);
-    if(a.a>.4&&n2<f*1.35-.05){
+    vec2 c=floor(q/3.),e=q-c*3.,m=c*3.+1.5;vec4 a=texture2D(g,m/r);vec2 u=m/r;float n=h(c+floor(s*3.+h(c)*7.)*.37),n2=h(c*1.31+7.),f=smoothstep(fx.x,fx.y,u.x+(n2-.5)*.10);
+    // everything behind her sinks back: dim, and darkest right round her outline
+    float nb=0.;for(int i=0;i<12;i++){float an=float(i)*.5236;vec2 d=vec2(cos(an),sin(an));nb+=texture2D(g,(q+d*9.)/r).a*.6+texture2D(g,(q+d*22.)/r).a*.4;}
+    o*=.62*(1.-smoothstep(.0,5.5,nb)*.92);
+    if(a.a>.4&&n2<f*1.4-.02){
      o=vec3(0.);float l=clamp(dot(a.rgb,vec3(.34,.38,.28))*ex,0.,1.);bool red=a.r>a.g*1.9&&a.r>.2;float w=iw(m),ed=0.;
      ed=max(ed,step(iw(m+vec2(3.,3.)),w*.93));ed=max(ed,step(iw(m+vec2(-3.,3.)),w*.93));ed=max(ed,1.-step(.4,texture2D(g,(m+vec2(3.,0.))/r).a));ed=max(ed,1.-step(.4,texture2D(g,(m-vec2(3.,0.))/r).a));
      if(e.x<1.5&&e.y<1.5&&n2<f*1.2){
-      if(red||l<.46){float pr=.10+l*1.7+(red?.45:0.)+ed*.55;if(n<pr)o=n<pr*.35?vec3(.72,.04,.06):n<pr*.7?vec3(.50,.03,.05):vec3(.30,.015,.03);}
+      if(red||l<.46){float pr=.24+l*2.1+(red?.45:0.)+ed*.9;if(n<pr)o=n<pr*.35?vec3(.72,.04,.06):n<pr*.7?vec3(.50,.03,.05):vec3(.30,.015,.03);}
       else if(n<.06+(.74-l)*1.1)o=vec3(.66,.04,.07);
-      else o=vec3(.95,.86,.83)*(.70+.30*l);
+      else o=vec3(.99,.91,.87)*(.62+.40*l);
+      if(ed>.5&&l<.46&&n<.55)o=mix(vec3(1.,.10,.13),vec3(1.,.72,.66),step(n,.16));
      }else if(l>=.46&&!red&&n>.62&&e.x>1.5&&e.y<1.5)o=vec3(.40,.28,.28)*f;
     }
     gl_FragColor=vec4(o,1.);return;}
@@ -106,14 +113,14 @@ const SIG = {
     const F = this.face(), G_ = this.GIRL[u];
     if (!F && !G_ && !this.dim(u)) return false;
     this.gl();
-    const w = innerWidth, h = innerHeight, cell = Math.max(1, Math.round(h / (u === "mine" ? 500 : 360))), W_ = Math.ceil(w / cell), H_ = Math.ceil(h / cell), U = this.m.uniforms;
+    const w = innerWidth, h = innerHeight, cell = Math.max(1, Math.round(h / (F ? 540 : u === "mine" ? 500 : 360))), W_ = Math.ceil(w / cell), H_ = Math.ceil(h / cell), U = this.m.uniforms;
     if (this.rt.width !== W_ || this.rt.height !== H_) this.rt.setSize(W_, H_);
     U.r.value.set(W_, H_); U.cell.value = cell; U.s.value = G.time % 971; U.k.value = F ? 1 : G_ ? 2 : 0; U.ex.value = 1;
     let sc = SC, cam = CAM;
     if (F) {
       cam = this.cam || (this.cam = new T3.PerspectiveCamera(24, 1, 0.05, 30));
       RG.root.updateMatrixWorld(true);
-      const hd = V3().copy(RG.p[B.head]).applyMatrix4(RG.root.matrixWorld), t = this.t, a = -0.42 + Math.sin(t * 0.35) * 0.1, d = F[2] / 2 / Math.tan(12 * D2R), o = V3(Math.sin(a) * d, (-0.3 + Math.sin(t * 0.5) * 0.03) * d, Math.cos(a) * d).applyQuaternion(RG.root.quaternion);
+      const hd = V3().copy(RG.p[B.head]).applyMatrix4(RG.root.matrixWorld), t = this.t, a = -0.42 + Math.sin(t * 0.35) * 0.1 + this.mx * 0.07, d = F[2] / 2 / Math.tan(12 * D2R), o = V3(Math.sin(a) * d, (-0.3 + Math.sin(t * 0.5) * 0.03) * d, Math.cos(a) * d).applyQuaternion(RG.root.quaternion);
       cam.aspect = w / h; cam.position.copy(hd).add(o); cam.lookAt(hd.x, hd.y + 0.03, hd.z); cam.setViewOffset(w, h, w * (0.5 - F[0]), h * (0.5 - F[1]), w, h); cam.updateMatrixWorld();
       U.fx.value.set(F[3], F[4]); U.ex.value = this.ex || 1.5;
     } else if (u === "gal") { sc = ARM.scene(); ARM.wall.visible = ARM.ch.visible = false; U.ex.value = 0.8; } else if (u === "mine") U.ex.value = 0.88;
@@ -133,7 +140,7 @@ const SIG = {
     R.setRenderTarget(null); R.render(this.qs, this.qc);
     return true;
   },
-  face() { const u = UI.cur; return u === "menu" && innerWidth < innerHeight ? [0.5, 0.5, 0.66, -1, -0.5] : (u === "dif" || u === "online") && innerWidth < innerHeight ? 0 : u === "menu" && innerHeight < 520 && innerWidth > innerHeight * 1.9 ? [0.84, 0.46, 0.5, 0.68, 0.8] : this.AT[u]; },
+  face() { const u = UI.cur; return u === "menu" && innerWidth < innerHeight ? [0.5, 0.5, 0.66, -1, -0.5] : (u === "dif" || u === "online") && innerWidth < innerHeight ? 0 : u === "menu" && innerHeight < 520 && innerWidth > innerHeight * 1.9 ? [0.82, 0.42, 0.44, 0.66, 0.76] : this.AT[u]; },
   halo(x, X, Y, S, t, k0 = 1, disc = 0) {
     const r = (i, k = 1) => { const s = Math.sin(i * 91.7 + k * 13.3) * 43758.5; return s - Math.floor(s); };
     x.save();
@@ -194,6 +201,8 @@ const SIG = {
     this.c.style.display = on && over ? "" : "none";
     if (!on || !RG) return;
     this.t += raw;
+    this.mx += ((this.tx || 0) - this.mx) * Math.min(1, raw * 4);
+    this.my += ((this.ty || 0) - this.my) * Math.min(1, raw * 4);
     this.k = (this.k || 0) + raw;
     if (this.k < 1 / 14 && this.u === u) return;
     if (this.u !== u) this.exT = 0;
@@ -208,8 +217,8 @@ const SIG = {
     for (let i = 0; i < 7; i++) { const q = this.L[r(4) | 0]; q[r(nr) | 0] = r() < 0.2 ? "" : this.line(); }
     if (r() < 0.12) { const q = this.L[r(4) | 0]; q.unshift(q.pop()); }
     x.font = "8px T5, monospace"; x.textBaseline = "top"; x.fillStyle = "#ff1016";
-    const X0 = [4, w * 0.13, w - 4, w * 0.86], n0 = Math.floor((w * 0.06 - 6) / 4.6), ka = dim ? 0.3 : over ? 0.35 : G_ ? 0.55 : 1;
-    this.L.forEach((q, i) => { if (((dim || over || G_) && i % 2) || (u === "gal" && i < 2) || (F && i === 1) || (u === "mine" && i < 2)) return; x.textAlign = i > 1 ? "right" : "left"; q.forEach((s, j) => { if (!s) return; x.globalAlpha = ka * (0.6 + 0.4 * Math.abs(Math.sin(j * 1.7 + i))); x.fillText(s.slice(0, i === 0 && F ? n0 : i % 2 ? 14 : 16), X0[i], j * lh); }); });
+    const X0 = [4, w * 0.13, w - 4, w * 0.86], n0 = Math.floor((w * 0.06 - 6) / 4.6), ka = dim ? 0.3 : over ? 0.35 : G_ ? 0.32 : 0.62, mx = this.mx || 0, my = this.my || 0;
+    this.L.forEach((q, i) => { if (((dim || over || G_) && i % 2) || (u === "gal" && i < 2) || (F && (i === 1 || i === 3)) || (u === "mine" && i < 2)) return; x.textAlign = i > 1 ? "right" : "left"; q.forEach((s, j) => { if (!s) return; x.globalAlpha = ka * (0.6 + 0.4 * Math.abs(Math.sin(j * 1.7 + i))); x.fillText(s.slice(0, i === 0 && F ? n0 : i % 2 ? 14 : 16), X0[i] - mx * 3, j * lh - my * 2); }); });
     x.globalAlpha = 1;
     // nothing behind words you have to read
     if (!this.bx || (this.bn = (this.bn || 0) + 1) % 5 === 0 || this.bu !== u) { this.bu = u; this.bx = [...document.querySelectorAll(".scr.on .ls, .scr.on .hd2 > *, .scr.on .ttl, #cpn, #gst, #gpn, #gsh p, #gsh h2, #gds, .scr.on .bk, .scr.on p, #ob, #kbl, #mbr, #mac, #mwh, #mgr, .sg-box, #hls")].filter((e) => e.offsetParent && e.closest(".scr.on")).map((e) => e.getBoundingClientRect()); }
@@ -218,10 +227,10 @@ const SIG = {
     x.globalCompositeOperation = "source-over";
     if (over) return this.rot(x, w, h, 0.9);
     this.rot(x, w, h, 0.55);
-    const S = h * (F ? 0.62 : 0.66);
+    const S = h * (F ? 0.98 : 0.8);
     let hx = 0.5, hy = 0.5;
     if (F) [hx, hy] = [F[0], F[1] - 0.18]; else if (G_) { [hx, hy] = G_; if (u === "classes") hx = this.mid || 0.5; if (u === "gal") { const b = $("g3d").getBoundingClientRect(); hx = (b.left + b.width / 2) / innerWidth; hy = (b.top + b.height / 2) / innerHeight; } }
-    if (!dim) this.halo(x, hx * w, hy * h, u === "gal" ? S * 0.72 : S, t, 1, !!G_);
+    if (!dim) this.halo(x, hx * w + mx * 9, hy * h + my * 6, u === "gal" ? S * 0.72 : S, t, G_ ? 0.42 : 0.7, !!G_);
     this.rot(x, w, h, G_ ? 0.35 : 0.9);
     // cold sparks, the only thing here that is not red
     for (let i = 0; i < 46; i++) { const s = this.sp[i]; if (!s || r() < 0.05) this.sp[i] = [r(w) | 0, r(h) | 0, ["#1d5cff", "#28c4ff", "#b9e9ff", "#0b2f9c"][r(4) | 0]]; else { x.fillStyle = s[2]; if (r() < (dim ? 0.3 : 0.8)) x.fillRect(s[0], s[1], r() < 0.3 ? 2 : 1, 1); } }

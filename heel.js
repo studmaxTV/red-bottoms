@@ -707,6 +707,8 @@ BHeel.make = function () {
     var q = sum * (i + r()) / N; while (k < A.length - 1 && A[k][0] < q) k++;
     var e = A[k], s = r(), t = r(); if (s + t > 1) { s = 1 - s; t = 1 - t; }
     var x = e[1][0] + e[2][0] * s + e[3][0] * t, y = e[1][1] + e[2][1] * s + e[3][1] * t, z = e[1][2] + e[2][2] * s + e[3][2] * t, n = e[4], strap = y > 1.6 && x < -.5 && y > 1.5;
+    /* the stiletto itself reads from every side: a little thicker than the needle it is drawn from */
+    if (y < 1.0 && x < -.9) { var hw = lerp(2.1, 1.35, clamp(y, 0, 1)), hx = lerp(-1.14, -1.09, clamp(y, 0, 1)); x = hx + (x - hx) * hw; z *= hw; }
     /* whatever lies on the bottom of the shoe is the red sole */
     if (!strap && abs(n[1]) > .45 && abs(y - low(x) - .01) < .035) P.push(x, y - .01, z, 0, -1, 0, 1);
     else P.push(x, y, z, n[0], n[1], n[2], strap ? 2 : 0);
@@ -728,7 +730,7 @@ BHeel.prototype = {
     if (c.width !== w * C || c.height !== h * C) { c.width = w * C; c.height = h * C; }
     if (!this.Z || this.Z.length !== n) { this.Z = new Float32Array(n); this.K = new Float32Array(n); this.M = new Uint8Array(n); }
     this.t += dt; this.av *= Math.exp(-dt * 2); this.ay += this.av * dt * .4;
-    var t = this.t, Z = this.Z, K = this.K, M = this.M, ph = t * .5 + 2.3, yaw = this.still ? .5 : ph - .47 * sin(2 * ph) + this.ay, roll = this.still ? 0 : -1.05 * smooth((sin(ph * 2 - 4.75) - .45) / .5) * (cos(ph) > 0 ? 1 : -1), pit = .2, a = cos(yaw), b = sin(yaw), cr = cos(roll), sr = sin(roll), cp = cos(pit), sp = sin(pit), born = clamp(t / 1.3, 0, 1);
+    var t = this.t, Z = this.Z, K = this.K, M = this.M, ph = t * .5 + 2.3, yaw = this.still ? .5 : ph + this.ay, roll = 0, pit = .16, a = cos(yaw), b = sin(yaw), cr = cos(roll), sr = sin(roll), cp = cos(pit), sp = sin(pit), born = clamp(t / 1.3, 0, 1);
     Z.fill(-9); K.fill(0); M.fill(0);
     var f = min(w / 3.55, h / 2.72), ox = w * .5, oy = h * .53, lx = -.42, ly = .62, lz = .66;
     for (i = 0; i < P.length; i += 7) {
