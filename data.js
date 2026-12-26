@@ -42,13 +42,12 @@ const ACT = [
   ["jump", "Jump", "Space"],
   ["sprint", "Sprint", "ShiftLeft"],
   ["slide", "Slide", "ControlLeft"],
-  ["dash", "Dash", "KeyV"],
   ["view", "First or third person", "KeyC"],
   ["fire", "Shoot", "Mouse0"],
   ["zoom", "Zoom", "Mouse1"],
-  ["slash", "Slash", "Mouse2"],
-  ["grab", "Grab a rail, wire or wall", "KeyF"],
-  ["block", "Parry", "KeyG"],
+  ["slash", "Slash. In the air it deflects", "Mouse2"],
+  ["grab", "Hook what you look at, dash, flip on a rail", "KeyF"],
+  ["block", "Tap to parry, hold to guard", "KeyG"],
   ["up", "Launch, or spike in the air", "KeyQ"],
   ["sig", "Power", "KeyE"],
   ["fin", "Finisher", "KeyX"],
@@ -1109,10 +1108,10 @@ const GUYS_NEW = [
 GIRLS.push(...GUYS_NEW);
 // the ninth girl. Her place in the list is after the men, so old saves and rooms keep their numbers
 GIRLS.push({
-  k: "encore", n: "Encore", blade: "rapier", guns: ["bellgun", "lmg"], pw: "spine", sig: "Feedback",
+  k: "encore", n: "Encore", blade: "micstand", guns: ["bellgun", "lmg"], pw: "spine", sig: "Feedback",
   sd: "One scream. It hits everyone who can hear it", d: "She died on stage. The crowd asked for more", col: [1, 0.12, 0.2], fl: [0.6, 0.02, 0.05],
   tl: [1, -1].flatMap((s) =>
-    hair([0.44, 0.03, 0.06], 1.25, 0.075, [
+    hair([0.3, 0.018, 0.035], 1.25, 0.075, [
       [[s * 0.165, 0.09, -0.05], [s * 0.6, -0.7, -0.4]],
       [[s * 0.16, 0.08, -0.07], [s * 0.3, -0.8, -0.7], 0.92],
       [[s * 0.175, 0.07, -0.03], [s * 0.8, -0.8, 0.0], 0.8],
@@ -1120,7 +1119,7 @@ GIRLS.push({
   ),
 });
 GIRLS.forEach((g, i) => {
-  Object.assign(g, BLADES[g.blade]);
+  Object.assign(g, BLADES[g.blade] || {});
   g.i = i;
   g.o = 0;
 });
@@ -1230,8 +1229,28 @@ const BLADES_NEW = {
       [4, 0.36, 38, 3.0, 9, 2],
     ],
   },
+  micstand: {
+    sn: "Encore's stand",
+    bt: "Long, loud, and the feet are sharp",
+    st: [3, 3, 5],
+    sw: "micstand",
+    bl: 1.35,
+    combo: [
+      [0, 0.27, 52, 4.1, 3],
+      [1, 0.27, 52, 4.1, 3],
+      [3, 0.27, 58, 4.3, 5],
+      [4, 0.4, 74, 4.2, 10, 2],
+    ],
+  },
 }; // 187, negative shove pulls
+// the heavy ones are stupidly big. [how much bigger the model is]. They reach further for it, and swing no slower
+const HUGE = { cross: 1.75, tomb: 1.7, gscythe: 1.5, flail: 1.55, nailbat: 1.5, chainsaw: 1.45, cleaver: 1.35 };
 Object.assign(BLADES, BLADES_NEW);
+for (const k in HUGE) {
+  BLADES[k].big = HUGE[k];
+  BLADES[k].combo.forEach((c) => (c[3] = +(c[3] * (1 + (HUGE[k] - 1) * 0.42)).toFixed(2)));
+}
+GIRLS.forEach((g) => Object.assign(g, BLADES[g.blade]));
 const BK = Object.keys(BLADES),
   okCls = (c) => c && GIRLS[c.g] && BLADES[c.b] && Array.isArray(c.guns) && c.guns.length === 2 && c.guns.every((k) => GUNS[k]);
 const CLS = (() => {
@@ -1255,7 +1274,7 @@ const PLAYABLE = () => GIRLS.filter((g) => !g.m),
 for (const c of CLS) c.g = girlI(c.g);
 const kitOf = (c0) => ((c) => ({
   ...GIRLS[c.g],
-  ...{ two: 0, arm: 0, fist: 0, lunge: 0 },
+  ...{ two: 0, arm: 0, fist: 0, lunge: 0, big: 0 },
   ...BLADES[c.b],
   blade: c.b,
   i: c.g,

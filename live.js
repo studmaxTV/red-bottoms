@@ -6,7 +6,7 @@ const SWAT_U = 0.42; // how far into a swing the blade still covers you. Both ma
 // one swing can only swat so much, so a parry stays the better answer to a big gun
 function swat(dm) {
   const s = P.slash;
-  if (!s || s.t > s.d * SWAT_U || !s.rg || ME.fist || P.brk > 0 || DU || (s.sw || 0) > 60) return false;
+  if (!s || s.t > s.d * (P.ground ? SWAT_U : 1) || !s.rg || ME.fist || P.brk > 0 || DU || (s.sw || 0) > (P.ground ? 60 : 160)) return false;
   s.sw = (s.sw || 0) + dm;
   return true;
 }

@@ -433,22 +433,39 @@ function textures() {
   T.s2 = sign("LIQUOR", "#0c0820", "#b9a8ff");
   T.s3 = sign("BARBER", "#160810", "#ffe2c8");
   T.s4 = sign("24 HR", "#140a02", "#ffc93a");
-  T.graf = cvs(256, 96, (x) => {
-    x.translate(128, 50);
-    x.rotate(-0.06);
-    x.font = "italic 900 62px Impact,sans-serif";
-    x.textAlign = "center";
-    x.textBaseline = "middle";
-    x.lineJoin = "round";
-    x.lineWidth = 14;
-    x.strokeStyle = INK;
-    x.strokeText("KIRASUTA", 0, 0, 236);
-    x.lineWidth = 7;
-    x.strokeStyle = "#ff1f3d";
-    x.strokeText("KIRASUTA", 0, 0, 236);
-    x.fillStyle = "#f6ece2";
-    x.fillText("KIRASUTA", 0, 0, 236);
-  });
+  // the KS mark, sprayed on
+  T.graf = cvs(256, 96, () => {});
+  {
+    const im = new Image();
+    im.onload = () => {
+      const c = T.graf.image,
+        x = c.getContext("2d"),
+        h = c.height * 0.98,
+        w = (h * im.width) / im.height;
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.clearRect(0, 0, c.width, c.height);
+      x.save();
+      x.translate(c.width / 2, c.height / 2);
+      x.rotate(-0.05);
+      const dye = (c0) => {
+        const q = document.createElement("canvas");
+        q.width = im.width;
+        q.height = im.height;
+        const y = q.getContext("2d");
+        y.drawImage(im, 0, 0);
+        y.globalCompositeOperation = "source-in";
+        y.fillStyle = c0;
+        y.fillRect(0, 0, q.width, q.height);
+        return q;
+      };
+      const wh = dye("#f6ece2");
+      for (let a = 0; a < 8; a++) x.drawImage(wh, -w / 2 + Math.cos(a * 0.785) * 2.4, -h / 2 + Math.sin(a * 0.785) * 2.4, w, h);
+      x.drawImage(dye("#e0142e"), -w / 2, -h / 2, w, h);
+      x.restore();
+      T.graf.needsUpdate = true;
+    };
+    im.src = "ks.webp?v=71";
+  }
   T.eye = cvs(128, 96, (x) => {
     x.fillStyle = "#c01020";
     x.beginPath();
@@ -1853,6 +1870,69 @@ function bake(Q, to) {
     to.add(m);
   }
 }
+// room to move: the tight maps get stretched after they are built, before anything is baked
+const SPREAD = { block: 1.32, roofs: 1.32, church: 1.26, vein: 1.25, keep: 1.3, shrine: 1.35, chapel: 1.28, hollow: 1.25 };
+function spread(M, k) {
+  const K = SPREAD[k];
+  if (!M.o0) M.o0 = { spawn: [...M.spawn], sp: M.sp && M.sp.map((q) => [...q]), hang: M.hang && [...M.hang] };
+  if (!K || W.mov.length) return;
+  const Y = 1 + (K - 1) * 0.5;
+  M.spawn = [M.o0.spawn[0] * K, M.o0.spawn[1] * K, M.o0.spawn[2]];
+  if (M.sp) M.sp = M.o0.sp.map((q) => [q[0] * K, q[1] * K, ...q.slice(2)]);
+  if (M.o0.hang) M.hang = [M.o0.hang[0] * K, M.o0.hang[1] * K, M.o0.hang[2] * Y, ...M.o0.hang.slice(3)];
+  for (const q in W.q) {
+    const p = W.q[q].p;
+    for (let i = 0; i < p.length; i += 3) {
+      p[i] *= K;
+      p[i + 1] *= Y;
+      p[i + 2] *= K;
+    }
+  }
+  for (const b of W.col) {
+    if (b.thin) {
+      const x = ((b.x0 + b.x1) / 2) * (K - 1),
+        z = ((b.z0 + b.z1) / 2) * (K - 1);
+      b.x0 += x;
+      b.x1 += x;
+      b.z0 += z;
+      b.z1 += z;
+    } else for (const n of ["x0", "x1", "z0", "z1"]) b[n] *= K;
+    b.y0 *= Y;
+    b.y1 *= Y;
+  }
+  for (const r of W.ramps) {
+    for (const n of ["x0", "x1", "z0", "z1"]) r[n] *= K;
+    for (const n of ["y0", "y1", "b"]) if (r[n] !== undefined) r[n] *= Y;
+  }
+  const R = W.rails;
+  W.rails = [];
+  for (const r of R) {
+    rail(r.p.map((v) => [v.x * K, v.y * Y, v.z * K]));
+    if (r.edge) W.rails[W.rails.length - 1].edge = 1;
+  }
+  for (const l of [...W.lamps, ...W.chains]) {
+    l.x *= K;
+    l.y *= Y;
+    l.z *= K;
+    if (l.r) l.r *= K;
+  }
+  for (const l of [W.halo, W.hang || []].flat()) {
+    l[0] *= K;
+    l[1] *= Y;
+    l[2] *= K;
+    if (typeof l[3] === "number") l[3] *= Y;
+  }
+  for (const c of W.obj.children) {
+    c.position.set(c.position.x * K, c.position.y * Y, c.position.z * K);
+    c.scale.set(c.scale.x * K, c.scale.y * Y, c.scale.z * K);
+  }
+  if (W.pool !== null) W.pool *= Y;
+  W.b = W.b.map((v) => v * K);
+}
+// a light post is something to swing off
+function lampHooks() {
+  for (const [x, y, z] of W.halo) if (y > 3 && y < 11 && !W.chains.some((c) => Math.hypot(c.x - x, c.y - y, c.z - z) < 1.5)) W.chains.push({ x, y: y + 0.35, z, cd: 0, lamp: 1 });
+}
 function loadMap(scene, k) {
   if (!W.tex) W.tex = textures();
   if (!W.sky) skyInit(scene);
@@ -1872,7 +1952,9 @@ function loadMap(scene, k) {
   setSky(M.sky);
   M.build();
   RAILS[k] && RAILS[k]();
+  spread(M, k);
   finish(M);
+  lampHooks();
   for (const q of W.cars) if (q.b1) q.b1.car = q;
   bake(W.q, W.obj);
   W.q = {};

@@ -11,6 +11,11 @@ const el = (t, c, x) => {
 };
 // weapon pictures: wpn/<gun or blade>.webp, drawn from the real models. With a skin on, skins.js draws it
 const armsReady = Promise.resolve();
+// one cell of a weapon's skin strip
+function sheet(e, k, id) {
+  const i = Math.max(0, SKINS.findIndex((s) => s.id === id));
+  e.style.background = `url("skn/${k}.webp?v=72") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
+}
 function pic(e, k, sk) {
   const no = !(GUNS[k] || BLADES[k]);
   e.classList.toggle("no", no);
@@ -795,8 +800,26 @@ const ARM = {
       n = (this.skn = (this.skn || 0) + 1);
     $("gsh").classList.toggle("sk", !!this.brw);
     if (!this.brw) return;
+    if (has && this.skl === k && this.skE && this.skE.on === on && $("gsk").childElementCount) return;
+    this.skE = { on };
     const say = el("p", "", has ? (SKINS.find((s) => s.id === on) || {}).t || "" : "No skins in this build yet.");
     $("gsk").replaceChildren(
+      ...(has
+        ? [
+            (() => {
+              const b = el("button", "all"),
+                nm = (SKINS.find((s) => s.id === on) || {}).n || "";
+              b.append(el("b", "", "Put " + nm + " on every weapon"));
+              b.onclick = () => {
+                for (const w of [...Object.keys(GUNS), ...Object.keys(BLADES)]) setSkin(w, on);
+                AU.play("reload", 0.7);
+                b.firstChild.textContent = nm + " is on everything";
+                for (const t of $("gl").querySelectorAll("button")) t.firstChild.style.backgroundImage = `url("skn/${t._k}.webp?v=72")`, sheet(t.firstChild, t._k, on);
+              };
+              return b;
+            })(),
+          ]
+        : []),
       ...(has ? SKINS : []).map((s) => {
         const b = el("button", s.id === on ? "on" : ""),
           pc = el("i", "skp");
@@ -817,14 +840,8 @@ const ARM = {
     );
     const q = $("gsk").querySelector(".on");
     if (f && q) q.focus({ preventScroll: true });
-    // one picture at a time, so the page never stalls. Done ones come straight back
-    const next = () => {
-      if (n !== this.skn || UI.cur !== "gal" || !Q.length) return;
-      const [e, id] = Q.shift();
-      e.style.backgroundImage = `url("${skinPic(k, id)}")`;
-      setTimeout(next, 12);
-    };
-    setTimeout(next, this.skl === k ? 0 : 90);
+    // every skin of a weapon is one small picture strip, made ahead of time: nothing to wait for
+    for (const [e, id] of Q) sheet(e, k, id);
     this.skl = k;
   },
   mark() {

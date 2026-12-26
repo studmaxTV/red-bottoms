@@ -236,10 +236,14 @@ function arm(rig, gun, cfg, brk) {
   rig.sw = s ? prop(s) : null;
   rig.sw2 = cfg.two && s ? prop(s) : null;
   for (const m of [...rig.gun, rig.sw, rig.sw2]) if (m) rig.root.add(m);
+  const big = (!brk && s && cfg.big) || 1;
+  for (const m of [rig.sw, rig.sw2]) if (m) m.scale.setScalar(big);
+  rig.big = big;
+  rig.dk = 0;
   rig.recR = rig.recL = 0;
   rig.hist = [];
   rig.hist2 = [];
-  rig.bl = brk ? 0.2 : cfg.bl || 1;
+  rig.bl = brk ? 0.2 : (cfg.bl || 1) * big;
   rig.ab = cfg.arm && !brk;
   rig.fist = cfg.fist;
 }
@@ -312,6 +316,14 @@ function meleePose(r, n, u, pit, two, odd) {
 }
 const PORT = V3(0.42, 0.66, 0.52).normalize(),
   wv = V3();
+const _dq = new T3.Quaternion(),
+  X_ = V3(1, 0, 0);
+// her arm goes over the shoulder: reaching for the grip, or putting the blade away. u 0 at the grip, 1 done
+function reach(r, u, two) {
+  const e = Math.sin(clamp(u, 0, 1) * Math.PI * 0.5);
+  r.limb(B.uaR, B.laR, [-0.42, 0.85 - e * 0.5, -0.12 + e * 0.5], [0.3, 0.35 + e * 0.3, -0.85 + e * 0.7]);
+  if (two) r.limb(B.uaL, B.laL, [0.42, 0.85 - e * 0.5, -0.12 + e * 0.5], [-0.3, 0.35 + e * 0.3, -0.85 + e * 0.7]);
+}
 function placeWeapons(rig, ay, az, sl, block, relax) {
   const tc = Math.cos(rig.tw),
     ts = Math.sin(rig.tw);
@@ -332,6 +344,34 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
     m.aim = (m.aim || t1.clone()).lerp(t1, 0.5).normalize();
     m.quaternion.setFromUnitVectors(Z, m.aim);
   });
+  // the blade on her back hangs off a strap: it lags behind when she moves, swings back when she stops, bounces on landings
+  const dt = clamp(G.time - (rig.dT ?? G.time), 0, 0.05),
+    out = sl || block;
+  rig.dT = G.time;
+  rig.dk = clamp((rig.dk || 0) + (out ? dt / 0.07 : -dt / 0.26), 0, 1);
+  if (rig === RG && fpv()) rig.dk = out ? 1 : 0;
+  const S_ = rig.sg || (rig.sg = { a: 0, b: 0, va: 0, vb: 0, p: V3().setScalar(NaN), v: V3() });
+  if (dt > 0) {
+    const root = rig.root.position,
+      ok = S_.p.x === S_.p.x && S_.p.distanceToSquared(root) < 9;
+    if (ok) t1.subVectors(root, S_.p).multiplyScalar(1 / dt);
+    else t1.set(0, 0, 0);
+    S_.p.copy(root);
+    t1.applyQuaternion(qa.copy(rig.root.quaternion).conjugate());
+    // what the hips and chest do in a stride counts too
+    t1.x += (rig.p[B.chest].x - (S_.cx ?? rig.p[B.chest].x)) / dt;
+    t1.y += (rig.p[B.chest].y - (S_.cy ?? rig.p[B.chest].y)) / dt;
+    S_.cx = rig.p[B.chest].x;
+    S_.cy = rig.p[B.chest].y;
+    S_.v.lerp(t1, 1 - Math.exp(-dt * 14));
+    const ta = clamp(S_.v.z * 0.028 - S_.v.y * 0.045, -0.75, 0.85),
+      tb = clamp(-S_.v.x * 0.05, -0.6, 0.6),
+      kk = 120 / rig.big;
+    S_.va += ((ta - S_.a) * kk - S_.va * 9) * dt;
+    S_.vb += ((tb - S_.b) * kk - S_.vb * 8) * dt;
+    S_.a = clamp(S_.a + S_.va * dt, -0.5, 1);
+    S_.b = clamp(S_.b + S_.vb * dt, -0.7, 0.7);
+  }
   const put = (s, b, h, bl, mir) => {
     if (!s) return;
     if (hk && mir > 0 && !rig.ab) {
@@ -339,7 +379,8 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       s.quaternion.setFromUnitVectors(Y_, t1.set(0.0, 1, 0.1).normalize());
       return;
     }
-    if (sl || block) {
+    const D = rig.ab ? (out ? 1 : 0) : rig.dk;
+    if (D >= 1) {
       rig.hand(h, s.position, 0.85);
       s.quaternion.setFromUnitVectors(Y_, block ? t1.set(0.75 * mir, 0.62, 0.25).normalize() : bl);
     } else if (rig.ab) {
@@ -347,9 +388,24 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       rig.hand(a, s.position, 0.75);
       s.quaternion.setFromUnitVectors(Y_, t1.copy(rig.rd[a]).applyQuaternion(rig.c[a]).negate());
     } else {
-      t1.set(0.14 * mir, 0.08, -0.17).applyQuaternion(rig.c[B.chest]);
+      // a long blade sits higher, so the tip clears the floor
+      const up = 0.08 + Math.max(0, rig.bl - 0.95) * 0.62;
+      t1.set((0.14 + (up - 0.08) * 0.55) * mir, up, -0.17 - (rig.big - 1) * 0.06).applyQuaternion(rig.c[B.chest]);
       s.position.copy(rig.p[B.chest]).add(t1);
-      s.quaternion.copy(rig.c[B.chest]).multiply(qa.setFromAxisAngle(Z, 2.55 * mir));
+      s.quaternion
+        .copy(rig.c[B.chest])
+        .multiply(_dq.setFromAxisAngle(X_, S_.a * 0.55))
+        .multiply(_dq.setFromAxisAngle(Z, 2.55 * mir + S_.b));
+      if (D > 0) {
+        // between her back and her hand: over the shoulder, never through her
+        const e = sst(D);
+        rig.hand(h, t2, 0.85);
+        s.position.lerp(t2, e);
+        s.position.y += Math.sin(e * Math.PI) * 0.22;
+        s.position.x -= Math.sin(e * Math.PI) * 0.12 * mir;
+        _dq.setFromUnitVectors(Y_, out ? bl : t1.set(-0.25 * mir, 0.95, -0.35).normalize());
+        s.quaternion.slerp(_dq, e);
+      }
     }
   };
   put(rig.sw, 0, B.haR, rig.blade, 1);
@@ -742,8 +798,15 @@ function doJump() {
   if (P.rail) {
     const q = P.rail,
       t = railT(q.r, q.s, V3()).multiplyScalar(q.dir);
-    P.vel.copy(t.multiplyScalar(q.v)).addScaledVector(w, 4);
-    P.vel.y = q.u > 0.5 ? 8 : 11;
+    const sw = (q.u > 0.5 || P.hk) && (I.grabH || G.time - (P.flipT || -9) < 0.6);
+    P.vel.copy(t.multiplyScalar(q.v * (sw ? 1.3 : 1))).addScaledVector(w, 4);
+    P.vel.y = sw ? 16.5 : q.u > 0.5 ? 8 : 11;
+    if (sw) {
+      FXV.ab = 1.4;
+      ring(chest(), 2, [1, 0.2, 0.25], 0.3, 0);
+      AU.play("whoosh", 0.8, 0.8);
+      style("Swing launch", 45);
+    }
     P.pos.y += q.u ? 0.1 : 0.15;
     P.rail = null;
     P.ast = pick([0, 1, 2, 3]);
@@ -896,7 +959,7 @@ function canHang(r, s, dir) {
   return true;
 }
 // ---------------------------------------------------------------- grab: throw the blade at the nearest rail, wire, chain or wall and let it pull you in
-const GR_ = 13,
+const GR_ = 20,
   gv = V3(),
   gw = V3();
 function railNear(r, o) {
@@ -918,73 +981,81 @@ function railNear(r, o) {
   }
   return [Math.sqrt(bd), bs];
 }
+// F goes where you look. How far off the crosshair a thing can be, in radians: tight up close, tighter far away
+const hookCone = (l) => clamp(0.34 - l * 0.009, 0.12, 0.3);
+// the spot on a rail closest to the line of sight
+function railLook(r, o, f) {
+  let ba = 9,
+    bs = 0,
+    n = 0;
+  for (let i = 0; i < r.p.length - 1; i++) {
+    const a = r.p[i],
+      l = r.L[i + 1] - r.L[i];
+    n = Math.min(24, Math.ceil(l / 0.7));
+    for (let j = 0; j <= n; j++) {
+      gv.lerpVectors(a, r.p[i + 1], j / n).sub(o);
+      const d = gv.length();
+      if (d > GR_ || d < 0.8) continue;
+      const g = Math.acos(clamp(gv.dot(f) / d, -1, 1)) + d * 0.002;
+      if (g < ba) {
+        ba = g;
+        bs = r.L[i] + (l * j) / n;
+      }
+    }
+  }
+  return [ba, bs];
+}
 function findGrab() {
   const p = P,
-    o = chest(),
     f = aimDir(V3()),
+    o = fpv() || state !== "play" ? chest() : V3().copy(CAM.position).addScaledVector(f, Math.max(0, P.camD || 0)),
+    me = chest(),
     v = wish();
-  if (v.lengthSq() < 0.05) {
-    v.copy(f).setY(0).normalize();
-  }
+  if (v.lengthSq() < 0.05) v.copy(f).setY(0).normalize();
   let b = null,
     bd = 1e9;
   const put = (q, to, bias) => {
     const d = gv.subVectors(to, o),
       l = d.length();
-    if (l > GR_ || l < 0.6) return;
-    d.multiplyScalar(1 / l);
-    const al = d.dot(f) * 0.6 + (d.x * v.x + d.z * v.z) * 0.4;
-    if (al < -0.35) return;
-    const s = l - al * 6 + bias;
-    if (s < bd && los(o, gw.copy(to).addScaledVector(d, -0.35))) {
-      bd = s;
-      b = Object.assign(q, { at: to.clone(), l });
+    if (l > GR_ || l < 0.6 || me.distanceToSquared(to) < 0.8) return;
+    const an = Math.acos(clamp(d.dot(f) / l, -1, 1));
+    if (an > hookCone(l) + (q.k === "chain" ? 0.05 : 0)) return;
+    const s = an * 30 + l * 0.12 + bias;
+    if (s < bd) {
+      const e = gw.subVectors(to, me).normalize();
+      if (los(me, V3().copy(to).addScaledVector(e, -0.35))) {
+        bd = s;
+        b = Object.assign(q, { at: to.clone(), l: me.distanceTo(to) });
+      }
     }
   };
   for (const r of W.rails) {
-    if ((r === p.gr0 && G.time - p.grT < 0.6) || o.x < r.b[0] - GR_ || o.x > r.b[1] + GR_ || o.z < r.b[2] - GR_ || o.z > r.b[3] + GR_) continue;
-    let [d, s] = railNear(r, o);
-    if (d > GR_) continue;
+    if ((r === p.gr0 && G.time - p.grT < 0.35) || o.x < r.b[0] - GR_ || o.x > r.b[1] + GR_ || o.z < r.b[2] - GR_ || o.z > r.b[3] + GR_) continue;
+    let [an, s] = railLook(r, o, f);
+    if (an > 0.36) continue;
     const T = railT(r, s, V3()),
       q = T.x * v.x + T.z * v.z,
       vv = p.vel.x * T.x + p.vel.z * T.z,
-      dir = Math.abs(q) > 0.25 ? Math.sign(q) : Math.abs(vv) > 2 ? Math.sign(vv) : 1;
-    s = clamp(s + dir * Math.min(4, 1 + d * 0.3), 0.2, r.len - 0.2);
-    if ((dir > 0 ? r.len - s : s) < 2.5) continue;
+      dir = Math.abs(q) > 0.12 ? Math.sign(q) : Math.abs(vv) > 2 ? Math.sign(vv) : 1;
+    s = clamp(s, 0.2, r.len - 0.2);
     railP(r, s, gw);
     const up = gw.y > p.pos.y + 1.5 && canHang(r, s, dir) ? 1 : 0;
-    put({ k: "rail", r, s, dir, u: up }, gw.clone(), r.edge ? 4 : -3);
+    put({ k: "rail", r, s, dir, u: up }, gw.clone(), r.edge ? 1.2 : -1);
   }
   for (const c of W.chains) if (c.cd <= 0) put({ k: "chain", c }, V3(c.x, c.y, c.z), -1.5);
-  const yw = Math.atan2(v.x, v.z);
-  for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
-    const d = V3(Math.sin(yw + a), 0.12, Math.cos(yw + a)).normalize(),
-      h = ray(o, d, 9);
-    const H = h.hit;
-    if (h.t < 9 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && H.b.y1 - p.pos.y > 2.6) {
-      const n = V3(H.ax === 0 ? -Math.sign(d.x) : 0, 0, H.ax === 2 ? -Math.sign(d.z) : 0);
-      put({ k: "wall", n, b: H.b }, o.clone().addScaledVector(d, h.t - 0.45), 5 + Math.abs(a));
-    }
+  const h = ray(me, f, 12),
+    H = h.hit;
+  if (h.t < 12 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && H.b.y1 - p.pos.y > 2.6) {
+    const n = V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0);
+    put({ k: "wall", n, b: H.b }, me.clone().addScaledVector(f, h.t - 0.45), 3.5);
   }
   return b;
-}
-// is something about to hit her? Then the same key parries instead
-function threat() {
-  const o = chest();
-  for (const b of BL) if (b.foe && b.p.distanceToSquared(o) < 110 && gv.subVectors(o, b.p).normalize().dot(gw.copy(b.v).normalize()) > 0.93) return true;
-  for (const e of EN) if (!e.dead && !e.pup && ((e.wind > 0 && e.wind < 0.4) || e.str > 0) && e.pos.distanceToSquared(P.pos) < 30) return true;
-  return false;
 }
 function doGrab() {
   const p = P;
   if (p.grab || p.grCd > 0 || p.stunT > 0 || p.sigA || !p.alive) return false;
-  if (p.rail) {
-    p.gr0 = p.rail.r;
-    p.grT = G.time;
-  }
   const g = findGrab();
   if (!g) return false;
-  if (p.rail && g.k === "rail" && g.r === p.rail.r) return false;
   p.rail = null;
   p.slide = 0;
   p.roll = 0;
@@ -994,7 +1065,7 @@ function doGrab() {
   p.slash = null;
   p.ff = null;
   p.wallT = 0;
-  p.grab = { ...g, t: 0, d: clamp(g.l / 34, 0.14, 0.38), a: p.pos.clone(), v0: p.vel.clone() };
+  p.grab = { ...g, t: 0, d: clamp(g.l / 36, 0.14, 0.5), a: p.pos.clone(), v0: p.vel.clone() };
   p.ground = false;
   p.air = 0.5;
   p.grCd = 0.3;
@@ -1052,7 +1123,6 @@ function grabTick(dt) {
       const T = railT(g.r, g.s, V3());
       p.rail = { r: g.r, s: g.s, dir: g.dir, v: clamp(Math.hypot(g.v0.x, g.v0.z) + 4, 14.5, 20), t: 0.2, u: g.u, b: 0, ph: -14, pw: 0, nx: rnd(1.1, 2.2) };
       p.hk = g.u;
-      p.hkT = g.u ? 0.8 : 0;
       railP(g.r, g.s, t4);
       if (g.u) hookOn(p.rail, t4);
       else {
@@ -1114,6 +1184,49 @@ function grabHint(dt) {
     beam(QA, A_, B_, 0.0016 * d, 1.5, 0.12, 0.16);
   }
 }
+// on a rail the same key flips her over it or under it
+function railFlip() {
+  const q = P.rail;
+  if (!q || q.fl) return;
+  const to = q.u > 0.5 ? 0 : 1;
+  if (to && !canHang(q.r, q.s, q.dir)) {
+    AU.play("tick", 0.4, 0.8);
+    return;
+  }
+  P.hk = to;
+  P.flipT = G.time;
+  AU.play("whoosh", 0.5, to ? 0.9 : 1.2);
+  style(to ? "Under" : "Over", 10, 0.6);
+}
+// a corner is not the end of the line: find whatever carries on, and take the one she is facing
+function railNext(q, T) {
+  const E = railP(q.r, q.dir > 0 ? q.r.len : 0, V3()),
+    f = aimDir(V3()).setY(0).normalize(),
+    w = wish(),
+    go = w.lengthSq() > 0.05 ? w.clone().normalize().multiplyScalar(0.6).addScaledVector(f, 0.6) : f;
+  let b = null,
+    st = null,
+    bd = 0.3;
+  for (const r of W.rails) {
+    if (r === q.r || E.x < r.b[0] - 1 || E.x > r.b[1] + 1 || E.z < r.b[2] - 1 || E.z > r.b[3] + 1) continue;
+    const [d, s] = railNear(r, E);
+    if (!(d <= 1.7)) continue;
+    for (const dir of [1, -1]) {
+      const left = dir > 0 ? r.len - s : s;
+      if (left < 1) continue;
+      const t = railT(r, clamp(s + dir * 0.05, 0, r.len), V3()).multiplyScalar(dir),
+        on = t.x * T.x + t.z * T.z;
+      if (on < -0.75) continue;
+      const v = (t.x * go.x + t.z * go.z) * 1 + on * 0.35 - d * 0.15 + (left > 3 ? 0.1 : 0);
+      if (on > 0.8 && !st) st = { r, s, dir };
+      if (v > bd) {
+        bd = v;
+        b = { r, s, dir };
+      }
+    }
+  }
+  return b || st;
+}
 function railTick(dt) {
   const p = P;
   if (!p.rail) {
@@ -1126,7 +1239,8 @@ function railTick(dt) {
       dir = Math.abs(v) > 2 ? Math.sign(v) : l >= 0 ? 1 : -1,
       at = dir > 0 ? f.r.len - f.s : f.s;
     if (at < 0.6) return;
-    const u = I.slide && canHang(f.r, f.s, dir) ? 1 : 0;
+    const u = 0;
+    p.hk = 0;
     p.rail = {
       r: f.r,
       s: f.s,
@@ -1162,8 +1276,7 @@ function railTick(dt) {
   q.s += q.v * q.dir * dt;
   railP(q.r, q.s, t4);
   // slide key: let go of the top and hook the wire from below. Let go of the key and flip back up
-  if (p.hkT > 0) p.hkT -= dt;
-  const wu = (I.slide || p.hkT > 0 || (I.grabH && p.hk)) && canHang(q.r, q.s, q.dir) ? 1 : 0,
+  const wu = p.hk && canHang(q.r, q.s, q.dir) ? 1 : 0,
     u0 = q.u;
   if (q.u !== wu && !q.fl) q.fl = { t: 0, d: wu ? 0.26 : 0.4, to: wu };
   if (q.fl) {
@@ -1239,7 +1352,13 @@ function railTick(dt) {
     q.tk = { n, t: 0, d: RTK[n].d };
     AU.play("whoosh", 0.35);
   }
-  if (q.s <= 0 || q.s >= q.r.len) {
+  const nx = q.s <= 0 || q.s >= q.r.len ? railNext(q, T) : null;
+  if (nx) {
+    Object.assign(q, { r: nx.r, s: nx.s, dir: nx.dir, t: q.fl ? q.t : 0, ox: p.pos.x, oy: p.pos.y, oz: p.pos.z, tk: null });
+    q.nx = rnd(1.1, 2.2);
+    sparks(t4, 10);
+    AU.play("land", 0.25, 1.5);
+  } else if (q.s <= 0 || q.s >= q.r.len) {
     p.vel.copy(T).multiplyScalar(q.v * 1.05);
     p.vel.y = Math.max(p.vel.y, q.u > 0.5 ? 5.5 : 7.8);
     p.ast = pick([0, 1, 2, 3]);
@@ -1288,13 +1407,16 @@ function doSlash(up) {
       return;
     }
   }
-  const cont = P.slash || G.time - P.slashEnd < 0.42;
+  const cont = P.slash || G.time - P.slashEnd < 0.42,
+    cold = !cont && !ME.arm && !ME.fist && !P.block && !fpv() && P.brk <= 0 && G.time - (P.drew ?? -9) > 1.4;
+  P.drew = G.time;
+  if (cold) AU.play("tick", 0.5, 0.7);
   if (!cont) P.combo = 0;
   const i = P.combo % ME.combo.length,
     c = up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
   P.slash = {
     n: c[0],
-    t: 0,
+    t: cold ? -0.09 : 0,
     d: c[1],
     dm: c[2],
     rg: c[3] * (P.brk > 0 ? 0.7 : 1),
@@ -2899,10 +3021,10 @@ function updP(dt) {
     }
     if (I.grab) {
       I.grab = 0;
-      if (threat() || !doGrab()) p.gb = 1;
+      if (p.rail) railFlip();
+      else if (!doGrab()) I.dash = 1;
     }
-    if (p.gb && !I.grabH) p.gb = 0;
-    const IB = I.block || (p.gb && !p.grab);
+    const IB = I.block;
     if (IB && !p.block) p.blockT = G.time;
     p.block = IB && !p.slash && !p.sigA && p.stunT <= 0 ? 1 : 0;
     if (p.block) p.aimT = 0.4;
@@ -3715,6 +3837,9 @@ function animP(dt, w, sp) {
     const q = p.sigA.ph;
     r.limb(B.uaR, B.laR, q ? [-1, 0.2, -0.2] : [-0.4, -0.4, 0.7], q ? [-1, 0.5, -0.1] : [0.8, 0.3, 0.3]);
     r.limb(B.uaL, B.laL, q ? [1, 0.2, -0.2] : [0.4, -0.4, 0.7], q ? [1, 0.5, -0.1] : [-0.8, 0.3, 0.3]);
+  } else if (sl && sl.t < 0) {
+    r.tagA = "draw";
+    reach(r, 0, ME.two);
   } else if (sl) {
     r.tagA = "cut" + P.combo + sl.n;
     r.fa = 0;
@@ -3776,9 +3901,15 @@ function animP(dt, w, sp) {
       k = 20;
     }
   }
+  // cut done: the same arm carries it back over the shoulder
+  if (!fp && !melee && !p.block && !gb && !p.rail && !ME.arm && !ME.fist && r.sw && r.dk > 0.05 && !I.fire) {
+    r.tagA = "sheath";
+    reach(r, r.dk, ME.two);
+    k = 30;
+  }
   r.solve(dt, sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
   if (fp) r.drop = -r.lo;
-  placeWeapons(r, ay, az, melee || bkn || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
+  placeWeapons(r, ay, az, (melee && !(sl && sl.t < -0.02)) || bkn || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);
     wind(

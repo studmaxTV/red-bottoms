@@ -70,7 +70,7 @@ const CP = (() => {
       P(
         "head",
         "Face",
-        "hollow:Hollow|priest:Priestess|stitch:Sewn shut|grin:Torn grin|brute:Bruiser|paper:Black tears|patch:One eye|gas:Gas mask|lace:Lace veil|blank:Dead calm",
+        "hollow:Hollow|priest:Priestess|stitch:Sewn shut|grin:Torn grin|brute:Bruiser|paper:Black tears|patch:Eye patch|gas:Gas mask|lace:Lace veil|blank:Clean face",
       ),
       P(
         "hair",
@@ -697,7 +697,9 @@ async function cpBuild(D, s) {
         ["paint", s.paint],
       ]) {
         const p = cpPart(D, cpId(k, i));
-        if (p && p.ov) ov.push([cpTile(D, p.ov[0]), p.ov[1], p.ov[2], p.ov[3]]);
+        // hair needs roots: paint the scalp under it, so no skin shows through a parting or a bun
+        const q = k === "hair" && p && !p.ov ? cpPart(D, "hair7") : p;
+        if (q && q.ov) ov.push([cpTile(D, q.ov[0]), q.ov[1], q.ov[2], q.ov[3], q !== p]);
       }
     const o = new Uint8Array(w * h * 4);
     for (let i = 0, n = w * h * 4; i < n; i += 4) {
@@ -709,13 +711,18 @@ async function cpBuild(D, s) {
       for (let k = 0; k < 3; k++) o[i + k] = cl(c[i + k] * w0 + (w1 * T1[k] + w2 * T2[k]) * f);
       o[i + 3] = c[i + 3] > 107 ? 255 : 0;
     }
-    for (const [t, ox, oy, dy] of ov)
+    for (const [t, ox, oy, dy, root] of ov)
       for (let j = 0; j < t.h; j++) {
         let a = ((oy + j) * w + ox) * 4,
           q = j * t.w * 4;
         for (let i = 0; i < t.w; i++, a += 4, q += 4) {
           const k = t.c[q + 3] / 255;
           if (k < 0.02) continue;
+          if (root) {
+            const kr = Math.min(1, k * 2.2);
+            for (let z = 0; z < 3; z++) o[a + z] += (hr[z] * 0.8 - o[a + z]) * kr;
+            continue;
+          }
           if (dy) {
             // stockings, lace and net take the dye like any other cloth
             const w1 = t.m[q] / 255,
@@ -818,7 +825,10 @@ async function cpBuild(D, s) {
         if (c && bit(c, i)) near[i] = 1;
       }
     }
-    const d = l.k === "body" ? 0.005 : 0.0042;
+    const d = l.k === "body" ? 0.005 : 0.0042,
+      lift = { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0045, hair: 0.004 }[l.k] || 0;
+    // cloth sits on her, not in her
+    if (lift) for (let i = 0; i < n * 3; i++) P[i] += (p.N[i] / 127) * lift;
     for (let i = 0; i < n; i++) if (near[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] -= (p.N[i * 3 + k] / 127) * d;
     // skirts stay inside a coat
     if (tail && l.k === "bottom")
@@ -1019,7 +1029,7 @@ function cpTrim(cur) {
   }
 }
 // the loose hair that swings behind her
-const CP_TL = { side: 0, blunt: 1, part: 6, tail: 4, bob: 2, nun: 3, nunb: 3, twins: 2, hime: 1, peek: 0 };
+const CP_TL = { side: 0, blunt: 1, part: 6, tail: 4, nun: 3, nunb: 3, twins: 2, hime: 1, peek: 0 };
 const cpTails = (c) => {
   const s = cpParse(c),
     k = s && CP_TL[cpOpt(s, "hair").k];
@@ -1043,6 +1053,10 @@ const cpNetL = new Map(),
 
 // girls of our own who are sewn from the same pieces, once, and kept
 const CP_BAKED = {
-  encore: { head: "blank", hair: "twins", hairc: "blood", skin: "porcelain", top: "latex", bottom: "cancan", gloves: "opera", shoes: "lacehigh", extra: "halfmask", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
+  encore: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "latex", bottom: "cancan", gloves: "opera", shoes: "lacehigh", extra: "halfmask", extra2: "choker", c1: "soot", c2: "openvein", blood: 1 },
+  encore_2: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "bustier", outer: "tails", bottom: "showgirl", gloves: "cuffs", shoes: "latexhigh", extra: "halfmask", extra2: "beads", c1: "openvein", c2: "soot", blood: 0 },
+  encore_3: { head: "priest", hair: "twins", hairc: "blood", skin: "fair", top: "corset", outer: "fur", bottom: "fishnets", gloves: "opera", shoes: "cage", extra: "halo", extra2: "choker", c1: "bone", c2: "openvein", blood: 1 },
+  mask_4: { head: "hollow", hair: "bob", skin: "fair", top: "tank", bottom: "cargo", gloves: "wrap", shoes: "laced", c1: "soot", c2: "rust", blood: 1 },
+  ash_4: { head: "blank", hair: "side", hairc: "bonewhite", skin: "warm", top: "wraps", outer: "boards", bottom: "hakama", gloves: "wrap", shoes: "ankle", c1: "coal", c2: "openvein", blood: 2 },
 };
 const cpBake = (k) => cpFiles().then((D) => cpBuild(D, cpFix(cpMake(CP_BAKED[k])))).then((a) => (A[k] = a));

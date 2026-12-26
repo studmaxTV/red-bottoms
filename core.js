@@ -160,6 +160,66 @@ const getJ = (f) =>
       return r.json();
     }),
   wait_ = {};
+// the ready-made girls are one skin with the clothes painted on. Wherever the paint is cloth, lift it off her a little,
+// so a corset has an edge and a coat has a thickness
+function liftCloth(g, t, by = 0.0085) {
+  const im = t.image;
+  if (!im || !g.attributes.bi) return;
+  const c = document.createElement("canvas"),
+    w = (c.width = Math.min(512, im.width)),
+    h = (c.height = Math.round((im.height * w) / im.width)),
+    x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(im, 0, 0, w, h);
+  const D = x.getImageData(0, 0, w, h).data,
+    P = g.attributes.position,
+    N = g.attributes.normal,
+    U = g.attributes.uv,
+    b = g.attributes.bi.array,
+    ix = g.index.array,
+    key = new Map(),
+    id = new Int32Array(P.count),
+    S = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = ((P.getX(i) * 2500) | 0) + "," + ((P.getY(i) * 2500) | 0) + "," + ((P.getZ(i) * 2500) | 0);
+    let q = key.get(k);
+    if (q === undefined) key.set(k, (q = S.length)), S.push({ v: 0, n: 0, x: 0, y: 0, z: 0, a: 0, m: 0 });
+    id[i] = q;
+    const u = clamp((U.getX(i) * w) | 0, 0, w - 1),
+      e = (clamp((U.getY(i) * h) | 0, 0, h - 1) * w + u) * 4,
+      R_ = D[e],
+      G_ = D[e + 1],
+      B_ = D[e + 2],
+      mx = Math.max(R_, G_, B_),
+      // skin is light and only a little warm
+      skin = mx > 135 && R_ >= B_ && (mx - Math.min(R_, G_, B_)) / mx < 0.42,
+      n = b[i * 2],
+      o = S[q];
+    if (n === B.head || n === B.neck || n === B.haL || n === B.haR) o.m = 1;
+    o.v += skin ? 0 : 1;
+    o.n++;
+    o.x += N.getX(i);
+    o.y += N.getY(i);
+    o.z += N.getZ(i);
+  }
+  for (const o of S) o.v = o.m ? 0 : o.v / o.n;
+  // one round of asking the neighbours, so a freckle of blood does not grow a bump
+  const A_ = new Float32Array(S.length),
+    C_ = new Uint16Array(S.length);
+  for (let i = 0; i < ix.length; i += 3) {
+    const p = id[ix[i]],
+      q = id[ix[i + 1]],
+      r = id[ix[i + 2]],
+      m = S[p].v + S[q].v + S[r].v;
+    for (const e of [p, q, r]) (A_[e] += m), (C_[e] += 3);
+  }
+  for (let i = 0; i < P.count; i++) {
+    const o = S[id[i]],
+      a = o.m ? 0 : sst(clamp(((o.v * 0.5 + (A_[id[i]] / (C_[id[i]] || 1)) * 0.5 - 0.4) / 0.3), 0, 1));
+    if (!a) continue;
+    const l = Math.hypot(o.x, o.y, o.z) || 1;
+    P.setXYZ(i, P.getX(i) + (o.x / l) * by * a, P.getY(i) + (o.y / l) * by * a, P.getZ(i) + (o.z / l) * by * a);
+  }
+}
 const loadBody = (k) =>
   A[k]
     ? Promise.resolve(A[k])
@@ -172,6 +232,7 @@ const loadBody = (k) =>
             const g = fixG(j, j.atlasH);
             if (k !== "hollow" && !HANDK && /^(silencer|demon|host|wolf|leech)$/.test(k)) await loadBody("hollow");
             fixHands(g, j.bones, k);
+            liftCloth(g, t);
             if (k === "hollow") handStock(g, j.bones);
             return (A[k] = { tex: t, g, bones: j.bones });
           })
@@ -1034,9 +1095,19 @@ class Rig {
     if (!T || !T.length) return;
     let nq = 0;
     this.tl = T.map((t) => {
-      const n = t.n || 5;
-      nq += n;
-      return { ...t, n, o: V3(...t.o), d: V3(...(t.d || [0, -0.5, -1])).normalize(), s: t.l / n, p: null };
+      const n = t.n || 5,
+        ro = n * 3, // three smooth steps for each joint
+        st = t.fl
+          ? [{ u: 0, w: 1, l: 1, c: 1, d: 0 }]
+          : [
+              { u: 0, w: 0.62, l: 1, c: 0.72, d: -0.4 },
+              { u: -0.62, w: 0.36, l: 0.9, c: 0.95, d: 0.1 },
+              { u: 0.6, w: 0.38, l: 0.84, c: 0.88, d: 0.12 },
+              { u: -0.24, w: 0.3, l: 0.97, c: 1.35, d: 0.35 },
+              { u: 0.3, w: 0.26, l: 0.93, c: 1.15, d: 0.4 },
+            ];
+      nq += ro * st.length;
+      return { ...t, n, ro, str: st, w: t.w * (t.fl ? 1 : 0.8), o: V3(...t.o), d: V3(...(t.d || [0, -0.5, -1])).normalize(), s: t.l / n, p: null };
     });
     const g = new T3.BufferGeometry();
     g.setAttribute("position", new T3.BufferAttribute(new Float32Array(nq * 12), 3).setUsage(T3.DynamicDrawUsage));
@@ -1044,16 +1115,19 @@ class Rig {
     const c = new Float32Array(nq * 16);
     let k = 0;
     for (const t of this.tl)
-      for (let i = 0; i < t.n; i++)
-        for (let v = 0; v < 4; v++) {
-          const f = (i + (v > 1 ? 1 : 0)) / t.n,
-            q = k * 4;
-          c[q] = t.c[0] * (1.1 - f * 0.35);
-          c[q + 1] = t.c[1] * (1.1 - f * 0.35);
-          c[q + 2] = t.c[2] * (1.1 - f * 0.35);
-          c[q + 3] = t.sh || 0.12;
-          k++;
-        }
+      for (const z of t.str)
+        for (let i = 0; i < t.ro; i++)
+          for (let v = 0; v < 4; v++) {
+            const f = (i + (v > 1 ? 1 : 0)) / t.ro,
+              // a band of light near the top, the way the painted hair has it
+              m = (t.c[0] > 0.4 ? 0.72 : 1) * z.c * (1.05 - f * 0.35) * (t.fl ? 1 : 1 + 0.7 * Math.exp(-(((f - 0.2) / 0.09) ** 2))),
+              q = k * 4;
+            c[q] = t.c[0] * m;
+            c[q + 1] = t.c[1] * m;
+            c[q + 2] = t.c[2] * m;
+            c[q + 3] = t.sh || 0.12;
+            k++;
+          }
     g.setAttribute("acol", new T3.BufferAttribute(c, 4));
     g.setAttribute("uv", new T3.BufferAttribute(new Float32Array(nq * 8).fill(0.5), 2));
     const ix = [];
@@ -1126,20 +1200,46 @@ class Rig {
           .multiplyScalar(1 / Math.max(dt, 0.004))
           .clampLength(0, 26);
       }
-      for (let i = 0; i < t.n; i++) {
-        const a = p[i],
-          b = p[i + 1];
-        _t1.subVectors(b, a);
-        _t4.subVectors(cam, a);
-        _t5.crossVectors(_t1, _t4).normalize();
-        _t6.crossVectors(_t5, _t1).normalize().applyQuaternion(iq);
-        const w0 = t.w * sc * (i ? 1 - 0.8 * (i / t.n) ** 2 : 0.55),
-          w1 = t.w * sc * (1 - 0.8 * ((i + 1) / t.n) ** 2) * (i === t.n - 1 && !t.fl ? 0.25 : 1);
-        const n = _t7.copy(_t6);
-        put(_t8.copy(a).addScaledVector(_t5, -w0), n);
-        put(_t8.copy(a).addScaledVector(_t5, w0), n);
-        put(_t8.copy(b).addScaledVector(_t5, w1), n);
-        put(_t8.copy(b).addScaledVector(_t5, -w1), n);
+      // a smooth line through the joints, one side vector per point, so the pieces meet with no notches
+      const M = t.ro,
+        Q = (t.q = t.q || Array.from({ length: M + 1 }, () => [V3(), V3(), V3()]));
+      for (let i = 0; i <= M; i++) {
+        const f = (i / M) * t.n,
+          j = Math.min(t.n - 1, f | 0),
+          u = f - j,
+          a = p[Math.max(0, j - 1)],
+          b = p[j],
+          c = p[j + 1],
+          d = p[Math.min(t.n, j + 2)],
+          u2 = u * u,
+          u3 = u2 * u;
+        for (const e of ["x", "y", "z"]) Q[i][0][e] = 0.5 * (2 * b[e] + (c[e] - a[e]) * u + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * u2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * u3);
+      }
+      for (let i = 0; i <= M; i++) {
+        _t1.subVectors(Q[Math.min(M, i + 1)][0], Q[Math.max(0, i - 1)][0]);
+        _t4.subVectors(cam, Q[i][0]);
+        const s_ = Q[i][1].crossVectors(_t1, _t4).normalize();
+        if (i && s_.dot(Q[i - 1][1]) < 0.2) s_.lerp(Q[i - 1][1], 0.7).normalize();
+        Q[i][2].crossVectors(s_, _t1).normalize();
+      }
+      for (const z of t.str) {
+        const wd = (f) => {
+            const g_ = Math.min(1, f / z.l);
+            return t.fl ? 0.55 + 0.45 * Math.min(1, f * 5) : (0.5 + 0.5 * Math.min(1, f * 6)) * Math.max(0, 1 - g_ ** 3);
+          },
+          at = (i, sd) => {
+            const f = i / M,
+              fr = 1 + 0.5 * f,
+              ox = t.w * sc * (z.u * fr * Math.min(1, 0.35 + f * 3) + sd * z.w * wd(f) + (t.fl ? 0 : Math.sin(f * 9 + z.u * 5) * 0.07));
+            return _t8.copy(Q[Math.min(M, Math.round(Math.min(f, z.l) * M))][0]).addScaledVector(Q[i][1], ox).addScaledVector(Q[i][2], z.d * t.w * sc * 0.25);
+          };
+        for (let i = 0; i < M; i++) {
+          _t7.copy(Q[i][2]).applyQuaternion(iq);
+          put(at(i, -1), _t7);
+          put(at(i, 1), _t7);
+          put(at(i + 1, 1), _t7);
+          put(at(i + 1, -1), _t7);
+        }
       }
     }
     this.tm.geometry.attributes.position.needsUpdate = true;

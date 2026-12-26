@@ -475,33 +475,32 @@ function edges() {
           free(...P_(out * -0.12, 0.35)) &&
           free(...P_(out * -0.12, 1.1)) &&
           free(...P_(out * 0.5, 0.3)) &&
-          free(...P_(out * 0.5, -0.5)) &&
-          free(...P_(out * 0.5, -1.1)) &&
+          free(...P_(out * 0.5, -0.4)) &&
           (ax ? a > B[0] + 0.7 && a < B[1] - 0.7 && c > B[2] + 0.5 && c < B[3] - 0.5 : a > B[2] + 0.7 && a < B[3] - 0.7 && c > B[0] + 0.5 && c < B[1] - 0.5);
       if (ok && s === null) s = a;
       if (!ok && s !== null) {
         const e = a - 0.5;
-        if (e - s >= 2.4) S.push({ ax, c, a: s, b: e, y });
+        if (e - s >= 1.5) S.push({ ax, c, a: s, b: e, y });
         s = null;
       }
     }
   };
   for (const b of [...W.col]) {
-    if (b.edge || b.mv || b.nog || b.t === "car" || b.y1 < 1.05 || b.y1 > W.top - 2.5 || b.y1 - b.y0 < 0.18) continue;
+    if (b.edge || b.mv || b.nog || b.thin || b.y1 < 0.55 || b.y1 > W.top - 2.5 || b.y1 - b.y0 < 0.18) continue;
     const w = b.x1 - b.x0,
       d = b.z1 - b.z0;
-    if (Math.max(w, d) < 2.6) continue;
+    if (Math.max(w, d) < 1.7) continue;
     if (Math.min(w, d) < 0.7) {
       if (Math.min(w, d) < 0.12) continue;
       if (w > d) run(1, (b.z0 + b.z1) / 2, b.x0, b.x1, b.y1, -0.7 * 1);
       else run(0, (b.x0 + b.x1) / 2, b.z0, b.z1, b.y1, -0.7);
       continue;
     }
-    if (d > 2.6) {
+    if (d > 1.7) {
       run(0, b.x0 + 0.06, b.z0, b.z1, b.y1, -1);
       run(0, b.x1 - 0.06, b.z0, b.z1, b.y1, 1);
     }
-    if (w > 2.6) {
+    if (w > 1.7) {
       run(1, b.z0 + 0.06, b.x0, b.x1, b.y1, -1);
       run(1, b.z1 - 0.06, b.x0, b.x1, b.y1, 1);
     }

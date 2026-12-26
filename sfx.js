@@ -8,7 +8,7 @@ const SFX_G = { dpblick: "pblick" },
     sniper: "bolt", cannon: "pistol", lever: "lever", stake: "bow", bonebow: "bow", harpoon: "bow", jackgun: "crank", organ: "rocket", eyegun: "flesh",
   },
   SFX_H = {
-    sickle: "slice", katana: "slice", armblade: "slice", gscythe: "slice", cross: "heavy", cleaver: "chop", kunai: "stab", rapier: "stab", stakes: "stab",
+    sickle: "slice", katana: "slice", armblade: "slice", gscythe: "slice", cross: "heavy", cleaver: "chop", kunai: "stab", rapier: "stab", micstand: "heavy", stakes: "stab",
     chainsaw: "saw", bonesaw: "saw", flail: "spike", nailbat: "spike", tomb: "stone", mhook: "hook", fists: "fist",
   };
 // gun k firing, gun k reloading, blade k swinging, blade k landing
