@@ -3299,16 +3299,8 @@ function updP(dt) {
         ta = V3(-p.wn.z, 0, p.wn.x);
       if (ta.x * w.x + ta.z * w.z < 0) ta.negate();
       const al = ta.x * w.x + ta.z * w.z;
-      if (into > 0.72 && p.climb < 0.85) {
-        p.climb += dt;
-        p.vel.y = Math.max(p.vel.y, 8.6 * (1 - p.climb * 0.4));
-        p.wallT = 0.1;
-        p.wmode = "up";
-        gr = 0;
-        p.tr = null;
-        p.vel.x = -p.wn.x * 2;
-        p.vel.z = -p.wn.z * 2;
-      } else if (al > 0.45 && into > -0.25 && p.run < 2) {
+      // walls carry you sideways only, never straight up
+      if (al > 0.45 && into > -0.25 && p.run < 2) {
         if (!onW) {
           p.vel.y = Math.max(p.vel.y, 2.8);
           style("Wall run", 14);
@@ -3376,11 +3368,6 @@ function updP(dt) {
         p.vel.y = 6.4;
         p.tr = null;
       }
-    }
-    if (p.wallT > 0 && !p.wall && p.wmode === "up" && p.wn) {
-      p.vel.y = Math.max(p.vel.y, 5);
-      p.vel.x = -p.wn.x * 5;
-      p.vel.z = -p.wn.z * 5;
     }
     if (p.ground) {
       // cars, drums, canvas and ropes throw you
