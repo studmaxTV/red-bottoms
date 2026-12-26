@@ -18,6 +18,15 @@ const CP_PAL = {
     ["Midnight", "#1b2136"],
     ["Drowned", "#1b3634"],
     ["Dead rose", "#704049"],
+    ["Silver", "#a3a7b4"],
+    ["Gold", "#c8912c"],
+    ["White", "#dedad5"],
+    ["Hot red", "#d80f1e"],
+    ["Pink", "#ec5a9c"],
+    ["Purple", "#7629c9"],
+    ["Acid green", "#97dc18"],
+    ["Ice blue", "#8ed3f0"],
+    ["Pitch black", "#08070a"],
   ],
   skin: [
     ["Porcelain", "#e6d3c8"],
@@ -48,6 +57,12 @@ const CP_PAL = {
     ["Bruise", "#4a2a57"],
     ["Rot green", "#48552f"],
     ["Dead rose", "#8d4d59"],
+    ["White", "#e2ddd6"],
+    ["Hot red", "#c4101d"],
+    ["Pink", "#e0609a"],
+    ["Purple", "#6c2ab4"],
+    ["Acid green", "#8cc51e"],
+    ["Ice blue", "#8cc6e2"],
   ],
 };
 const CP = (() => {
@@ -61,8 +76,8 @@ const CP = (() => {
       }),
     }),
     C = (k, n, a) => ({ k, n, t: "color", opts: a.map(([q, c]) => ({ k: q.toLowerCase().replace(/ /g, ""), n: q, c })) }),
-    c1 = C("c1", "Main cloth", CP_PAL.cloth),
-    c2 = C("c2", "Second cloth", CP_PAL.cloth),
+    c1 = C("c1", "Main colour", CP_PAL.cloth),
+    c2 = C("c2", "Second colour", CP_PAL.cloth),
     sk = C("skin", "Skin", CP_PAL.skin),
     hc = C("hairc", "Hair colour", CP_PAL.hair);
   return {
@@ -98,12 +113,12 @@ const CP = (() => {
       P(
         "gloves",
         "Hands",
-        "none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves|opera:Opera gloves|latexg:Latex to the shoulder|netg:Fishnet arms|cuffs:Diamond cuffs|talon:Armored arm",
+        "none:Bare hands|bone:Bone hands|black:Black hands|lace:Lace arms|wrap:Bandaged fists|rubber:Butcher gloves|gaunt:Gauntlets|box:Spiked gloves|opera:Opera gloves|latexg:Latex to the shoulder|netg:Fishnet arms|cuffs:Diamond cuffs|talon:Armored arm|chainarm:Chain wrapped arms|razorarm:Razor blade cuffs|clawarm:Claw gauntlets|wirearm:Barbed wire arms|bangles:Silver bangles",
       ),
       P(
         "shoes",
         "Boots",
-        "laced:Laced to the thigh|needle:Needle heels|spiked:Spiked knee boots|straps:Strapped tall boots|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Bone greaves|iron:Iron greaves|red:Red patent|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave|sixstrap:Six strap boots|slouch:Slouch thigh boots|cuffed:Cuffed pirate boots",
+        "laced:Corset boots, laced behind|needle:Needle ankle boots, low|spiked:Spiked knee boots, medium|straps:Bondage boots, over the knee|ankle:Platform ankle boots|butcher:Slaughter boots|fight:Ring boots|bone:Dagger heels and chains|iron:Iron greaves|red:Patent, three straps|pumps:Red soles|latexhigh:Latex thigh boots|lacehigh:Laced thigh boots|strappy:Ankle strap stilettos|cage:Cage heels|greave:Buckled thigh boots, one greave|sixstrap:Six strap boots|slouch:Slouch thigh boots|cuffed:Cuffed pirate boots",
       ),
       P(
         "extra",
@@ -123,6 +138,8 @@ const CP = (() => {
     colors: { hairc: CP_PAL.hair.map((a) => a[1]), skin: CP_PAL.skin.map((a) => a[1]), c1: CP_PAL.cloth.map((a) => a[1]), c2: CP_PAL.cloth.map((a) => a[1]) },
   };
 })();
+CP.n0 = CP.slots.length; // what a code had before every piece got its own colours: a girl who uses none still has that short code
+CP.slots.push(...cpOwnSlots());
 const cpOpt = (s, k) => {
     const q = CP.slots.find((a) => a.k === k);
     return q.opts[s[k]];
@@ -142,7 +159,8 @@ const cpFix = (s) => {
 };
 const cpCode = (s) => {
   const f = cpFix(s);
-  return "a" + CP.slots.map((q) => f[q.k].toString(36)).join("");
+  const c = CP.slots.map((q) => f[q.k].toString(36)).join("");
+  return "a" + c.slice(0, CP.n0) + c.slice(CP.n0).replace(/0+$/, "");
 };
 const cpParse = (c) => {
   if (typeof c !== "string" || c.length > CP.slots.length + 1 || c.length < 16 || !/^a[0-9a-z]+$/.test(c)) return null;
@@ -451,7 +469,11 @@ const CPRESETS = [
 });
 const cpRandom = () => {
   const s = {};
-  for (const q of CP.slots) s[q.k] = (Math.random() * q.opts.length) | 0;
+  for (const q of CP.slots) {
+    const L = q.opts.map((_, i) => i).filter((i) => !cpGone(q.k, q.opts[i]));
+    // most pieces keep the outfit colours, a few get one of their own
+    s[q.k] = q.t === "own" && (/^(head|hair|paint|lips)_/.test(q.k) || Math.random() < 0.82) ? 0 : pick(L);
+  }
   const no = (k, p) => {
     if (Math.random() < p) s[k] = 0;
   };
@@ -467,7 +489,11 @@ const cpRandom = () => {
   // half the time she is dressed from the later rack, so the pieces belong together
   if (Math.random() < 0.5) {
     const N = { hair: 11, top: 16, bottom: 15, gloves: 8, shoes: 10 };
-    for (const k in N) if (k !== "hair" || !nun) s[k] = N[k] + ((Math.random() * (CP.slots.find((q) => q.k === k).opts.length - N[k])) | 0);
+    for (const k in N)
+      if (k !== "hair" || !nun) {
+        const v = N[k] + ((Math.random() * (CP.slots.find((q) => q.k === k).opts.length - N[k])) | 0);
+        if (!cpGone(k, CP.slots.find((q) => q.k === k).opts[v])) s[k] = v;
+      }
     if (s.outer && Math.random() < 0.6) s.outer = 11 + ((Math.random() * (CP.slots.find((q) => q.k === "outer").opts.length - 11)) | 0);
   }
   if (nun && s.extra && !["halo"].includes(cpOpt(s, "extra").k)) s.extra = 0;
@@ -490,7 +516,7 @@ const cpFiles = () =>
         Object.assign(g.parts, q.parts);
         for (const u in q.hdx) if (g.parts[u]) Object.assign(g.parts[u].hd || (g.parts[u].hd = {}), q.hdx[u]);
       }
-      return { g, sh, parts: {}, tiles: {} };
+      return (cpFiles.d = { g, sh, parts: {}, tiles: {} });
     })
     .catch((e) => {
       CPD = null;
@@ -553,6 +579,7 @@ function cpPart(D, k) {
     o.dj = b64(q.dj, Uint16Array);
     o.dv = b64(q.dv, Int16Array);
   }
+  if (k === "hair3") cpNoTail(o); // the ponytail that swings hangs there instead
   return (D.parts[k] = o);
 }
 const cpNor = (a) => {
@@ -619,7 +646,7 @@ const cpId = (k, i) => (k === "extra" && i > 9 ? "extra_" + i : k + i);
 const cpNap = () => new Promise((r) => setTimeout(r, 0));
 // long hair hangs down the outside of whatever is on her back: over the collar, then down, never in behind it
 function cpDrape(out) {
-  const h = out.find((e) => e.l.k === "hair" && e.c),
+  const h = out.find((e) => e.l.k === "hair" && e.c && !/^lace/.test(e.l.id)),
     nx = 28,
     ny = 40,
     st = 0.02,
@@ -742,7 +769,10 @@ async function cpBuild(D, s, only) {
     oP = s.outer && cpPart(D, cpId("outer", s.outer)),
     O = CP_OUT[kO] || (oP && oP.out) || undefined,
     TK = (cpPart(D, "bottom" + s.bottom) || {}).waist, // tops are tucked into these
-    HT = s.extra ? (cpPart(D, cpId("extra", s.extra)) || {}).hat : null,
+    kE = cpOpt(s, "extra").k,
+    LID = CP_LID[kE],
+    HOOD = LID === "hood",
+    HT = s.extra && !LID ? (cpPart(D, cpId("extra", s.extra)) || {}).hat : null,
     rgb = (k) => cpHex(cpOpt(s, k).c),
     m1 = rgb("c1"),
     m2 = rgb("c2"),
@@ -753,6 +783,23 @@ async function cpBuild(D, s, only) {
       p = cpPart(D, id);
     if (p && p.n) L.push({ k, id, p, t1: k === "body" ? rgb("skin") : k === "hair" && !/^nun|veil/.test(kR) ? rgb("hairc") : m1, t2: m2 });
   }
+  // baby hairs along the edge of every style, but not under a nun's linen or on a shaved head
+  if (!only && !/^(nunb?|veil|shaved|hawk|gas)$/.test(kR) && kH !== "gas") {
+    const p = cpPart(D, "lace0");
+    if (p) L.splice(L.findIndex((l) => l.k === "hair") + 1, 0, { k: "hair", id: "lace0", p, t1: rgb("hairc"), t2: m2 });
+  }
+  if (HOOD && !only) {
+    const n = CP_FALL[kR] ?? 3,
+      p = n && cpPart(D, "lace" + n);
+    for (let i = L.length - 1; i >= 0; i--) if (L[i].k === "hair" && !/^nun/.test(kR)) L.splice(i, 1);
+    if (p) L.push({ k: "hair", id: "lace" + n, p, t1: rgb("hairc"), t2: m2 });
+  }
+  // her own colours for single pieces (tint.js)
+  for (const l of L)
+    if (l.k !== "body" && !/^lace/.test(l.id) && CP_OWN.includes(l.k)) {
+      const o = [null, cpOwn(s, l.k, 1), cpOwn(s, l.k, 2)];
+      if (o[1] || o[2]) (l.own = o), (l.ar = cpAreas(D, l.id));
+    }
   // ---- one picture: skin first (with everything painted on it), then each piece's cloth, dyed and bloodied
   const TL = [],
     W = 1024;
@@ -760,12 +807,23 @@ async function cpBuild(D, s, only) {
     l.at = l.p.ti.map((i) => {
       const t = cpTile(D, i),
         e = { t, l, skin: l.k === "body", hair: 0 };
-      TL.push(e);
+      if (!l.own) TL.push(e);
       return e;
     });
+  // one picture can be main colour on one part and trim on another: a copy for each
+  for (const l of L)
+    if (l.own) {
+      l.atc = {};
+      for (let i = 0; i < l.ar.mc.length; i++) {
+        const t = l.p.pal[i * 5],
+          c = l.ar.mc[i];
+        if (t > 250 || l.atc[t + "_" + c]) continue;
+        TL.push((l.atc[t + "_" + c] = { t: l.at[t].t, l, hair: kR === "veil" && l.k === "hair" && l.p.tk[t] === "ha" ? 1 : 0, c0: c }));
+      }
+    }
   if (kR === "veil")
     for (const l of L)
-      if (l.k === "hair")
+      if (l.k === "hair" && !l.own)
         l.at.forEach((e, i) => {
           if (l.p.tk[i] === "ha") e.hair = 1;
         });
@@ -825,8 +883,13 @@ async function cpBuild(D, s, only) {
         if (only && k !== only) continue;
         const p = cpPart(D, cpId(k, i));
         // hair needs roots: paint the scalp under it, so no skin shows through a parting or a bun
-        const q = k === "hair" && p && !p.ov && !only ? cpPart(D, "hair7") : p;
-        if (q && q.ov) ov.push([cpTile(D, q.ov[0]), q.ov[1], q.ov[2], q.ov[3], q !== p]);
+        const q = k === "hair" && p && !only ? cpPart(D, "lace0") || (p.ov ? p : cpPart(D, "hair7")) : p;
+        if (!q || !q.ov) continue;
+        const wo = CP_OWN.includes(k) && !/^(head|hair)$/.test(k) ? [null, cpOwn(s, k, 1), cpOwn(s, k, 2)] : null;
+        let t = cpTile(D, q.ov[0]),
+          dy = q.ov[3];
+        if (wo && (wo[1] || wo[2])) (t = { w: t.w, h: t.h, m: t.m, c: cpDyeOv(t, cpAreas(D, cpId(k, i)), wo, m1, m2, dy) }), (dy = 0);
+        ov.push([t, q.ov[1], q.ov[2], dy, q !== p ? (/^(shaved|hawk)$/.test(kR) ? 0.95 : 1) : 0]);
       }
     const o = new Uint8Array(w * h * 4);
     for (let i = 0, n = w * h * 4; i < n; i += 4) {
@@ -838,6 +901,7 @@ async function cpBuild(D, s, only) {
       for (let k = 0; k < 3; k++) o[i + k] = cl(c[i + k] * w0 + (w1 * T1[k] + w2 * T2[k]) * f);
       o[i + 3] = c[i + 3] > 107 && !(only && e.skin && only !== "head") ? 255 : 0;
     }
+    if (e.l.own && !e.skin) cpDye(e.t, o, e.l.ar, e.c0, e.l.own, T1, T2, e.hair);
     for (const [t, ox, oy, dy, root] of ov)
       for (let j = 0; j < t.h; j++) {
         let a = ((oy + j) * w + ox) * 4,
@@ -847,8 +911,9 @@ async function cpBuild(D, s, only) {
           if (k < 0.02) continue;
           if (only && k > 0.3) o[a + 3] = 255;
           if (root) {
-            const kr = Math.min(1, k * 2.2);
-            for (let z = 0; z < 3; z++) o[a + z] += (hr[z] * 0.8 - o[a + z]) * kr;
+            // a shaved head keeps its stubble: thin, and never the same twice
+            const kr = root < 1 ? k * root * (0.72 + 0.28 * Math.sin(i * 12.9 + j * 78.2)) : Math.min(1, k * 1.25);
+            for (let z = 0; z < 3; z++) o[a + z] += (hr[z] * 0.7 - o[a + z]) * kr;
             continue;
           }
           if (dy) {
@@ -954,10 +1019,22 @@ async function cpBuild(D, s, only) {
       }
     }
     const d = l.k === "body" ? 0.005 : 0.0042,
-      lift = { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0085, hair: 0.004 }[l.k] || 0;
+      lift = /^lace[1-3]/.test(l.id) ? 0 : { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0085, hair: 0.004 }[l.k] || 0;
     // cloth sits on her, not in her
     if (lift) for (let i = 0; i < n * 3; i++) P[i] += (p.N[i] / 127) * lift;
     for (let i = 0; i < n; i++) if (near[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] -= (p.N[i * 3 + k] / 127) * d;
+    // some of the older styles start lower on her forehead: the baby hairs go down with them, and out, because the forehead does
+    if (l.id === "lace0") {
+      const dy = { crop: 0.016, tail: 0.006, bun: 0.006 }[kR] || 0;
+      for (let i = 0; dy && i < n; i++) {
+        const X = P[i * 3],
+          Z = P[i * 3 + 2] - 0.05,
+          r = Math.hypot(X, Z);
+        P[i * 3 + 1] -= dy;
+        P[i * 3] += (X / r) * dy * 0.45;
+        P[i * 3 + 2] += (Z / r) * dy * 0.45;
+      }
+    }
     // skirts stay inside a coat
     if (tail && l.k === "bottom")
       tagR(p, (t, a, b) => {
@@ -990,6 +1067,7 @@ async function cpBuild(D, s, only) {
         P[i * 3 + 2] += (Z / r) * e;
       }
     }
+    if (LID === "open" && l.k === "hair" && !/^(buns|bun|hawk|whip)$/.test(kR)) cpPress(P, n, 0.013, 0.12);
     // hair goes up inside a hat: what is above the band is tucked in, and nothing pokes through the crown
     let tuck = null;
     if (HT && l.k === "hair") {
@@ -1001,8 +1079,9 @@ async function cpBuild(D, s, only) {
           Z = P[i * 3 + 2] - hz,
           up = Y - hy - hs * Z;
         if (up > 0.012) tuck[i] = 1;
-        if (up > -0.004) {
-          const e = Math.hypot(X / rx, Z / rz) / 0.95;
+        // and below the band it swells out slowly, so nothing comes through a brim
+        if (up > -0.05) {
+          const e = Math.hypot(X / rx, Z / rz) / (0.95 + Math.max(0, -0.004 - up) * 5);
           if (e > 1) {
             P[i * 3] = X / e;
             P[i * 3 + 2] = Z / e + hz;
@@ -1012,6 +1091,7 @@ async function cpBuild(D, s, only) {
       }
     }
     const keep = [],
+      kn = [],
       both = []; // a part tagged "one" is worn on her left side only
     tagR(p, (t, a, b) => {
       if (O && l.k === "top" && (O.drop.includes(t) || (O.puff && t === "slv" && kT === "puff"))) return;
@@ -1022,6 +1102,10 @@ async function cpBuild(D, s, only) {
           v = p.I[i + 1],
           w = p.I[i + 2];
         if (hide[u] && hide[v] && hide[w]) continue;
+        if (t === "kn" && !only) {
+          kn.push(u, v, w); // what sits on the hand itself goes with the real hand (hands.js), not with the fist that is sculpted on the body
+          continue;
+        }
         if (TK && l.k === "top" && P[u * 3 + 1] < TK && P[v * 3 + 1] < TK && P[w * 3 + 1] < TK) continue;
         if (tuck && tuck[u] && tuck[v] && tuck[w]) continue;
         if (l.k === "hair" && (kH === "gas" || kH === "lace") && t === "hair") {
@@ -1038,7 +1122,7 @@ async function cpBuild(D, s, only) {
       mp = new Int32Array(n).fill(-1);
     let c = 0;
     for (const i of keep) if (mp[i] < 0) mp[i] = c++;
-    out.push({ l, P, mp, c, keep, both, mir, li });
+    out.push({ l, P, mp, c, keep, both, mir, li, kn });
     nv += c * (mir ? 2 : 1);
     ni += keep.length + (mir ? both.length : 0);
   });
@@ -1085,14 +1169,32 @@ async function cpBuild(D, s, only) {
         VN[v * 3 + 1] = p.N[i * 3 + 1];
         VN[v * 3 + 2] = p.N[i * 3 + 2];
         for (let k = 0; k < 4; k++) VC[v * 4 + k] = p.pal[c + k];
-        const t = p.pal[c - 1];
+        const t = p.pal[c - 1],
+          own = e.l.own,
+          mc = own ? e.l.ar.mc[p.c[i]] : 0;
         let u, w;
-        if (t > 250) {
+        // 252: her own skin. An open shoe brings a foot that stands the way its heel makes it stand
+        const sk = t === 252 && TL.find((z) => z.skin);
+        if (sk) {
+          u = sk.x + 0.5 + p.U[i * 2] * (sk.t.w - 1);
+          w = sk.y + 0.5 + p.U[i * 2 + 1] * (sk.t.h - 1);
+        } else if (own && t > 250 && (own[mc] || (mc && e.l.ar.tip && own[2]))) {
+          // solid parts carry their colour in the points themselves
+          const s_ = sol[e.li],
+            T_ = t === 254 ? e.l.t1 : t === 253 ? e.l.t2 : null,
+            tp = e.l.ar.tip && own[2] ? e.l.ar.tip[i] : 0;
+          u = s_.x + 2;
+          w = s_.y + 2;
+          for (let k = 0; k < 3; k++) {
+            const a = own[mc] ? own[mc][k] * e.l.ar.k[p.c[i]] : T_ ? (T_[k] * 1.6 * p.pal[c + k]) / 255 : p.pal[c + k];
+            VC[v * 4 + k] = Math.min(255, a + (tp ? (own[2][k] - a) * tp : 0));
+          }
+        } else if (t > 250) {
           const s_ = sol[e.li];
           u = s_.x + (255 - t) * 4 + 2;
           w = s_.y + 2;
         } else {
-          const a = e.l.at[t];
+          const a = own ? e.l.atc[t + "_" + mc] : e.l.at[t];
           u = a.x + 0.5 + p.U[i * 2] * (a.t.w - 1);
           w = a.y + 0.5 + p.U[i * 2 + 1] * (a.t.h - 1);
         }
@@ -1113,6 +1215,23 @@ async function cpBuild(D, s, only) {
       }
       o += e.c;
     }
+  for (const e of out)
+    if (e.kn.length) {
+      // where it lies at rest on her left hand. The bones are the hand's own: 0 palm, then three for each finger, then the thumb
+      const p = e.l.p,
+        n = e.kn.length,
+        H_ = (g.kn = { p: new Float32Array(n * 3), n: new Float32Array(n * 3), c: new Uint8Array(n * 4), u: new Float32Array(n * 2), bi: new Float32Array(n * 2), bw: new Float32Array(n * 2) });
+      e.kn.forEach((i, j) => {
+        const c = p.c[i] * 5,
+          t = p.pal[c];
+        for (let k = 0; k < 3; k++) (H_.p[j * 3 + k] = e.P[i * 3 + k]), (H_.n[j * 3 + k] = p.N[i * 3 + k] / 127);
+        for (let k = 0; k < 4; k++) H_.c[j * 4 + k] = p.pal[c + 1 + k];
+        const a = t > 250 ? sol[e.li] : e.l.at[t];
+        H_.u[j * 2] = (t > 250 ? a.x + (255 - t) * 4 + 2 : a.x + 0.5 + p.U[i * 2] * (a.t.w - 1)) / W;
+        H_.u[j * 2 + 1] = (t > 250 ? a.y + 2 : a.y + 0.5 + p.U[i * 2 + 1] * (a.t.h - 1)) / Hh;
+        for (let k = 0; k < 2; k++) (H_.bi[j * 2 + k] = p.b[i * 3 + k]), (H_.bw[j * 2 + k] = k ? 1 - p.b[i * 3 + 2] / 255 : p.b[i * 3 + 2] / 255);
+      });
+    }
   const at = (n, a, k, z) => g.setAttribute(n, new T3.BufferAttribute(a, k, z));
   at("position", VP, 3);
   at("normal", VN, 3, true);
@@ -1128,7 +1247,8 @@ async function cpBuild(D, s, only) {
   g.computeBoundingSphere();
   if (!only && typeof addLips === "function") {
     const q = LIP_MASK[cpOpt(s, "mask").k];
-    if (q !== 0) addLips(g, LIP_HEAD[kH], out[0].c, q);
+    const lo_ = LIP_HEAD[kH] && cpOwn(s, "lips", 1);
+    if (q !== 0) addLips(g, lo_ ? lipOwn(lo_, rgb("skin")) : LIP_HEAD[kH], out[0].c, q);
   }
   if (!only) fixHands(g, D.g.parts.body0.bones, "~");
   return { tex, g, bones: D.g.parts.body0.bones };
@@ -1182,13 +1302,15 @@ function cpTrim(cur) {
   }
 }
 // what is tied up high and swings on its own. Long loose hair needs nothing here: it moves with cloth.js
-const CP_TL = { tail: 4, twins: 2 };
+const CP_TL = { tail: 4, twins: 2, bob: 2 };
 const cpTails = (c) => {
   const s = cpParse(c),
     k = s && CP_TL[cpOpt(s, "hair").k];
-  if (k === undefined) return [];
+  if (!s || k === undefined || CP_LID[cpOpt(s, "extra").k] === "hood") return [];
   const h = cpHex(cpOpt(s, "hairc").c).map((v) => (v / 255) * 1.05);
-  return GIRLS[k].tl.filter((t) => t.b === HD_).map((t) => ({ ...t, c: h }));
+  // they start at the tie of her own style
+  const u = cpOpt(s, "hair").k === "twins" ? [0.86, 0.046, 0] : [1, 0, 0];
+  return GIRLS[k].tl.filter((t) => t.b === HD_).map((t) => ({ ...t, c: h, o: [t.o[0] * u[0], t.o[1] + u[1], t.o[2]] }));
 };
 // what another player says she is wearing: checked, and not allowed to change faster than we can sew
 const cpNetL = new Map(),

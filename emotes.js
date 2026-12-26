@@ -18,14 +18,18 @@ function armTo(r, right, to, w = 1, px = 0, py = -0.7, pz = -0.7, full = 0) {
   _aV.copy(_aL).multiplyScalar(d).addScaledVector(_aK, -a).normalize();
   const vx = _aV.x, vy = _aV.y, vz = _aV.z;
   const go = () => (r.aim(u, kx, ky, kz), r.aim(l, vx, vy, vz));
-  w >= 1 ? go() : r.blend(w, go);
+  w >= 1 ? go() : limbMix(r, u, w, go);
+}
+// change one arm only, w of the way: everything else stays as it is
+const _lm = [new T3.Quaternion(), new T3.Quaternion(), new T3.Quaternion()];
+function limbMix(r, u, w, f) {
+  if (w <= 0) return;
+  for (let i = 0; i < 3; i++) _lm[i].copy(r.q[u + i]);
+  f(r);
+  if (w < 1) for (let i = 0; i < 3; i++) r.q[u + i].slerp(_lm[i], 1 - w);
 }
 const _rt = V3();
-// where the sword's grip waits on her back, and where a gun hangs
-const backAt = (r, m, o) => {
-  const up = 0.08 + Math.max(0, r.bl - 0.95) * 0.62;
-  return o.set((0.14 + (up - 0.08) * 0.55) * m, up, -0.17 - (r.big - 1) * 0.06).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
-};
+// where a gun hangs
 const hipAt = (r, i, o) => o.set(i ? 0.2 : -0.2, -0.02, -0.02).applyQuaternion(r.c[0]).add(r.p[0]);
 // ---------------------------------------------------------------- flat on the floor. u: how stretched out she is, 1 is a dive
 const PRONE = [B.root, B.chest, B.laR, B.laL, B.llL, B.llR];

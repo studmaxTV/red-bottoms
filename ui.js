@@ -14,13 +14,14 @@ const armsReady = Promise.resolve();
 // one cell of a weapon's skin strip
 function sheet(e, k, id) {
   const i = Math.max(0, SKINS.findIndex((s) => s.id === id));
-  e.style.background = `url("skn/${k}.webp?v=72") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
+  e.style.background = `url("skn/${k}.webp?v=105") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
 }
 function pic(e, k, sk) {
   const no = !(GUNS[k] || BLADES[k]);
   e.classList.toggle("no", no);
   if (no) return e;
   e.style.background = 'url("' + skinPic(k, sk || skinOn(k)) + '") center/contain no-repeat';
+  SIG.put(e, skinPic(k, sk || skinOn(k)), 128, 64);
   return e;
 }
 // ---------------------------------------------------------------- which screen is up, and what is chosen on it
@@ -45,7 +46,7 @@ function show(s) {
     q && q.focus({ preventScroll: true });
   }
 }
-const list = (c) => [...$(c).querySelectorAll("button,input")].filter((e) => e.offsetParent && !e.disabled),
+const list = (c) => [...$(SIG.on && c === "gal" && CMPV.st === 2 ? "sg-cmp" : c).querySelectorAll("button,input")].filter((e) => e.offsetParent && !e.disabled),
   first = (c) => {
     const L = list(c);
     return c === "gal"
@@ -144,6 +145,10 @@ function navKey(e) {
     else go(...D);
     return;
   }
+  if (UI.cur === "gal" && k === "Escape" && SIG.on && CMPV.off()) {
+    eat();
+    return;
+  }
   if (UI.cur === "gal" && !e.repeat && ARM.key(k)) {
     eat();
     return;
@@ -168,6 +173,7 @@ function bindUi() {
     if (e.pointerType !== "mouse" || !(e.movementX || e.movementY) || !UI.cur || typing(document.activeElement)) return;
     const b = e.target.closest && e.target.closest("button,input[type=range]");
     clearTimeout(UI.hov);
+    if (SIG.on && b && b.closest("#gl,#pkl,#ob,#sg-cmp")) return; // here a click chooses, passing over it does not
     if (b && b !== document.activeElement && $(UI.cur).contains(b)) {
       if (b.closest("#gl")) UI.hov = setTimeout(() => b.offsetParent && b.focus({ preventScroll: true }), 70);
       else b.focus({ preventScroll: true });
@@ -225,7 +231,7 @@ function menuHeel() {
   c.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
   try {
     if (!MHL) {
-      MHL = new Holo(c, { color: "#ff2433" });
+      MHL = SIG.on ? new BHeel(c, { cell: innerHeight < 520 ? 3 : Math.max(4, Math.round(innerHeight / 180)) }) : new Holo(c, { color: "#ff2433" });
       MHL.show("Red Bottoms", { callouts: [] });
     }
     MHL.resume();
@@ -307,6 +313,7 @@ function girlWall() {
       const b = el("button"),
         i = GIRLS.indexOf(g);
       b.style.backgroundImage = `url(faces/${g.k}.webp)`;
+      SIG.put(b, `faces/${g.k}.webp`, 56, 56, 0);
       b.append(el("b", "", g.n));
       b.classList.toggle("on", !c.c && c.g === i);
       b.setAttribute("aria-label", g.n);
@@ -320,7 +327,7 @@ function girlWall() {
     b.append(el("b", "", n));
     b.classList.toggle("nw", !c.cc);
     b.setAttribute("aria-label", c.cc ? n : "Make your own");
-    if (c.cc) MINE.face(c, (u) => (b.style.backgroundImage = `url(${u})`));
+    if (c.cc) MINE.face(c, (u) => ((b.style.backgroundImage = `url(${u})`), SIG.put(b, u, 56, 56, 0)));
     b.classList.toggle("on", !!c.c);
     b.onclick = () => pickGirl(-1);
     $("gg").append(b);
@@ -479,6 +486,7 @@ const SHORT = {
   blade: [["Hardest hit", " hit"], ["Combo", " combo"], ["Damage a second", " a sec"], ["Cut speed", " cuts/s"], ["Reach", ""], ["Shove", " shove"], ["Lunge", ""]],
 };
 const SLOT = ["Gun 1", "Gun 2", "Blade"];
+const rk_ = (a, sh) => "Sort: " + (a.rk.length ? a.rk.map((i) => sh[i][0]).join(" + ") : "type");
 const ARM = {
   sel: "",
   pin: "",
@@ -624,6 +632,7 @@ const ARM = {
     return true;
   },
   cmp() {
+    if (SIG.on) return CMPV.hold();
     this.pin = this.pin === this.sel ? "" : this.sel;
     AU.play("ui", 0.5);
     this.mark();
@@ -653,6 +662,13 @@ const ARM = {
     );
     $("grk").style.display = this.brw ? "none" : "";
     $("grk").replaceChildren(el("span", "cap", "Rank by"), ...S.map((s, i) => mk("r" + i, sh[i][0], this.rk.includes(i), () => this.rank(i))));
+    if (SIG.on) {
+      const o = el("button", "sg-sort", rk_(this, sh));
+      o._c = "sort";
+      o.setAttribute("aria-expanded", $("grk").classList.contains("open"));
+      o.onclick = () => ($("grk").classList.toggle("open"), this.chips());
+      $("gfl").append(o);
+    }
     if (f) {
       const b = [...$("gfl").children, ...$("grk").children].find((q) => q._c === f);
       b && b.focus({ preventScroll: true });
@@ -662,6 +678,7 @@ const ARM = {
     return [...$("gl").querySelectorAll("button")].find((b) => b._k === k);
   },
   slot(s, stay) {
+    if (SIG.on) CMPV.off();
     if (s !== UI.slot) {
       if (s > 1 !== UI.slot > 1) {
         this.rk = [];
@@ -729,7 +746,9 @@ const ARM = {
             const p = i ? pic(el("i", "pic"), k) : el("i", "fc");
             if (!i && c.c) MINE.face(c, (u) => (p.style.backgroundImage = `url(${u})`));
             else if (!i) p.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp)`;
+            if (SIG.on && !i) SIG.put(p, `faces/${GIRLS[c.g].k}.webp`, 56, 56, 0);
             e.append(p, el("span", "cap", n), el("b", "", i ? this.name(k) : herName()));
+            if (SIG.on && i) e.append(el("i", "claw c" + i));
             e.classList.toggle("on", on);
             if (on) e.setAttribute("aria-current", "true");
             e.onclick = () => (UI.cur === "classes" ? i && gallery(i - 1) : i ? this.slot(i - 1) : leaveGallery(0));
@@ -753,10 +772,11 @@ const ARM = {
         b.append(pic(el("i", "pic"), k), el("b", "", this.name(k)), el("u"));
         if (rk.length) b.append(el("s", "", rk.map((i) => num(k, i)).join("  \u00b7  ")));
         b.onfocus = () => this.tell(k);
-        b.onclick = () => {
+        b.onclick = (e) => {
           const was = b._w;
           b._w = 0;
-          if (TOUCH && !was) return;
+          if (SIG.on && CMPV.st === 1) return k === this.pin ? 0 : CMPV.show(this.pin, k);
+          if ((TOUCH || (SIG.on && e.detail)) && !was) return;
           this.take();
         };
         b.onpointerdown = () => {
@@ -820,7 +840,7 @@ const ARM = {
                 for (const w of [...Object.keys(GUNS), ...Object.keys(BLADES)]) setSkin(w, on);
                 AU.play("reload", 0.7);
                 b.firstChild.textContent = nm + " is on everything";
-                for (const t of $("gl").querySelectorAll("button")) t.firstChild.style.backgroundImage = `url("skn/${t._k}.webp?v=72")`, sheet(t.firstChild, t._k, on);
+                for (const t of $("gl").querySelectorAll("button")) t.firstChild.style.backgroundImage = `url("skn/${t._k}.webp?v=105")`, sheet(t.firstChild, t._k, on);
               };
               return b;
             })(),
@@ -1074,7 +1094,7 @@ const ARM = {
       s = Math.min((q.width * px * 0.47) / Math.max(0.05, d.r), (q.height * px * 0.62) / Math.max(0.05, d.h + d.r * 2 * Math.sin(d.t))),
       sw = still ? 0 : 0.02 * Math.sin(G.time * 1.1) + this.sw * Math.sin(G.time * 9) * 0.3,
       g = this.gun;
-    g.rotation.set(0.1, Math.PI / 2 + UI.turn, 0, "YXZ");
+    g.rotation.set(0.1, Math.PI / 2 + UI.turn + (SIG.on && !still ? 0.5 * Math.sin(G.time * 0.55) : 0), 0, "YXZ");
     g.rotation.order = "YXZ";
     this.hg.rotation.z = sw;
     g.scale.setScalar(s);
@@ -1111,6 +1131,7 @@ const pickGun = (s) => gallery(s),
   pickBlade = () => gallery(2);
 function leaveGallery(f) {
   UI.turn = 0;
+  if (SIG.on) CMPV.off();
   if (ARM.brw) {
     resetP();
     toMenu();
@@ -1164,9 +1185,23 @@ const wornSpec = (c) => {
   return cpFix(cpMake(o));
 };
 // which slot sits under which word. A slot nobody listed lands under Extras by itself
-const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2"]],
+const MGRP = [["Face", "head", "paint"], ["Hair", "hair"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2"], ["Power", "power"]],
+  // what a power does, in words. By the girl whose power code runs
+  MPOW = {
+    ribs: "Spin with your blade for a full second. Everyone close to you is cut over and over. Use it in the middle of a crowd.",
+    vesper: "Leap high, then slam down. Everyone under you is hit. Use it from a jump, on a group.",
+    mask: "Throw a knife and you appear where it lands. Use it to catch a runner, or to get out.",
+    riot: "Hooks grab up to three of them and drag them to you, then you cut them all. Use it on people who keep their distance.",
+    knox: "One huge punch. They fly, and knock over whoever is behind them. Use it up close.",
+    spine: "Hits everyone around you, in a full circle. No aiming. Use it when you are surrounded.",
+    fang: "Jump on one of them, bite, and get health back. Use it when you are hurt.",
+    encore: "One scream in every direction. It hits everyone around you, even behind you. Use it when they close in.",
+    ash: "Marks up to six of them and cuts them all in one flash. Use it on a spread out group.",
+  },
   // where the camera looks for each: [height of the middle, how much height to show]
   MSEE = { head: [1.62, 0.5], paint: [1.62, 0.5], hair: [1.5, 0.86], skin: [1.3, 1.1], top: [1.25, 0.95], outer: [1.0, 1.6], bottom: [0.62, 1.3], gloves: [1.08, 1.1], shoes: [0.3, 0.8], extra: [1.7, 0.74], mask: [1.6, 0.5], extra2: [1.35, 0.95] };
+MSEE.mask = [1.61, 0.58];
+MSEE.power = MSEE.c1 = MSEE.c2 = [0.97, 2.1];
 const FACE = [1.61, 0.5];
 const MINE = {
   spec: null,
@@ -1184,6 +1219,8 @@ const MINE = {
   rn: 0,
   rt: 0,
   draft: {},
+  zm: 1, // mouse wheel or pinch: how much closer than the usual view
+  pn: 0, // and how far up or down she was dragged
   open() {
     if (!ownOk()) return;
     const c = CLS[CI],
@@ -1195,6 +1232,8 @@ const MINE = {
     this.spec = d ? cpFix(d.spec) : (c.c && cpParse(c.c)) || wornSpec(c);
     this.at = "head";
     this.ct = 0;
+    this.zm = 1;
+    this.pn = 0;
     UI.turn = 0;
     show(["mine"]);
     this.bar();
@@ -1207,7 +1246,7 @@ const MINE = {
   },
   // ---- the slots, read from the lists in custom.js
   slots() {
-    return [...CP.slots.filter((s) => !/^(hairc|c1|c2)$/.test(s.k)), { k: "power", n: "Power", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
+    return [...CP.slots.filter((s) => s.k !== "hairc" && s.t !== "own"), { k: "power", n: "Power", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
   },
   slot(k = this.at) {
     return this.slots().find((s) => s.k === k) || this.slots()[0];
@@ -1222,8 +1261,39 @@ const MINE = {
   },
   // the colours that belong to a slot
   tones(s) {
-    const k = s.t !== "part" || /^(head|paint)$/.test(s.k) ? [] : s.k === "hair" ? [/^(nunb?|veil)$/.test((s.opts[this.val(s)] || {}).k) ? "c1" : "hairc"] : ["c1", "c2"];
+    if (s.t !== "part") return [];
+    const o = s.opts[this.val(s)] || {},
+      a = cpFiles.d && o.k !== "none" ? cpAreas(cpFiles.d, cpId(s.k, this.val(s))) : { one: o.k !== "none", two: o.k !== "none" },
+      k = [];
+    if (s.k === "hair" && !/^nunb?$/.test(o.k)) k.push("hairc");
+    if (a.one) k.push(s.k + "_1");
+    if (a.two) k.push(s.k + "_2");
+    if (s.k === "head" && LIP_HEAD[o.k]) k.push("lips_1");
     return k.map((q) => CP.slots.find((a) => a.k === q)).filter(Boolean);
+  },
+  // the pieces you can pick: what was taken off the rack is skipped, unless she already wears it
+  live(s) {
+    const v = this.val(s);
+    return s.opts.map((_, i) => i).filter((i) => i === v || !cpGone(s.k, s.opts[i]));
+  },
+  // the piece d places further on
+  near(s, d) {
+    const L = this.live(s);
+    return L[(L.indexOf(this.val(s)) + d + L.length * 2) % L.length];
+  },
+  // ---- closer and further: the wheel over her, or two fingers
+  zoom(f) {
+    const h = (MSEE[this.at] || MSEE.power)[1];
+    this.zm = clamp(this.zm * f, 0.26 / h, Math.max(1, 2.3 / h));
+    if (this.zm > 0.97 && this.zm < 1.03) this.zm = 1;
+  },
+  view() {
+    const [y, h] = (!this.far && !this.run && MSEE[this.at]) || MSEE.power,
+      z = this.far || this.run ? Math.min(1, this.zm) : this.zm,
+      v = h * z;
+    this.pn = clamp(this.pn, 0.02 - y, 1.8 - y);
+    // the further out, the more the middle of her is in the middle
+    return [lerp(y + this.pn, 0.97, z > 1 && 2.1 > h ? clamp((v - h) / (2.1 - h), 0, 1) : 0), v];
   },
   // ---- keys: A D the piece, W S the slot, Q E the colour. Held down they speed up
   held(rep) {
@@ -1256,16 +1326,17 @@ const MINE = {
   go(k) {
     this.at = k;
     this.ct = 0;
-    this.far = 0;
-    if (/^(head|paint|hair|extra)$/.test(k)) UI.turn = 0;
+    this.far = this.pn = 0;
+    this.zm = 1;
+    $("mfl").setAttribute("aria-pressed", "false");
+    if (/^(head|paint|hair|extra|mask)$/.test(k)) UI.turn = 0;
     this.bar();
     AU.play("tick", 0.22, 1.5);
   },
   step(d) {
-    const s = this.slot(),
-      n = s.opts.length;
+    const s = this.slot();
     this.dir = d;
-    this.set(s, (this.val(s) + d + n) % n);
+    this.set(s, this.near(s, d));
   },
   tone(d) {
     const s = this.slot(),
@@ -1273,7 +1344,8 @@ const MINE = {
     if (q) this.set(q, (this.val(q) + d + q.opts.length) % q.opts.length);
   },
   side() {
-    this.ct = this.tones(this.slot()).length > 1 ? 1 - this.ct : 0;
+    const n = this.tones(this.slot()).length;
+    this.ct = n ? (this.ct + 1) % n : 0;
     this.mark();
   },
   set(s, i) {
@@ -1337,7 +1409,8 @@ const MINE = {
         P.yaw = P.byaw = Math.PI;
         UI.turn = t;
         this.tint();
-        this.say(this.slot().k === "power" ? ME.sd : "");
+        this.say("");
+        this.mark();
       }
       $("mbr").classList.remove("wt");
     } catch {
@@ -1354,8 +1427,7 @@ const MINE = {
       s = this.slot();
     if (A["~" + c]) this.shoot(c, FACE, $("mfc"));
     if (s.k === "power") return;
-    const n = s.opts.length,
-      q = cpCode({ ...this.spec, [s.k]: (this.val(s) + this.dir + n) % n });
+    const q = cpCode({ ...this.spec, [s.k]: this.near(s, this.dir) });
     this.tp = setTimeout(() => UI.cur === "mine" && !this.busy && c === this.want && loadCustom(q).catch(() => {}), 60);
   },
   tint() {
@@ -1388,15 +1460,28 @@ const MINE = {
         return b;
       }),
     );
-    $("mtk").replaceChildren(...(s.t === "color" ? [] : s.opts.map(() => el("i"))));
     $("mbr").classList.toggle("im", s.t === "part");
-    this.say(s.k === "power" ? s.opts[this.val(s)].d : "");
+    $("mbr").classList.toggle("pw", s.k === "power");
+    this.say("");
+    this.powers(s);
     this.mark();
+  },
+  // the powers are few, so they are all on the table: name, what it does, when to use it
+  powers(s) {
+    $("mpw").replaceChildren();
+    if (s.k !== "power") return;
+    $("mpw").append(el("p", "mpw-h", `Every girl has one power. ${TOUCH ? "Tap the power button" : `Press ${keyName(BIND.sig)}`} in a fight to use it, then wait ${sigCD} seconds. Any power works with any outfit.`));
+    s.opts.forEach((o, i) => {
+      const b = el("button", "mpw-b"),
+        g = GP()[i];
+      b.append(el("b", "", o.n), el("span", "", MPOW[g.k] || MPOW[g.pw] || o.d));
+      b.onclick = () => this.set(s, i);
+      $("mpw").append(b);
+    });
   },
   // one plain picture per piece, itm/<slot>_<piece>.webp. No file, no picture: the name is enough
   pic(e, s, i) {
-    const n = s.opts.length,
-      o = s.opts[(i + n) % n],
+    const o = s.opts[i],
       u = s.t === "part" && o.k !== "none" ? fv(`itm/${s.k}_${o.k}.webp`) : "";
     if (e._u === u) return;
     e._u = u;
@@ -1409,39 +1494,55 @@ const MINE = {
     const s = this.slot(),
       i = this.val(s),
       o = s.opts[i] || s.opts[0],
-      T = this.tones(s),
-      q = s.t === "color" ? s : T[(this.ct = Math.min(this.ct, Math.max(0, T.length - 1)))];
+      L = this.live(s),
+      T = s.t === "color" ? [s] : this.tones(s);
+    this.ct = Math.min(this.ct, Math.max(0, T.length - 1));
     $("mnn").textContent = o.n;
-    $("msb").querySelector(".on i").textContent = i + 1 + " of " + s.opts.length;
-    $("mnv").setAttribute("aria-valuetext", `${s.n} ${i + 1} of ${s.opts.length}, ${o.n}`);
-    [...$("mtk").children].forEach((e, j) => (e.className = j === i ? "on" : ""));
-    this.pic($("mi0"), s, i - 1);
+    $("msb").querySelector(".on i").textContent = L.indexOf(i) + 1 + " of " + L.length;
+    $("mnv").setAttribute("aria-valuetext", `${s.n} ${L.indexOf(i) + 1} of ${L.length}, ${o.n}`);
+    const nt = s.t === "color" ? 0 : L.length;
+    if ($("mtk").children.length !== nt) $("mtk").replaceChildren(...L.slice(0, nt).map(() => el("i")));
+    [...$("mtk").children].forEach((e, j) => (e.className = L[j] === i ? "on" : ""));
+    this.pic($("mi0"), s, this.near(s, -1));
     this.pic($("mi1"), s, i);
-    this.pic($("mi2"), s, i + 1);
-    if (s.k === "power") this.say(o.d);
-    const key = q ? s.k + q.k + T.length : "";
-    if ($("mco")._k !== key) {
-      $("mco")._k = key;
-      $("mcl").replaceChildren(
+    this.pic($("mi2"), s, this.near(s, 1));
+    [...$("mpw").querySelectorAll(".mpw-b")].forEach((b, j) => (b.classList.toggle("on", j === i), b.setAttribute("aria-pressed", j === i)));
+    this.colours(T);
+  },
+  // one row of swatches per colour the piece has, all in sight. "As made" comes first and keeps the piece as it was drawn
+  colours(T) {
+    const box = $("mco"),
+      key = T.map((t) => t.k).join();
+    if (box._k !== key) {
+      box._k = key;
+      box.replaceChildren(
         ...T.map((t, j) => {
-          const b = el(T.length > 1 ? "button" : "span", t === q ? "on" : "", t.n);
-          if (T.length > 1) b.onclick = () => ((this.ct = j), this.mark());
-          return b;
-        }),
-      );
-      $("msw").replaceChildren(
-        ...(q ? q.opts : []).map((c, j) => {
-          const b = el("button");
-          b.style.setProperty("--c", c.c);
-          b.title = c.n;
-          b.tabIndex = -1;
-          b.setAttribute("aria-label", c.n);
-          b.onclick = () => this.set(q, j);
-          return b;
+          const r = el("div", "mcr"),
+            h = el("p", "mcn", t.n),
+            w = el("div", "mcs");
+          h.append(el("i"));
+          w.append(
+            ...t.opts.map((c, i) => {
+              const b = el("button", c.c ? "" : "mcm", c.c ? "" : c.n);
+              if (c.c) b.style.setProperty("--c", c.c);
+              b.title = c.n;
+              b.tabIndex = -1;
+              b.setAttribute("aria-label", t.n + ", " + c.n);
+              b.onclick = () => ((this.ct = j), this.set(t, i), this.mark());
+              return b;
+            }),
+          );
+          r.append(h, w);
+          return r;
         }),
       );
     }
-    if (q) [...$("msw").children].forEach((b, j) => b.classList.toggle("on", j === this.val(q)));
+    [...box.children].forEach((r, j) => {
+      const v = this.val(T[j]);
+      r.classList.toggle("on", j === this.ct && T.length > 1);
+      r.querySelector("i").textContent = T[j].opts[v].n;
+      [...r.lastChild.children].forEach((b, i) => b.classList.toggle("on", i === v));
+    });
   },
   shoot(code, V, z) {
     if (!A["~" + code]) return;
@@ -1613,31 +1714,40 @@ function wireMine() {
     at = (e) => {
       const r = tk.getBoundingClientRect(),
         s = MINE.slot();
-      MINE.set(s, clamp(Math.floor(((e.clientX - r.left) / r.width) * s.opts.length), 0, s.opts.length - 1));
+      const L = MINE.live(s);
+      MINE.set(s, L[clamp(Math.floor(((e.clientX - r.left) / r.width) * L.length), 0, L.length - 1)]);
     };
   tk.onpointerdown = (e) => (tk.setPointerCapture(e.pointerId), (MINE.rn = 0), at(e));
   tk.onpointermove = (e) => tk.hasPointerCapture(e.pointerId) && ((MINE.rn = 9), at(e));
-  let wh = 0,
-    wt = 0;
-  addEventListener(
-    "wheel",
-    (e) => {
-      if (UI.cur !== "mine") return;
-      const n = performance.now();
-      if (n - wt > 250) wh = 0;
-      wh += e.deltaY * (e.deltaMode ? 30 : 1);
-      if (Math.abs(wh) < 50 || n - wt < 60) return;
-      MINE.rn = n - wt < 130 ? MINE.rn + 1 : 0;
-      wt = n;
-      MINE.step(Math.sign(wh));
-      wh = 0;
-    },
-    { passive: true },
-  );
+  // the wheel over her brings the camera closer to the part you are working on. Over the panel it does nothing
+  const onHer = (e) => UI.cur === "mine" && !(e.target.closest && e.target.closest("button,input,#mbr,#mgr,#mac"));
+  addEventListener("wheel", (e) => onHer(e) && MINE.zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0016)), { passive: true });
+  // two fingers: pinch. One finger or the mouse: turn her (ui.js top), and up or down when you are close
+  const pt = new Map();
+  let gap = 0;
+  addEventListener("pointerdown", (e) => {
+    if (onHer(e)) pt.set(e.pointerId, [e.clientX, e.clientY]);
+    gap = 0;
+  });
+  addEventListener("pointermove", (e) => {
+    const o = pt.get(e.pointerId);
+    if (!o) return;
+    const dy = e.clientY - o[1];
+    o[0] = e.clientX;
+    o[1] = e.clientY;
+    if (pt.size === 2) {
+      const [a, b] = [...pt.values()],
+        d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (gap) MINE.zoom(clamp(gap / d, 0.8, 1.25));
+      gap = d;
+    } else if (MINE.zm < 1) MINE.pn += (dy / innerHeight) * MINE.view()[1] * 1.5;
+  });
+  for (const q of ["pointerup", "pointercancel"]) addEventListener(q, (e) => (pt.delete(e.pointerId), (gap = 0)));
 }
 // ---------------------------------------------------------------- duel: where
 function pickMap(ai) {
   ai = ai === 1;
+  if (SIG.on) return MPICK.open(ai ? "duel" : "duo");
   $("pkt").textContent = ai ? "Duel the AI" : "1v1";
   $("pkx").onclick = ai ? openStory : openOnline;
   $("pkl").classList.toggle("few", MAPK.length < 11);
@@ -1778,6 +1888,7 @@ const root = () => (LIVE.on ? "live" : state === "pause" ? "pause" : "menu");
 function openOptions() {
   for (const e of $("ob").querySelectorAll("button,input")) e._dr();
   $("ob").scrollTop = 0;
+  if (SIG.on) SGO.dr(SGO.at);
   show(["opts"]);
 }
 // ---- keys
@@ -1832,7 +1943,7 @@ function heelWait(on) {
     b.replaceChildren();
     return;
   }
-  if (OHL) return;
+  if (OHL || SIG.on) return;
   const c = el("canvas");
   b.append(c);
   try {
@@ -1848,6 +1959,7 @@ function drawLobby() {
   const st = $("ost"),
     ok = NET.base && !NET.dead;
   for (const b of [...$("orow").children, $("ojn")]) b.disabled = !ok;
+  if (SIG.on) $("sg-ogo").disabled = !ok;
   heelWait(1);
   st.classList.toggle("wt", !ok && NET.state === "wait");
   st.textContent = ok
@@ -2046,6 +2158,7 @@ function wire() {
     if (e.key === "Enter") goOnline($("ocd").value);
   };
   $("onm").onkeydown = (e) => e.stopPropagation();
+  if (SIG.on) sigWire();
 }
 // ---------------------------------------------------------------- hits: a drawn Japanese word instead of a number
 // b soft hit, B heavy hit: marks.webp. In blood, marks2.webp: h head, s blade, k kill, H killed by the head. [x, y, w, h] on the sheet
@@ -2129,7 +2242,19 @@ function menuCam(dt, pt) {
           mine: [0.5, 3.75, 1, 0.9, 36, 0],
         },
     t = W_[s] || W_.menu;
-  if (s === "classes") {
+  if (s === "classes" && SIG.on) {
+    // all of her, between what she carries and who she is
+    const L_ = pt ? 0 : $("gst").getBoundingClientRect().right,
+      R_ = pt ? innerWidth : $("cpn").getBoundingClientRect().left,
+      B_ = pt ? $("cpn").getBoundingClientRect().top : innerHeight,
+      T = pt ? $("gst").getBoundingClientRect().bottom : 0,
+      V = 2.16 / Math.max(0.2, (B_ - T) / innerHeight);
+    t[0] = SIG.mid = (L_ + R_) / 2 / innerWidth;
+    t[4] = 24;
+    t[1] = V / 2 / Math.tan(12 * D2R);
+    t[3] = 0.95 - (0.5 - (T + B_) / 2 / innerHeight) * V;
+    t[2] = t[3] + 0.12;
+  } else if (s === "classes") {
     const q = $("cpn").getBoundingClientRect(),
       H_ = innerHeight,
       T = $("gst").getBoundingClientRect().bottom + 4,
@@ -2152,7 +2277,7 @@ function menuCam(dt, pt) {
     const H_ = innerHeight,
       T = pt ? $("mwh").getBoundingClientRect().bottom + 4 : H_ * 0.03,
       B_ = $(pt ? "mgr" : "mbr").getBoundingClientRect().top - 8,
-      [y, h] = (!MINE.far && !MINE.run && MSEE[MINE.at]) || [0.97, 2.1],
+      [y, h] = MINE.view(),
       V = h / Math.max(0.2, (B_ - T) / H_);
     t[1] = V / 2 / Math.tan(18 * D2R);
     t[3] = y * MINE.hk - (0.5 - (T + B_) / 2 / H_) * V;
@@ -2190,6 +2315,8 @@ function menuPose(dt) {
   r.root.visible = r.mesh.visible = true;
   r.root.position.copy(P.pos);
   r.zero();
+  if (!cl && menuIdle(r, dt)) return deck(r, dt, false);
+  if (cl) idleOff(r), (r.mi = null);
   POSE.stand(r, G.time);
   r.rot(B.head, 0, 1, 0, cl ? 0 : -6);
   const up = k === "rifle" || k === "dual";

@@ -237,8 +237,9 @@ function arm(rig, gun, cfg, brk) {
   rig.sw2 = cfg.two && s ? prop(s) : null;
   for (const m of [...rig.gun, rig.sw, rig.sw2]) if (m) rig.root.add(m);
   const big = (!brk && s && cfg.big) || 1;
-  for (const m of [rig.sw, rig.sw2]) if (m) m.scale.setScalar(big);
   rig.big = big;
+  rig.swk = s;
+  for (const m of [rig.sw, rig.sw2]) if (m) stowScale(rig, m, 0);
   rig.dk = 0;
   rig.raw = 1;
   rig.recR = rig.recL = 0;
@@ -285,46 +286,10 @@ function swing(r, side, n, u, pit = 0) {
   (side < 0 ? r.blade : r.blade2).set(...bl).normalize();
   return e;
 }
-function meleePose(r, n, u, pit, two, odd) {
-  const e = u < 0.16 ? -0.32 : clamp((u - 0.16) / 0.4, 0, 1),
-    tw = n === 0 ? lerp(-46, 44, e) : n === 1 ? lerp(46, -46, e) : n === 5 ? lerp(-38, 34, e) : 0;
-  if (n === 4) r.rot(B.root, 0, 1, 0, -720 * clamp(u, 0, 1));
-  else {
-    r.rot(B.root, 0, 1, 0, tw * 0.35 * (odd ? -1 : 1));
-    r.rot(B.spine, 0, 1, 0, tw * 0.55 * (odd ? -1 : 1));
-    r.rot(B.chest, 0, 1, 0, tw * 0.6 * (odd ? -1 : 1));
-    r.rot(B.head, 0, 1, 0, -tw * 1.1 * (odd ? -1 : 1));
-    if (n === 2 || n === 3) {
-      r.rot(B.spine, 1, 0, 0, n === 2 ? lerp(-26, 34, e) : lerp(30, -26, e));
-      r.rot(B.head, 1, 0, 0, n === 2 ? lerp(16, -22, e) : lerp(-18, 16, e));
-    }
-  }
-  if (two && n === 4) {
-    swing(r, -1, 4, u, pit);
-    swing(r, 1, 4, u, pit);
-  } else if (two) {
-    swing(r, odd ? 1 : -1, odd && n !== 5 && n !== 3 && n !== 2 ? 0 : n, u, pit);
-    const U = odd ? [B.uaR, B.laR] : [B.uaL, B.laL],
-      m = odd ? -1 : 1;
-    if (r.fist) r.limb(U[0], U[1], [0.35 * m, -0.55, 0.45], [-0.15 * m, 0.75, 0.6]);
-    else r.limb(U[0], U[1], [0.6 * m, -0.5, 0.1], [0.3 * m, 0.1, 0.9]);
-    (odd ? r.blade : r.blade2).set(0.2 * m, 0.9, 0.35).normalize();
-  } else {
-    swing(r, -1, n, u, pit);
-    if (n === 5 || n === 2) r.limb(B.uaL, B.laL, [0.3, -0.35, 0.8], [-0.5, 0.1, 0.9]);
-    else r.limb(B.uaL, B.laL, [0.8, -0.25, -0.45], [0.55, 0.05, 0.45]);
-  }
-}
 const PORT = V3(0.42, 0.66, 0.52).normalize(),
   wv = V3();
 const _dq = new T3.Quaternion(),
   X_ = V3(1, 0, 0);
-// where a grip waits: behind the shoulder of the hand that holds it. m 1 the right hand, -1 the left. In the chest's own space
-const gripAt = (r, m, o) => {
-  // a long blade sits higher, so the tip clears the floor
-  const up = 0.08 + Math.max(0, r.bl - 0.95) * 0.62;
-  return o.set(-(0.15 + (up - 0.08) * 0.42) * m, up, -0.17 - (r.big - 1) * 0.06);
-};
 // her arm goes over its own shoulder, up beside it and back, never past her face: reaching for the grip, or putting the blade away.
 // u 0: her hand is on the grip behind her shoulder. u 1: the hand is out in front of the same shoulder. w: how much of the pose is hers
 function reach(r, u, two, w = 1) {
@@ -332,15 +297,17 @@ function reach(r, u, two, w = 1) {
     f = 1 - e;
   for (let i = 0; i < (two ? 2 : 1); i++) {
     const s = i ? 1 : -1;
-    gripAt(r, -s, t1);
-    // over the top, a little outside the shoulder
-    t2.set(s * (Math.abs(t1.x) + 0.13), Math.max(t1.y, 0.3) + 0.16, -0.02);
-    t3.set(s * 0.34, 0.16, 0.36);
-    t2.multiplyScalar(2).addScaledVector(t1, -0.5).addScaledVector(t3, -0.5);
-    t1.multiplyScalar(f * f).addScaledVector(t2, 2 * e * f).addScaledVector(t3, e * e);
-    t1.applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    const K = CARRY[r.swk] || CARRY0,
+      low = K.hip || K.sh;
+    stowGrip(r, -s, t1);
+    t4.set(s * 0.34, 0.16, 0.36).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    // off her back: over the top, a little outside the shoulder. Off her hip: past her side. Out of the scabbard: across her belly
+    if (low) t2.set(K.sh ? s * 0.02 : s * 0.42, K.sh ? 0.16 : 0.1, K.sh ? 0.4 : 0.1).applyQuaternion(r.c[0]).add(r.p[0]);
+    else t2.set(s * 0.3, 0.42, -0.02).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    t2.multiplyScalar(2).addScaledVector(t1, -0.5).addScaledVector(t4, -0.5);
+    t1.multiplyScalar(f * f).addScaledVector(t2, 2 * e * f).addScaledVector(t4, e * e);
     // the elbow points out and up while the hand is behind her, and drops as it comes round to the front
-    t2.set(s * 1.1, lerp(0.75, -0.75, e), lerp(0.5, -0.25, e)).applyQuaternion(r.c[B.chest]);
+    t2.set(s * 1.1, lerp(low ? -0.2 : 0.75, -0.75, e), lerp(low ? -0.7 : 0.5, -0.25, e)).applyQuaternion(r.c[B.chest]);
     armTo(r, !i, t1, w, t2.x - s * 0.6, t2.y, t2.z);
   }
 }
@@ -358,9 +325,9 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   const hk = rig.hook && !sl;
   {
     const d = clamp(G.time - (rig.hT ?? G.time), 0, 0.05),
-      busy = sl || block || rig.pre || (rig.dk > 0.06 && !rig.ab) || (rig.tag || "").startsWith("emo");
+      busy = sl || block || rig.pre || rig.gunAway || (rig.dk > 0.06 && !rig.ab) || (rig.tag || "").startsWith("emo");
     rig.hT = G.time;
-    rig.hs = (rig === RG && fpv()) || rig.fist ? 0 : clamp((rig.hs || 0) + (busy ? d / (rig.pre ? 0.07 : 0.09) : -d / (rig.quick ? 0.06 : 0.2)), 0, 1);
+    rig.hs = (rig === RG && fpv()) || rig.fist ? 0 : clamp((rig.hs || 0) + (busy ? d / (rig.pre ? 0.07 : rig.slow ? 0.3 : 0.09) : -d / (rig.quick ? 0.06 : 0.2)), 0, 1);
   }
   rig.gun.forEach((m, i) => {
     const away = rig.hs > 0 && !hk;
@@ -370,6 +337,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       b = i || hk ? B.laL : B.laR;
     if (relax) {
       if (rig.gun.length > 1 || GUNS[rig.gk].pose === "pistol") t1.copy(rig.rd[b]).applyQuaternion(rig.c[b]).normalize();
+      else if (rig.tote) t1.copy(rig.rd[b]).applyQuaternion(rig.c[b]).multiplyScalar(0.35).add(t2.set(0.1, -0.28, 0.9)).normalize();
       else t1.copy(PORT).applyQuaternion(rig.c[B.chest]);
     } else {
       const x = 0,
@@ -391,8 +359,9 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   const dt = clamp(G.time - (rig.dT ?? G.time), 0, 0.05),
     out = sl || block;
   rig.dT = G.time;
-  rig.dk = clamp((rig.dk || 0) + (out ? dt / 0.07 : -dt / 0.44), 0, 1);
+  rig.dk = clamp((rig.dk || 0) + (out ? dt / (rig.slow ? 0.42 : 0.07) : -dt / 0.44), 0, 1);
   if (rig === RG && fpv()) rig.dk = out ? 1 : 0;
+  rig.cmv = lerp(rig.cmv || 0, clamp(((rig.sp || 0) - 4) / 9, 0, 1), 1 - Math.exp(-dt * 7));
   const S_ = rig.sg || (rig.sg = { a: 0, b: 0, va: 0, vb: 0, p: V3().setScalar(NaN), v: V3() });
   if (dt > 0) {
     const root = rig.root.position,
@@ -423,6 +392,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       return;
     }
     const D = rig.ab ? (out ? 1 : 0) : rig.dk;
+    stowScale(rig, s, rig.ab ? 1 : sst(D));
     if (D >= 1) {
       rig.hand(h, s.position, 0.85);
       s.quaternion.setFromUnitVectors(Y_, block ? t1.set(0.75 * mir, 0.62, 0.25).normalize() : bl);
@@ -432,38 +402,16 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       rig.hand(a, s.position, 0.75);
       s.quaternion.setFromUnitVectors(Y_, t1.copy(rig.rd[a]).applyQuaternion(rig.c[a]).negate());
     } else {
-      gripAt(rig, mir, t1).applyQuaternion(rig.c[B.chest]);
-      s.position.copy(rig.p[B.chest]).add(t1);
-      s.quaternion
-        .copy(rig.c[B.chest])
-        .multiply(_dq.setFromAxisAngle(X_, S_.a * 0.55))
-        .multiply(_dq.setFromAxisAngle(Z, -2.55 * mir + S_.b));
-      if (D > 0) {
-        // between her back and her hand: over the shoulder, never through her
-        const e = out ? sst(D) : sst(clamp(D / 0.2, 0, 1));
-        rig.hand(h, t2, 0.85);
-        s.position.lerp(t2, e);
-        if (out) {
-          s.position.y += Math.sin(e * Math.PI) * 0.22;
-          s.position.x -= Math.sin(e * Math.PI) * 0.12 * mir;
-          _dq.setFromUnitVectors(Y_, bl);
-          s.quaternion.slerp(_dq, sst(D));
-        } else {
-          // the tip swings up, back over the shoulder and down along her spine while the wrist rolls
-          const v = 1 - sst(clamp((D - 0.12) / 0.7, 0, 1));
-          if (v < 1)
-            s.quaternion
-              .copy(rig.c[B.chest])
-              .multiply(_dq.setFromAxisAngle(X_, -Math.PI * v + S_.a * 0.55 * v))
-              .multiply(_dq.setFromAxisAngle(Y_, Math.PI * v))
-              .multiply(_dq.setFromAxisAngle(Z, (-2.55 * mir - Math.PI * mir * -1) * v + S_.b * v));
-          if (D > 0.7 && s.qh) s.quaternion.slerp(s.qh, sst((D - 0.7) / 0.3));
-        }
-      }
+      rig.hand(h, t2, 0.85);
+      if (out) qa.setFromUnitVectors(Y_, bl);
+      else if (s.qh) qa.copy(s.qh);
+      else qa.copy(rig.c[B.chest]);
+      stowMix(rig, s, mir, D, t2, qa);
     }
   };
   put(rig.sw, 0, B.haR, rig.blade, 1);
   put(rig.sw2, 0, B.haL, rig.blade2, -1);
+  if (rig.sw) scabTick(rig);
   if (rig.hn) {
     const po = rig.gk && GUNS[rig.gk].pose;
     rig.lh2 = !relax && (po === "rifle" || po === "pistol");
@@ -498,7 +446,7 @@ function trail(rig, on, c) {
       rig.root.updateMatrix();
       let a, b;
       if (s) {
-        a = s.position.clone().addScaledVector(bl, 0.2);
+        a = s.position.clone().addScaledVector(bl, 0.2 + rig.bl * 0.5); // only the far half of the blade draws in the air
         b = s.position.clone().addScaledVector(bl, 0.2 + rig.bl);
       } else {
         a = rig.hand(hb, V3(), 1.0);
@@ -508,10 +456,10 @@ function trail(rig, on, c) {
       }
       h.unshift([a.applyMatrix4(rig.root.matrix), b.applyMatrix4(rig.root.matrix), G.time]);
     }
-    while (h.length && G.time - h[h.length - 1][2] > 0.15) h.pop();
+    while (h.length && G.time - h[h.length - 1][2] > 0.12) h.pop();
     for (let i = 0; i < h.length - 1; i++) {
-      const k = (1 - (G.time - h[i][2]) / 0.15) * (rig === RG && fpv() ? 0.4 : 1);
-      QA.add(h[i][0], h[i][1], h[i + 1][1], h[i + 1][0], c[0] * k * 0.7, c[1] * k * 0.7, c[2] * k * 0.7);
+      const k = Math.max(0, 1 - (G.time - h[i][2]) / 0.12) * (rig === RG && fpv() ? 0.4 : 1);
+      QA.add(h[i][0], h[i][1], h[i + 1][1], h[i + 1][0], c[0] * k * 0.42, c[1] * k * 0.42, c[2] * k * 0.42);
       beam(QO, h[i][1], h[i + 1][1], 0.018, 0.01, 0, 0.01);
     }
   };
@@ -1636,6 +1584,8 @@ function clash(e) {
     P.slash.hit = true;
     P.slash.t = P.slash.d * 0.7;
   }
+  RG.steel("clash");
+  if (e.rig && e.rig.steel && (e.duel || e.net)) e.rig.steel("clash");
   if (e.unwind) e.unwind();
   P.dashN = dashMax();
   e.cl = G.time - (e.clT || -9) < 4 ? (e.cl || 0) + 1 : 1;
@@ -1989,6 +1939,7 @@ function parry(b, f) {
   ring(b.p, 1 + 0.2 * r, [1, 0.9, 0.7], 0.2, 0);
   FXV.stop = 0.05 + 0.01 * r;
   style(r > 1 ? "Rally x" + (r * 2 - 1) : "Parry", 60 + 30 * r);
+  RG.steel("parry");
   P.sig = Math.max(0, P.sig - 1);
   if (!P.ground) P.hang = Math.min(1, P.hang + 0.3);
   if (r > 1) HD.rally(r * 2 - 1);
@@ -3529,8 +3480,9 @@ function animP(dt, w, sp) {
   else if (mv > 1) {
     const a = wrapA(va - p.yaw);
     // knocked back: she backs off facing whoever did it instead of turning round
+    const hop = (p.dashT > 0 || p.fwd > 0) && Math.abs(a) > 2.05; // she never turns her back on a hop away
     if (!aiming && G.time - (p.hurtT ?? -9) < 0.5 && w.lengthSq() < 0.1) want = p.byaw;
-    else if (!aiming) want = va;
+    else if (!aiming && !hop) want = va;
     else {
       p.bk = Math.abs(a) > (p.bk ? 1.75 : 2.05);
       const q = p.bk ? wrapA(a - Math.PI) : a;
@@ -3597,7 +3549,8 @@ function animP(dt, w, sp) {
     r.tag = "duel";
     POSE.air(r, -2);
     r.rot(B.root, 1, 0, 0, 14);
-    meleePose(r, ME.fist ? 5 : DU.i % 2, clamp(u * 0.7 + 0.05, 0.05, 1), 0, ME.two, DU.i % 2);
+    if (u > 1.15 && !DU.over && !ME.fist) POSE.lock(r, G.time, ME.two);
+    else meleePose(r, ME.fist ? 5 : DU.i % 2, clamp(u * 0.7 + 0.05, 0.05, 1), 0, ME.two, DU.i % 2);
     r.solve(dt, 30, false);
     placeWeapons(r, 0, 1, true, false);
     trail(r, u < 0.9, [1, 0.4, 0.5]);
@@ -3607,11 +3560,16 @@ function animP(dt, w, sp) {
   }
   let free = !aiming && !p.rel,
     own = false,
-    arms = 1;
+    arms = 1,
+    spin = 0;
   const accF = p.pvs === undefined ? 0 : (sp - p.pvs) / dt;
   p.pvs = sp;
   p.afx = lerp(p.afx, clamp(accF * 0.5, -20, 24) * (p.ground && p.slide <= 0 ? 1 : 0), 1 - Math.exp(-dt * 8));
-  if (!p.ground || sp > 1 || aiming) p.idle = 0;
+  if (!p.ground || sp > 1 || aiming || w.lengthSq() > 0.02 || p.slide > 0) {
+    // anything she is told to do ends what she was doing with her hands
+    p.idle = 0;
+    p.fid = null;
+  }
   else p.idle += dt;
   p.fph = !p.ground && p.vel.y < -8 ? (p.fph || 0.01) + dt * 9.5 : 0;
   if (p.skid > 0 && (p.skid -= dt) <= 0) p.skid = 0;
@@ -3762,25 +3720,30 @@ function animP(dt, w, sp) {
       k = 40;
     } else if (p.slide > 0 && on) {
       // the first moment is a dive, after that she is flat and pulls herself along
-      const u = crouch ? 0 : clamp(sp / 9, 0.35, 1);
-      r.tag = "floor";
+      const u = crouch ? 0 : clamp(sp / 9, 0.35, 1),
+        rev = !crouch && aiming && !melee && mz < (p.rev ? -0.1 : -0.35);
+      p.rev = rev;
+      r.tag = rev ? "floorb" : "floor";
       if (crouch) p.ph += dt * sp * 2.6;
       p.lay = (p.lay || 0) + dt;
       // down through her knees first, then flat: one movement, not two
-      if (crouch && !fp && p.lay < 0.15) POSE.crouch(r);
+      if (rev) POSE.backslide(r, G.time, u);
+      else if (crouch && !fp && p.lay < 0.15) POSE.crouch(r);
       else POSE.prone(r, p.ph, crouch ? clamp(sp / 1.5, 0, 1) : 0, u);
       own = true;
       k = lerp(crouch ? 8 : 12, 20, sst(p.lay / 0.55));
     } else if (DS && (p.dashT > 0 || p.dst > 0.4)) {
       const u = clamp(1 - Math.max(0, p.dashT) / 0.17, 0, 1);
-      r.tag = "dash";
-      POSE.dash(r, mx, mz, u);
+      const rev = mz < -0.35 && !melee;
+      r.tag = rev ? "dashb" : "dash";
+      if (rev) POSE.backdash(r, mx, u);
+      else POSE.dash(r, mx, mz, u);
       if (on) {
         r.gait = 1;
         r.off.y = -0.03;
         r.mn = 0.09;
       }
-      if (p.dst < 0.4) r.rot(B.root, mx, 0, mz, 360 * sst(p.dst / 0.4));
+      if (p.dst < 0.4 && !rev) r.rot(B.root, mx, 0, mz, 360 * sst(p.dst / 0.4));
       own = true;
       k = 30;
     } else if (W_) {
@@ -3804,6 +3767,7 @@ function animP(dt, w, sp) {
       const T = p.tr,
         tk = POSE.flight(r, { dt, vy, st: p.ast, lead: p.lead, run: go && vy > -13, ph: p.fph, n: T ? T.n : -1, u: T ? T.u : 0, mx: T ? T.mx : 0, mz: T ? T.mz : 1 }),
         rd = T ? sst((T.u - 0.8) / 0.18) : 1;
+      POSE.airDir(r, dt, mx, mz, sp, vy, 1 - tk);
       if (vy < -2.5 && rd > 0) {
         const f = floorY(p.pos),
           t = Math.max(0, p.pos.y - f) / -vy;
@@ -3824,18 +3788,15 @@ function animP(dt, w, sp) {
       }
     } else if (walk) {
       r.tag = crouch ? "crouch" : "gait";
-      const q = pist && free;
-      POSE.gait(r, p.ph, sp, mx, mz, { sc: S, arms: q || aiming || p.rel > 0 ? 1 : 0, lean: p.afx - r.yo * 70 + (crouch ? 0 : 19 * run * Math.max(0, mz)), bank: p.lean * 1.25, look, amp: crouch ? 0.6 : 1 + 0.1 * run });
-      if (run > 0 && !crouch) {
-        // low, chest over the front knee, eyes up
-        r.off.y -= 0.05 * run * r.U;
-        r.rot(B.spine, 1, 0, 0, 8 * run * Math.max(0, mz));
-        r.rot(B.head, 1, 0, 0, -9 * run * Math.max(0, mz));
-      }
+      // free hands pump. A rifle rides in the right one when she really runs, only the heavy guns take both
+      const tote = free && !crouch && (pist || (toteOk(p.gk) && sp > (p.tote ? 6 : 7.4))),
+        q = tote;
+      p.tote = r.tote = tote && !pist ? 1 : 0;
+      POSE.gait(r, p.ph, sp, mx, mz, { sc: S, arms: q || aiming || p.rel > 0 ? 1 : 0, lean: p.afx * 0.7 - r.yo * 70, bank: p.lean * 1.25, look, amp: crouch ? 0.6 : 1 });
       r.pl = 1;
       k = 16;
       r.soft = 0.42;
-      if (free && !pist) POSE.carry(r, p.ph, run);
+      if (free && !q) POSE.carry(r, p.ph, run);
       own = free;
     } else if (p.skid && !aiming && !sl) {
       r.tag = "skid";
@@ -3856,9 +3817,7 @@ function animP(dt, w, sp) {
       k = 26;
     } else if (p.idle > 2.6 && free) {
       if (!p.fid) {
-        // with a pistol out, half of what she does is about the pistol
-        const L = FID.map((_, i) => i).filter((i) => i !== p.lf && !FID[i].pi === !((pist || r.gk === "cannon") && Math.random() < 0.55));
-        const n = L[(Math.random() * L.length) | 0] ?? 0;
+        const n = idlePick(r, p.lf);
         p.lf = n;
         p.fid = { n, t: 0 };
       }
@@ -3867,9 +3826,10 @@ function animP(dt, w, sp) {
       r.tag = "fid" + p.fid.n;
       r.pl = 2;
       r.ff = r.fa = 1;
-      POSE.fidget(r, p.fid.n, p.fid.t / F_.d);
+      POSE.fidget(r, p.fid.n, p.fid.t / F_.d, p.fid);
+      if (F_.sit) r.pl = 0;
       // a long gun stays in both hands unless the move is about the gun
-      if (!pist && !F_.w && !F_.pi) {
+      if (!pist && !F_.w && !F_.pi && !F_.bl) {
         r.tagA = "carry0";
         POSE.carry(r, 0, 0);
       }
@@ -3906,8 +3866,7 @@ function animP(dt, w, sp) {
         r.rot(B.root, mz, 0, -mx, 8);
       } else {
         r.blend(1, (q) => {
-          POSE.lunge(q, sd, u);
-          q.rot(B.root, 1, 0, 0, 12);
+          spin = POSE.strike(q, sl.n, u, sd, sl.last && !(sl.hits > 3));
         });
         r.pl = 2;
         r.thr = 0.16;
@@ -3915,6 +3874,7 @@ function animP(dt, w, sp) {
       }
       own = false;
     } else r.thr = 0.075;
+    if (sl && !on && sl.n !== 4 && !gb && !p.tr && !p.rail && !W_ && sl.t >= 0) spin = POSE.airCut(r, sl.n, sl.t / sl.d, sl.odd || sl.n === 1 ? 1 : -1, sl.d > 0.24 || sl.last);
     if (r.tw) {
       r.rot(B.spine, 0, 1, 0, td * 0.3);
       r.rot(B.chest, 0, 1, 0, td * 0.32);
@@ -3968,7 +3928,7 @@ function animP(dt, w, sp) {
   } else if (sl) {
     r.tagA = "cut" + P.combo + sl.n;
     r.fa = 0;
-    meleePose(r, sl.n, sl.hits > 3 ? 0.35 + 0.12 * Math.sin(sl.t * 50) : sl.t / sl.d, fp ? 0 : p.pit, ME.two, sl.odd);
+    meleePose(r, sl.n, sl.hits > 3 ? 0.35 + 0.12 * Math.sin(sl.t * 50) : sl.t / sl.d, fp ? 0 : p.pit, ME.two, sl.odd, { spin });
   } else if (p.block) {
     r.tagA = "block";
     POSE.block(r);
@@ -3999,7 +3959,7 @@ function animP(dt, w, sp) {
       } else POSE[GN.pose](r, y, az, r.recR, r.recL);
     }
   } else if (p.emo && !fp);
-  else if (free && own) r.tagA = r.tagA || (pist || !walk ? "" : "carry");
+  else if (free && own) r.tagA = r.tagA || (r.tote ? "tote" : pist || !walk ? "" : "carry");
   else if (free) {
     r.fa = 0.9;
     if (pist) {
@@ -4017,7 +3977,12 @@ function animP(dt, w, sp) {
     L.t += dt;
     if (L.t >= L.d || !p.ground || p.slide > 0 || p.roll > 0) p.land = null;
   }
-  let bkn = false;
+  let bkn = false,
+    idb = 0;
+  if (p.fid && !fp && free) {
+    idb = idleArms(r, p.fid, ME.two);
+    r.tagA = "fid" + p.fid.n;
+  } else if (r.slow || r.gunAway || r.fg === IDFG) idleOff(r);
   if (p.bkT > 0) {
     p.bkT -= dt;
     if (fp || melee || p.block || gb || p.rail || p.roll > 0 || p.tr || I.fire) p.bkT = 0;
@@ -4027,13 +3992,16 @@ function animP(dt, w, sp) {
       k = 20;
     }
   }
+  const stl = !fp && r.stl && !gb ? steelPose(r, dt, ME.two, on && !walk && !sl) : 0;
+  if (stl) k = Math.max(k, 32);
   // cut done: the same arm carries it back over the shoulder
-  if (!fp && !melee && !p.block && !gb && !p.rail && !ME.arm && !ME.fist && r.sw && r.dk > 0.05 && !I.fire) {
+  if (idb || stl || (p.fid && r.slow && !fp && free));
+  else if (!fp && !melee && !p.block && !gb && !p.rail && !ME.arm && !ME.fist && r.sw && r.dk > 0.05 && !I.fire) {
     r.tagA = "sheath";
     reach(r, r.dk, ME.two);
     if (!ME.two && !p.emo) r.limbC(B.uaL, B.laL, [0.34, -1, -0.04], [0.12, -0.8, 0.42]);
     k = 34;
-  } else if (!fp && !melee && !p.block && !gb && !p.emo && r.hs > 0.05 && !r.fist && !(p.rail && p.rail.u > 0.5)) {
+  } else if (!fp && !melee && !p.block && !gb && !p.emo && !r.gunAway && r.hs > 0.05 && !r.fist && !(p.rail && p.rail.u > 0.5)) {
     // then down to her hip for the gun
     const e = sst(r.hs);
     for (let i = 0; i < r.gun.length; i++) armTo(r, !i, hipAt(r, i, t1), e, 0, -0.1, -1);
@@ -4054,8 +4022,8 @@ function animP(dt, w, sp) {
   // a fresh body starts in the pose it should be in, not by growing into it
   if (r.warm) settle(r, k, gnd);
   if (fp) r.drop = -r.lo;
-  placeWeapons(r, ay, az, (melee && !(sl && sl.t < -0.02)) || bkn || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
-  if (p.fid && !fp && free) gunPlay(r, FID[p.fid.n], p.fid, p.fid.t / FID[p.fid.n].d, S);
+  placeWeapons(r, ay, az, (melee && !(sl && sl.t < -0.02)) || bkn || !!idb || !!stl || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
+  if (p.fid && !fp && free) idleWep(r, p.fid);
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);
     wind(

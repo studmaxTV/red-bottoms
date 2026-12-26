@@ -682,4 +682,87 @@ MODELS["Red Bottoms"] = function () {
 MODELS["*"] = MODELS["Red Bottoms"];
 Holo.models = Object.keys(MODELS).filter(function (k) { return k !== "*"; });
 window.Holo = Holo;
+
+/* ------------------------------------------------------------------ the same heel, built out of blocks
+   Points are scattered over the real mesh once, then every picture drops them into a grid of cells: bone for the leather, red for the sole */
+function BHeel(canvas, o) {
+  o = o || {}; this.c = canvas; this.x = canvas.getContext("2d"); this.cell = o.cell || 5; this.t = 0; this.last = 0; this.raf = 0; this.paused = true; this.ay = 0; this.av = 0; this.fps = o.fps || 24; this.k0 = 0;
+  this.still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; this.sp = []; this.pts = BHeel.pts || (BHeel.pts = BHeel.make());
+  var self = this, d = null; canvas.style.touchAction = "none";
+  function on(e, f) { canvas.addEventListener(e, f); }
+  on("pointerdown", function (e) { d = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } });
+  on("pointermove", function (e) { if (d === null) return; self.av = (e.clientX - d) * .35; self.ay += (e.clientX - d) * .011; d = e.clientX; });
+  ["pointerup", "pointercancel"].forEach(function (k) { on(k, function () { d = null; }); });
+  this.resume();
+}
+BHeel.make = function () {
+  var m = MODELS["Red Bottoms"](), p = m.parts[0], V = p.V, T = p.tri, A = [], sum = 0, i, r = rng("blocks"), P = [];
+  function v(k) { return [V[k * 3], V[k * 3 + 1], V[k * 3 + 2]]; }
+  for (i = 0; i < T.length; i += 3) {
+    var a = v(T[i]), b = v(T[i + 1]), c = v(T[i + 2]), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(n[0], n[1], n[2]);
+    if (l < 1e-9) continue; sum += l; A.push([sum, a, u, w, [n[0] / l, n[1] / l, n[2] / l]]);
+  }
+  var N = 30000, k = 0, SV = m.parts[1].V, low = function (x) { var b = 9, y = 0, i; for (i = 0; i < SV.length; i += 3) if (abs(SV[i] - x) < b) { b = abs(SV[i] - x); y = SV[i + 1]; } return b < .08 ? y : -9; }; r();
+  for (i = 0; i < N; i++) {
+    var q = sum * (i + r()) / N; while (k < A.length - 1 && A[k][0] < q) k++;
+    var e = A[k], s = r(), t = r(); if (s + t > 1) { s = 1 - s; t = 1 - t; }
+    var x = e[1][0] + e[2][0] * s + e[3][0] * t, y = e[1][1] + e[2][1] * s + e[3][1] * t, z = e[1][2] + e[2][2] * s + e[3][2] * t, n = e[4], strap = y > 1.6 && x < -.5 && y > 1.5;
+    /* whatever lies on the bottom of the shoe is the red sole */
+    if (!strap && abs(n[1]) > .45 && abs(y - low(x) - .01) < .035) P.push(x, y - .01, z, 0, -1, 0, 1);
+    else P.push(x, y, z, n[0], n[1], n[2], strap ? 2 : 0);
+  }
+  /* the sole: its own even sheet of points, just under the foot */
+  var S = m.parts[1], D = S.D;
+  for (i = 0; i < D.length; i++) { var g = v2(S.V, D[i][0]); for (var j = 0; j < 7; j++) P.push(g[0] + (r() - .5) * .07, g[1] - .012, g[2] + (r() - .5) * .05, 0, -1, 0, 1); }
+  function v2(Q, h) { return [Q[h * 3], Q[h * 3 + 1], Q[h * 3 + 2]]; }
+  return new Float32Array(P);
+};
+BHeel.prototype = {
+  pause: function () { this.paused = true; cancelAnimationFrame(this.raf); this.raf = 0; },
+  resume: function () { if (!this.paused) return; this.paused = false; this.last = 0; this.kick(); },
+  destroy: function () { this.pause(); }, show: function () { },
+  kick: function () { var s = this; if (!this.raf && !this.paused) this.raf = requestAnimationFrame(function (n) { s.raf = 0; if (s.last && n - s.last < 1000 / s.fps - 3) return s.kick(); var dt = s.last ? min(.1, (n - s.last) / 1000) : .016; s.last = n; s.draw(dt); if (!s.still) s.kick(); }); },
+  draw: function (dt) {
+    var c = this.c, W = c.clientWidth, H = c.clientHeight, C = this.cell; if (!W || !H) return;
+    var w = Math.floor(W / C), h = Math.floor(H / C), x = this.x, n = w * h, i, P = this.pts;
+    if (c.width !== w * C || c.height !== h * C) { c.width = w * C; c.height = h * C; }
+    if (!this.Z || this.Z.length !== n) { this.Z = new Float32Array(n); this.K = new Float32Array(n); this.M = new Uint8Array(n); }
+    this.t += dt; this.av *= Math.exp(-dt * 2); this.ay += this.av * dt * .4;
+    var t = this.t, Z = this.Z, K = this.K, M = this.M, ph = t * .5 + 2.3, yaw = this.still ? .5 : ph - .47 * sin(2 * ph) + this.ay, roll = this.still ? 0 : -1.05 * smooth((sin(ph * 2 - 4.75) - .45) / .5) * (cos(ph) > 0 ? 1 : -1), pit = .2, a = cos(yaw), b = sin(yaw), cr = cos(roll), sr = sin(roll), cp = cos(pit), sp = sin(pit), born = clamp(t / 1.3, 0, 1);
+    Z.fill(-9); K.fill(0); M.fill(0);
+    var f = min(w / 3.55, h / 2.72), ox = w * .5, oy = h * .53, lx = -.42, ly = .62, lz = .66;
+    for (i = 0; i < P.length; i += 7) {
+      var X = P[i] - .28, Y = P[i + 1] - .76, zz = P[i + 2], y1 = Y * cr - zz * sr, z1 = Y * sr + zz * cr, x2 = X * a + z1 * b, z2 = -X * b + z1 * a, y3 = y1 * cp - z2 * sp, z3 = y1 * sp + z2 * cp, pr = 7 / (7 - z3), gx = Math.floor(ox + x2 * f * pr), gy = Math.floor(oy - y3 * f * pr);
+      if (gx < 0 || gy < 0 || gx >= w || gy >= h) continue; var q = gy * w + gx; if (z3 < Z[q]) continue;
+      var nx = P[i + 3], ny = P[i + 4], nz = P[i + 5], n1 = ny * cr - nz * sr, m1 = ny * sr + nz * cr, n2 = nx * a + m1 * b, m2 = -nx * b + m1 * a, n3 = n1 * cp - m2 * sp, m3 = n1 * sp + m2 * cp, tp = P[i + 6];
+      if (tp === 1) { if (m3 < .02) continue; } else if (m3 < 0) { n2 = -n2; n3 = -n3; m3 = -m3; if (tp === 0) tp = 3; }
+      Z[q] = z3; K[q] = max(0, n2 * lx + n3 * ly + m3 * lz) + .55 * Math.pow(max(0, m3 * .8 + n3 * .55), 14); M[q] = tp + 1;
+    }
+    x.clearRect(0, 0, c.width, c.height);
+    var tick = Math.floor(t * 12), bad = hashf(tick, 3) > .9 ? Math.floor(hashf(tick, 8) * h) : -99, bh = 3 + hashf(tick, 5) * 7, bx = Math.round((hashf(tick, 6) - .5) * 12), scan = (t * .33 % 1.4) * h * 1.2, s = C - 1, r;
+    for (var j = 0; j < h; j++) {
+      var off = j > bad && j < bad + bh ? bx * C : 0, hot = abs(j - scan) < 1.6;
+      for (i = 0; i < w; i++) {
+        q = j * w + i; var kd = M[q]; r = hashf(i * 1.7 + 3, j * 2.3 + Math.floor(t * 5 + hashf(i, j) * 9)); if (!kd) continue;
+        if (born < 1 && hashf(i, j) > born * 1.1 - (i / w) * .1) continue;
+        var l = K[q], e = 0; if (i && !M[q - 1] || !M[q + 1] || j && !M[q - w] || !M[q + w]) e = 1;
+        if (kd === 2) x.fillStyle = hot || l > .62 && r < .5 ? "#ff5a50" : r < .12 ? "#8e0710" : r < .55 ? "#f0141c" : "#d00a10";
+        else if (kd === 4) { if (r > .5 && !e) continue; x.fillStyle = r < .16 ? "#a50a12" : "#4a0509"; }
+        else if (kd === 3) x.fillStyle = l > .5 ? "#eed8d0" : "#b3121a";
+        else if (hot) x.fillStyle = "#ffffff";
+        else if (l < .3) { if (r > .75 && !e) continue; x.fillStyle = e ? "#d00a10" : r < .3 ? "#a50a12" : "#6a060c"; }
+        else if (r < .5 - l * .55) x.fillStyle = "#a50a12";
+        else x.fillStyle = l > .95 ? "#fff6f0" : l > .62 ? "#eed8d0" : "#bfa29c";
+        x.fillRect(i * C + off, j * C, s, s);
+        if (kd !== 2 && l > .5 && r > .9 && s > 2) { x.fillStyle = "#8d6f6d"; x.fillRect(i * C + off + s - 1, j * C, 1, s); }
+      }
+    }
+    /* what falls off it, and the cold sparks */
+    for (i = 0; i < 34; i++) { var g = this.sp[i]; if (!g || (g[2] -= dt) < 0) { r = Math.random; g = this.sp[i] = [r() * w, r() * h, r() * 1.6, r() < .55 ? ["#1d5cff", "#28c4ff", "#b9e9ff"][Math.floor(r() * 3)] : "#d00a10", (r() - .5) * 3]; } g[0] += g[4] * dt; x.fillStyle = g[3]; if (Math.random() < .8) x.fillRect(Math.floor(g[0]) * C, Math.floor(g[1]) * C, max(1, s - 2), max(1, s - 2)); }
+    /* its shadow on the floor: broken red rows */
+    x.fillStyle = "#6a060c"; for (i = 0; i < w; i++) for (j = 0; j < 3; j++) { var dx = (i - ox) / (w * .4); if (abs(dx) < 1 - j * .22 && hashf(i, j + 40) > .45 + abs(dx) * .4 && !M[(h - 4 + j) * w + i]) x.fillRect(i * C, (h - 4 + j) * C, s, max(1, s - 2)); }
+  }
+};
+function hashf(a, b) { var s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+window.BHeel = BHeel;
 })();

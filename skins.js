@@ -144,6 +144,24 @@ function skinHear(g, s) {
 }
 // ---------------------------------------------------------------- pictures: the real model, side on, nothing behind it
 const SKP = new Map();
+// a hard line of light just inside the outline: pale from above, red from below. A black gun on a black page still reads
+function rimLit(d, W, H) {
+  const A_ = new Uint8Array(W * H),
+    q = Math.max(1, Math.round(W / 256));
+  for (let i = 0; i < A_.length; i++) A_[i] = d[i * 4 + 3] > 96 ? 1 : 0;
+  const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && A_[y * W + x];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      if (!A_[y * W + x]) continue;
+      const up = !at(x, y - q) || !at(x - q, y),
+        dn = !at(x, y + q) || !at(x + q, y),
+        i = (y * W + x) * 4;
+      if (!up && !dn) continue;
+      const c = up ? [255, 226, 222] : [255, 34, 52],
+        a = up ? 0.5 : 0.62;
+      for (let j = 0; j < 3; j++) d[i + j] += (c[j] - d[i + j]) * a;
+    }
+}
 function wpnShot(k, id, W = 512, H = 256) {
   const g = GUNS[k],
     b = BLADES[k];
@@ -173,8 +191,8 @@ function wpnShot(k, id, W = 512, H = 256) {
     if (two) q.position.set(i ? -0.12 : 0, (i ? 1 : -1) * (g ? h * 0.26 : fist ? 0.1 : Math.max(h * 0.42, 0.07)), (i ? -1 : 1) * L * (g ? 0.12 : 0.05));
     t.add(q);
     // its own light, away from whatever map is up
-    u.uSky = { value: new T3.Color(0.62, 0.6, 0.7) };
-    u.uGnd = { value: new T3.Color(0.34, 0.3, 0.32) };
+    u.uSky = { value: new T3.Color(0.78, 0.76, 0.9) };
+    u.uGnd = { value: new T3.Color(0.5, 0.42, 0.46) };
     u.uSun = { value: new T3.Color(0.98, 0.86, 0.76) };
     u.uSunD = { value: V3(-0.55, 0.75, 0.45).normalize() };
     u.uFogD = u.uDark = { value: 0 };
@@ -182,8 +200,8 @@ function wpnShot(k, id, W = 512, H = 256) {
     u.uRes = { value: new T3.Vector2(4096, 4096) };
     u.uLP = { value: Array.from({ length: 6 }, () => new T3.Vector4(0, -99, 0, 1)) };
     u.uLC = { value: Array.from({ length: 6 }, () => V3()) };
-    u.uRim.value.setRGB(0.3, 0.1, 0.13);
-    u.uGlow.value = 0.2;
+    u.uRim.value.setRGB(...(SK_GL[id] ? [0.4, 0.13, 0.17] : [0.62, 0.2, 0.26]));
+    u.uGlow.value = SK_GL[id] ? 0.24 : 0.42;
     // flat steel seen square on has nothing to reflect: give it a slanted window
     const f = m.material;
     f.fragmentShader = f.fragmentShader.replace(
@@ -248,6 +266,7 @@ function wpnShot(k, id, W = 512, H = 256) {
     const a = d[i + 3];
     if (a && a < 255) for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, (d[i + j] * 255) / a);
   }
+  rimLit(d, W, H);
   cv.getContext("2d").putImageData(im, 0, 0);
   return cv;
 }

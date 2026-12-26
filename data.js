@@ -846,12 +846,12 @@ const GIRLS = [
       0.05,
       [
         [
-          [0, 0.1, -0.14],
+          [0, 0.094, -0.106],
           [0, -0.1, -1],
         ],
-        [[0.02, 0.09, -0.14], [0.25, -0.3, -1], 0.9],
-        [[-0.02, 0.09, -0.14], [-0.25, -0.3, -1], 0.9],
-        [[0, 0.07, -0.14], [0, -0.5, -1], 0.8],
+        [[0.018, 0.086, -0.106], [0.25, -0.3, -1], 0.9],
+        [[-0.018, 0.086, -0.106], [-0.25, -0.3, -1], 0.9],
+        [[0, 0.072, -0.106], [0, -0.5, -1], 0.8],
       ],
       { n: 6 },
     ),
@@ -1040,13 +1040,13 @@ const GUYS_NEW = [
 GIRLS.push(...GUYS_NEW);
 // the ninth girl. Her place in the list is after the men, so old saves and rooms keep their numbers
 GIRLS.push({
-  k: "encore", n: "Encore", blade: "micstand", guns: ["bellgun", "lmg"], pw: "spine", sig: "Feedback",
+  k: "encore", n: "Dirge", blade: "micstand", guns: ["bellgun", "lmg"], pw: "spine", sig: "Feedback",
   sd: "One scream. It hits everyone who can hear it", d: "She died on stage. The crowd asked for more", col: [1, 0.12, 0.2], fl: [0.6, 0.02, 0.05],
   tl: [1, -1].flatMap((s) =>
     hair([0.3, 0.018, 0.035], 1.25, 0.075, [
-      [[s * 0.165, 0.09, -0.05], [s * 0.6, -0.7, -0.4]],
-      [[s * 0.16, 0.08, -0.07], [s * 0.3, -0.8, -0.7], 0.92],
-      [[s * 0.175, 0.07, -0.03], [s * 0.8, -0.8, 0.0], 0.8],
+      [[s * 0.112, 0.13, -0.048], [s * 0.6, -0.7, -0.4]],
+      [[s * 0.106, 0.122, -0.06], [s * 0.3, -0.8, -0.7], 0.92],
+      [[s * 0.118, 0.116, -0.034], [s * 0.8, -0.8, 0.0], 0.8],
     ], { n: 7 }),
   ),
 });
@@ -1162,7 +1162,7 @@ const BLADES_NEW = {
     ],
   },
   micstand: {
-    sn: "Encore's stand",
+    sn: "Dirge's stand",
     bt: "Long, loud, and the feet are sharp",
     st: [3, 3, 5],
     sw: "micstand",

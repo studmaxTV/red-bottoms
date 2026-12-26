@@ -1,3 +1,5 @@
 Pirata One, Cinzel, IM Fell DW Pica, IM Fell DW Pica SC, Potta One and Yuji Boku are used under the SIL Open Font License 1.1 (https://openfontlicense.org). The Cinzel, Potta One and Yuji Boku files hold only the characters the game shows.
 
 Mrs Saint Delafield, Bodoni Moda and Old Standard TT: SIL Open Font License 1.1
+
+Tiny5: Copyright 2022-2024 The Tiny5 Project Authors (https://github.com/Gissio/font_tiny5). Bitcount Grid Double: Copyright 1980 The Bitcount Project Authors (https://github.com/petrvanblokland/TYPETR-Bitcount). Both SIL Open Font License 1.1, latin subsets as packed by Fontsource, unchanged.

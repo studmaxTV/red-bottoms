@@ -128,6 +128,35 @@ function bare(a, any) {
   }
   return a.gh;
 }
+// spikes, plates and claws that a glove puts on the hand: carried by the palm and the finger joints
+function knuckles(a, s, m, mat, k) {
+  const g = a.g.kn;
+  if (!g.geo) {
+    const b = a.bones[7], h = V3(...b.h), Y = V3(...b.t).sub(h).normalize(), Z = V3(0.5, 0.83, 0.33), n = g.p.length / 3, v = V3();
+    Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+    const X = V3().crossVectors(Y, Z), p = new Float32Array(n * 3), q = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      v.set(g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2]).sub(h).divideScalar(k);
+      p[i * 3] = v.dot(X); p[i * 3 + 1] = v.dot(Y); p[i * 3 + 2] = v.dot(Z);
+      v.set(g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2]);
+      q[i * 3] = v.dot(X); q[i * 3 + 1] = v.dot(Y); q[i * 3 + 2] = v.dot(Z);
+    }
+    g.geo = [1, -1].map((e) => {
+      const o = new T3.BufferGeometry(), f = (z) => z.map((x, i) => (i % 3 ? x : x * e)), ix = [...Array(n).keys()];
+      if (e < 0) for (let i = 0; i < n; i += 3) (ix[i + 1] = i + 2), (ix[i + 2] = i + 1);
+      o.setAttribute("position", new T3.BufferAttribute(f(p), 3)); o.setAttribute("normal", new T3.BufferAttribute(f(q), 3));
+      o.setAttribute("uv", new T3.BufferAttribute(g.u, 2)); o.setAttribute("acol", new T3.BufferAttribute(g.c, 4, true));
+      o.setAttribute("bi", new T3.BufferAttribute(g.bi, 2)); o.setAttribute("bw", new T3.BufferAttribute(g.bw, 2));
+      o.setIndex(ix);
+      return o;
+    });
+  }
+  const w = new T3.Mesh(g.geo[s], ps2(a.tex, { skin: 1 }));
+  for (const u of ["uRim", "uFlash", "uTint", "uGlow", "uDis", "uAlpha"]) w.material.uniforms[u] = mat.uniforms[u];
+  w.material.uniforms.bones = m.material.uniforms.bones;
+  w.frustumCulled = false;
+  return w;
+}
 function handsOn(r) {
   if (!HGIRL.test(r.k)) return;
   const a = A[r.k], b = bare(a, /^spine/.test(r.k));
@@ -140,6 +169,7 @@ function handsOn(r) {
     m.frustumCulled = false;
     m.scale.setScalar(b.k * 1.2);
     r.root.add(m);
+    if (a.g.kn) m.add(knuckles(a, s, m, r.mat, b.k * 1.2));
     return { m, s, f: Float32Array.from(HP.relax), v: new Float32Array(12), q: new T3.Quaternion(), ok: 0, sd: Math.random() * 9 };
   });
 }

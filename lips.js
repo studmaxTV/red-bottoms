@@ -11,10 +11,19 @@ const LIP_T = {
 };
 const LIP_HEAD = { hollow: "wine", priest: "black", brute: "wine", paper: "black", patch: "red", lace: "red", blank: "red", grin: "wine" };
 const LIP_GIRL = { ribs: "wine", vesper: "black", spine: "black", ash: "red", knox: "wine", fang: "wine" };
+// a lip colour she picked herself, in the same six tones
+// it is laid over her skin, so on dark skin it has to be stronger to come out the same
+const lipOwn = (c, skin) => {
+  const q = c.map((x, i) => ((x / 255) * 0.8) / Math.max(0.12, skin[i] / 255)),
+    top = Math.max(1, ...q),
+    v = q.map((x) => x / top),
+    t = (k, w = 0) => v.map((x) => Math.min(1, x * k + w));
+  return [t(0.72, 0.02), t(0.95, 0.01), t(1.2, 0.05), t(0.16), t(1.05, 0.02), t(1.25, 0.16)];
+};
 // masks that sit on the mouth: no lips under them, or only the side that shows
 const LIP_MASK = { muzzle: 0, bonejaw: 0, studhalf: -1 };
 function addLips(g, kind, lim, side, bones, up = 0) {
-  const T_ = LIP_T[kind];
+  const T_ = Array.isArray(kind) ? kind : LIP_T[kind];
   if (!T_ || g.lips) return g;
   const P = g.attributes.position,
     n0 = P.count,

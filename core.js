@@ -248,8 +248,11 @@ const loadBody = (k) =>
             if (k !== "hollow" && !HANDK && /^(silencer|demon|host|wolf|leech)$/.test(k)) await loadBody("hollow");
             fixHands(g, j.bones, k);
             liftCloth(g, t);
+            if (typeof headFix === "function") headFix(k, g, j.bones);
             if (k === "hollow") handStock(g, j.bones);
             if (typeof addLips === "function") addLips(g, LIP_GIRL[k.split("_")[0]], 0, 0, j.bones, /^fang/.test(k) ? 0.0055 : 0);
+            // soft baby hairs over the painted edge of her hair. They come with the wardrobe, which is fetched anyway
+            if (typeof HD_LINE !== "undefined" && HD_LINE.test(k)) await cpFiles().then((D) => addHairline(g, cpPart(D, "lace0"), /^ash/.test(k) ? [0.8, 0.77, 0.72] : [0.1, 0.09, 0.11])).catch(() => {});
             return (A[k] = { tex: t, g, bones: j.bones });
           })
           .catch((e) => {
@@ -308,7 +311,7 @@ async function loadGuys() {
 }
 const prop = (k, o) => {
   const p = A.p2[k];
-  const m = new T3.Mesh(p || A.props.g[k], ps2(p ? null : A.props.tex, o));
+  const m = new T3.Mesh(p || A.props.g[k], ps2(p ? p.tx || null : A.props.tex, o));
   m.frustumCulled = false;
   return m;
 };
@@ -477,7 +480,7 @@ class Rig {
     for (const q of this.q) q.identity();
     this.off.set(0, 0, 0);
     this.flat = 1;
-    this.hook = 0;
+    this.hook = this.tote = 0;
     this.pin = null;
     this.sup = null;
     this.tag = this.tagA = "";
@@ -2717,12 +2720,12 @@ const GT = [
     ln: 7,
     w: 0.03,
     sw: [
-      [0.03, 0.46, 50],
-      [0.42, 0.44, 34],
-      [0.84, 0.38, 10],
-      [1.07, 0.3, -3],
+      [-0.04, 0.46, 56],
+      [0.36, 0.52, 46],
+      [0.85, 0.46, 14],
+      [1.13, 0.31, -3],
     ],
-    st: [-5, 2, 6, 34],
+    st: [-5, 2, 8, 42],
     b: gkeys([
       [
         0,
@@ -2800,188 +2803,53 @@ const GT = [
   },
   {
     v: 9.2,
-    ln: 13,
-    w: 0.03,
+    ln: 9,
+    w: 0.026,
     sw: [
-      [-0.02, 0.55, 58],
-      [0.36, 0.58, 46],
-      [0.81, 0.52, 22],
-      [1.09, 0.35, 4],
+      [-0.1, 0.52, 66],
+      [0.3, 0.64, 62],
+      [0.84, 0.6, 26],
+      [1.2, 0.36, 0],
     ],
-    st: [0, 2, 8, 36],
+    st: [2, 3, 12, 50],
     b: gkeys([
-      [
-        0,
-        {
-          y: -0.066,
-          fL: 0,
-          ry: -16,
-          rz: 2,
-          sy: 13,
-          cy: 13,
-          sz: -2,
-          cz: -1,
-          sx: 1,
-          cx: -3,
-          hx: 5,
-          aL: [0.42, -0.74, -0.82, 0.15, -0.92, 0.18],
-          aR: [-0.24, -0.76, 0.66, 0.34, 0.42, 0.9],
-        },
-      ],
-      [
-        0.11,
-        {
-          y: -0.124,
-          fL: 0.02,
-          ry: -7,
-          rz: 7,
-          sy: 6,
-          cy: 7,
-          sz: -5,
-          cz: -4,
-          sx: 5,
-          cx: -1,
-          hx: 4,
-          aL: [0.4, -0.94, -0.5, 0.1, -0.72, 0.62],
-          aR: [-0.3, -0.9, 0.46, 0.26, 0.16, 1],
-        },
-      ],
-      [
-        0.23,
-        {
-          y: -0.082,
-          fL: 0.012,
-          ry: 8,
-          rz: 5,
-          sy: -6,
-          cy: -7,
-          sz: -3,
-          cz: -3,
-          sx: 2,
-          cx: -3,
-          hx: 5,
-          aL: [0.36, -1, 0.06, -0.03, -0.3, 1],
-          aR: [-0.38, -1, -0.04, 0.03, -0.42, 0.92],
-        },
-      ],
-      [
-        0.37,
-        {
-          y: -0.014,
-          fL: 0,
-          ry: 15,
-          rz: 0,
-          sy: -12,
-          cy: -12,
-          sz: 0,
-          cz: 0,
-          sx: 0,
-          cx: -3,
-          hx: 5,
-          aL: [0.29, -0.86, 0.5, -0.24, 0.18, 1],
-          aR: [-0.41, -0.82, -0.62, -0.12, -0.86, 0.4],
-        },
-      ],
+      [0, { y: -0.03, fL: 0, ry: -17, rz: 2, sy: 14, cy: 14, sz: -2, cz: -1, sx: 1, cx: -4, hx: 5, aL: [0.4, -0.5, -0.95, 0.1, -0.86, 0.1], aR: [-0.2, -0.62, 0.78, 0.3, 0.7, 0.74] }],
+      [0.11, { y: -0.095, fL: 0.02, ry: -8, rz: 7, sy: 7, cy: 8, sz: -5, cz: -4, sx: 5, cx: 0, hx: 4, aL: [0.4, -0.84, -0.62, 0.06, -0.62, 0.7], aR: [-0.28, -0.84, 0.54, 0.24, 0.34, 1] }],
+      [0.24, { y: -0.03, fL: 0.012, ry: 9, rz: 5, sy: -7, cy: -8, sz: -3, cz: -3, sx: 2, cx: -4, hx: 5, aL: [0.34, -1, 0.1, -0.05, -0.16, 1], aR: [-0.38, -1, -0.12, 0.03, -0.4, 0.92] }],
+      [0.38, { y: 0.03, fL: 0, ry: 17, rz: 0, sy: -13, cy: -14, sz: 0, cz: 0, sx: 0, cx: -4, hx: 5, aL: [0.26, -0.72, 0.68, -0.26, 0.5, 0.95], aR: [-0.4, -0.62, -0.84, -0.1, -0.84, 0.3] }],
     ]),
   },
   {
     v: 13.6,
-    ln: 25,
-    w: 0.034,
+    ln: 13,
+    w: 0.03,
     sw: [
-      [-0.05, 0.62, 64],
-      [0.34, 0.7, 56],
-      [0.8, 0.66, 32],
-      [1.12, 0.42, 8],
+      [-0.16, 0.6, 74],
+      [0.26, 0.76, 74],
+      [0.86, 0.75, 34],
+      [1.26, 0.46, 4],
     ],
-    st: [4, 5, 13, 39],
+    st: [6, 6, 16, 54],
     b: gkeys([
-      [
-        0,
-        {
-          y: -0.075,
-          fL: 0,
-          ry: -19,
-          rz: 3,
-          sy: 15,
-          cy: 16,
-          sz: -2,
-          cz: -2,
-          sx: 5,
-          cx: -1,
-          hx: 4,
-          aL: [0.46, -0.4, -1, 0.12, -1, 0.02],
-          aR: [-0.18, -0.42, 0.95, 0.36, 0.95, 0.52],
-        },
-      ],
-      [
-        0.1,
-        {
-          y: -0.13,
-          fL: 0.015,
-          ry: -8,
-          rz: 8,
-          sy: 7,
-          cy: 8,
-          sz: -5,
-          cz: -5,
-          sx: 9,
-          cx: 1,
-          hx: 3,
-          aL: [0.42, -0.76, -0.72, 0.06, -0.82, 0.56],
-          aR: [-0.24, -0.66, 0.76, 0.32, 0.74, 0.76],
-        },
-      ],
-      [
-        0.21,
-        {
-          y: -0.092,
-          fL: 0.01,
-          ry: 10,
-          rz: 6,
-          sy: -8,
-          cy: -9,
-          sz: -3,
-          cz: -3,
-          sx: 5,
-          cx: -1,
-          hx: 4,
-          aL: [0.34, -1, 0.06, -0.05, -0.12, 1],
-          aR: [-0.36, -1, -0.02, 0.06, -0.1, 1],
-        },
-      ],
-      [
-        0.36,
-        {
-          y: 0.018,
-          fL: 0,
-          ry: 18,
-          rz: 0,
-          sy: -14,
-          cy: -15,
-          sz: 0,
-          cz: 0,
-          sx: 2,
-          cx: -2,
-          hx: 4,
-          aL: [0.23, -0.64, 0.8, -0.32, 0.66, 0.82],
-          aR: [-0.44, -0.56, -0.86, -0.12, -0.94, 0.26],
-        },
-      ],
+      [0, { y: -0.03, fL: 0, ry: -21, rz: 3, sy: 17, cy: 18, sz: -2, cz: -2, sx: 3, cx: -2, hx: 4, aL: [0.44, -0.12, -1, 0.1, -0.94, -0.1], aR: [-0.16, -0.3, 0.98, 0.3, 1, 0.42] }],
+      [0.1, { y: -0.105, fL: 0.015, ry: -10, rz: 8, sy: 8, cy: 10, sz: -5, cz: -5, sx: 7, cx: 1, hx: 3, aL: [0.42, -0.62, -0.84, 0.05, -0.8, 0.5], aR: [-0.22, -0.56, 0.84, 0.3, 0.84, 0.7] }],
+      [0.215, { y: -0.03, fL: 0.01, ry: 11, rz: 6, sy: -9, cy: -10, sz: -3, cz: -3, sx: 3, cx: -2, hx: 4, aL: [0.32, -1, 0.12, -0.06, 0, 1], aR: [-0.36, -1, -0.16, 0.05, -0.2, 1] }],
+      [0.36, { y: 0.05, fL: 0, ry: 21, rz: 0, sy: -16, cy: -18, sz: 0, cz: 0, sx: 0, cx: -3, hx: 4, aL: [0.2, -0.45, 0.92, -0.28, 0.88, 0.66], aR: [-0.42, -0.26, -0.98, -0.1, -0.92, 0.1] }],
     ]),
   },
 ];
+// speed, d, C, and how much of C is in front of her when the foot lands: the faster she goes the more of it is push behind her
 const DC = [
-  [0, 0.68, 0.36],
-  [0.7, 0.64, 0.56],
-  [1.6, 0.6, 0.8],
-  [3, 0.47, 0.86],
-  [4.8, 0.33, 0.88],
-  [9.2, 0.218, 0.91],
-  [13.6, 0.198, 0.95],
-  [20, 0.18, 0.98],
+  [0, 0.68, 0.36, 0.51],
+  [0.7, 0.64, 0.56, 0.51],
+  [1.6, 0.6, 0.8, 0.5],
+  [3, 0.47, 0.82, 0.47],
+  [4.8, 0.35, 0.78, 0.42],
+  [9.2, 0.25, 0.77, 0.36],
+  [13.6, 0.205, 0.78, 0.34],
+  [20, 0.18, 0.82, 0.34],
 ];
-const _g = { d: 0, C: 0, i: 0, k: 0 };
+const _g = { d: 0, C: 0, f: 0.5, i: 0, k: 0 };
 function gaitAt(sp) {
   let i = 0;
   while (i < DC.length - 2 && sp > DC[i + 1][0]) i++;
@@ -2990,6 +2858,7 @@ function gaitAt(sp) {
     t = clamp((sp - a[0]) / (b[0] - a[0]), 0, 1);
   _g.d = lerp(a[1], b[1], t);
   _g.C = lerp(a[2], b[2], t);
+  _g.f = lerp(a[3], b[3], t);
   let j = 0;
   while (j < 2 && sp > GT[j + 1].v) j++;
   _g.i = j;
@@ -3036,7 +2905,7 @@ function footAt(r, g, u, bw, o = _fp) {
     B_ = GT[g.i + 1],
     k = g.k,
     U = r.U,
-    zf = g.C * 0.51 * U,
+    zf = g.C * lerp(g.f, 0.5, bw) * U,
     C = g.C * U;
   u -= Math.floor(u);
   const stp = (t) => {
@@ -3202,7 +3071,7 @@ POSE.stride = (r, g, u, mx, mz, bw, x = {}) => {
     if (!x.wall) _h.y += clamp(r.yo * r.U - r.py + (r.gr ? r.drop + r.lo : 0), -0.62 * r.U, 0.1);
     _an.set(px + mx * p.x + Math.sin(fy) * p.r, gy + p.y, pz + mz * p.x + Math.cos(fy) * p.r);
     {
-      const mxy = _h.y - 0.36 * r.U;
+      const mxy = _h.y - 0.27 * r.U;
       if (_an.y > mxy) _an.y = mxy + (_an.y - mxy) * 0.25;
     }
     _po.set(s * (0.1 + 0.1 * Math.abs(mx)) + Math.sin(fy) * 0.8, 0.0, 1);
@@ -3263,12 +3132,14 @@ Rig.prototype.limbC = function (u, l, a, b, w = 0.8) {
   this.aim(l, _t2.x, _t2.y, _t2.z);
   this.tw = tw;
 };
-// a long gun carried across the body on the run
+// guns light enough to run with in one hand, so the other arm can pump
+const toteOk = (g) => GUNS[g].pose === "rifle" || /^(shotgun|sweeper|jackgun|eyegun)$/.test(g);
+// a long gun carried across the body: it swings with her chest, one elbow back when the other comes through
 POSE.carry = (r, ph, run) => {
-  const c = Math.cos(ph) * (0.05 + 0.09 * run),
-    s = Math.sin(2 * ph) * 0.05 * run;
-  r.limbC(B.uaR, B.laR, [-0.46, -0.85, -0.1 - 0.12 * run + c], [0.34, 0.08 + s, 0.88]);
-  r.limbC(B.uaL, B.laL, [0.36, -0.66, 0.44 + c], [-0.58, 0.4 + s, 0.48]);
+  const c = Math.cos(ph) * (0.05 + 0.3 * run),
+    s = Math.sin(2 * ph) * 0.07 * run;
+  r.limbC(B.uaR, B.laR, [-0.46 - 0.1 * run, -0.85, -0.1 - 0.12 * run + c], [0.34 + 0.2 * c, 0.08 + s + 0.25 * c * run, 0.88], 0.8);
+  r.limbC(B.uaL, B.laL, [0.36 + 0.1 * run, -0.66, 0.44 - c * 0.7], [-0.58 - 0.2 * c, 0.4 + s - 0.2 * c * run, 0.48], 0.8);
 };
 // ---------------------------------------------------------------- jumping
 // The foot she is standing on pushes, the other knee drives. m 1: the left knee leads. Then she hangs, and the leading leg reaches for the floor

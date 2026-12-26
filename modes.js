@@ -1332,8 +1332,7 @@ function frame(now) {
   looks(raw);
   if (state === "play") hud(raw);
   NET.tick(raw);
-  if (SIG.on && SIG.GIRL[UI.cur] && UI.cur !== "gal") SIG.hide(() => PO.render(SC, CAM));
-  else PO.render(typeof stage === "function" ? stage() : SC, CAM);
+  if (!SIG.frame(raw)) PO.render(typeof stage === "function" ? stage() : SC, CAM);
   if (SIG.on) SIG.tick(raw);
 }
 // a plain screen that says what is wrong and what to do about it

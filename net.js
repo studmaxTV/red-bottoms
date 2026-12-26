@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 16,
+const VER = 17,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -790,7 +790,8 @@ class Ghost extends Human {
       r.tag = "duel";
       POSE.air(r, -2);
       r.rot(B.root, 1, 0, 0, 14);
-      meleePose(r, this.cfg.fist ? 5 : (DU.i + 1) % 2, clamp((DU.sw / 0.42) * 0.7 + 0.05, 0.05, 1), 0, this.cfg.two, DU.i % 2);
+      if (DU.sw > 0.48 && !DU.over && !this.cfg.fist) POSE.lock(r, G.time + 2, this.cfg.two);
+      else meleePose(r, this.cfg.fist ? 5 : (DU.i + 1) % 2, clamp((DU.sw / 0.42) * 0.7 + 0.05, 0.05, 1), 0, this.cfg.two, DU.i % 2);
       this.gnd = false;
       r.tw = 0;
       this.done(dt, 34);
@@ -841,6 +842,7 @@ class Ghost extends Human {
       was0 = this.mo;
     this.fl_ = on;
     let walk = false,
+      spin = 0,
       arms = true;
     if (wg && !on && vy > 4) {
       r.bump(-Math.min(8, vy * 0.6));
@@ -858,7 +860,8 @@ class Ghost extends Human {
       free = false;
     } else if (st === 1) {
       this.ph += dt * sp * 2.6;
-      POSE.prone(r, this.ph, sp > 4 ? 0 : clamp(sp / 1.5, 0, 1), sp > 4 ? clamp(sp / 9, 0.35, 1) : 0);
+      if (sp > 4 && aim && !sl && lz < -0.3) POSE.backslide(r, this.t, clamp(sp / 9, 0.35, 1));
+      else POSE.prone(r, this.ph, sp > 4 ? 0 : clamp(sp / 1.5, 0, 1), sp > 4 ? clamp(sp / 9, 0.35, 1) : 0);
       kk = 20;
       this.gnd = true;
     } else if (st === 14) {
@@ -873,7 +876,8 @@ class Ghost extends Human {
       this.gnd = true;
       kk = 24;
     } else if (st === 2) {
-      POSE.dash(r, lx, lz);
+      if (lz < -0.35 && !sl) POSE.backdash(r, lx);
+      else POSE.dash(r, lx, lz);
       if (on) {
         this.gnd = true;
         r.gait = 1;
@@ -932,6 +936,8 @@ class Ghost extends Human {
       r.tag = "air";
       const w = POSE.flight(r, { dt, vy, st: this.as || 0, lead: this.lead || 1, run: sp > 2, ph: vy < -8 ? this.t * 9.5 : 0, n: tk ? clamp(s[17] | 0, 0, 9) : -1, u: clamp(this.tu || 0, 0, 1), mx: lx, mz: lz }),
         rd = tk ? sst((this.tu - 0.8) / 0.18) : 1;
+      POSE.airDir(r, dt, lx, lz, sp, vy, 1 - w);
+      if (sl && !tk && s[10] !== 4) spin = POSE.airCut(r, s[10], clamp(s[11], 0, 1), this.odd || s[10] === 1 ? 1 : -1, !this.cfg.two);
       if (vy < -2.5 && rd > 0) {
         const t = Math.max(0, this.pos.y - floorY(this.pos)) / -vy;
         if (t < 0.3) POSE.reach(r, sst(1 - t / 0.3) * rd, this.lead || 1, sp, lx, lz);
@@ -947,17 +953,27 @@ class Ghost extends Human {
       this.ph += dt * gaitW(sp, r.U * this.sc);
       r.tag = "gait";
       const pi = GPOSE(this);
-      arms = free === true && pi && !rel;
+      const to = free === true && !rel && !pi && toteOk(this.gkk) && sp > (this.tt_ ? 6 : 7.4);
+      this.tt_ = r.tote = to ? 1 : 0;
+      arms = (free === true && pi && !rel) || to;
       POSE.gait(r, this.ph, sp, lx, lz, { sc: this.sc, arms: arms || aim ? 1 : 0, lean: -r.yo * 70, look: tw * (aim ? 22 : 50) });
       r.pl = 1;
       r.soft = 0.42;
       this.gnd = true;
       kk = 16;
-      if (free === true && !pi) (POSE.carry(r, this.ph, sst((sp - 8.5) / 5)), (arms = true));
+      if (free === true && !pi && !to) (POSE.carry(r, this.ph, sst((sp - 8.5) / 5)), (arms = true));
     } else {
       r.tag = "idle";
-      POSE.stand(r, this.t);
-      r.pl = 2;
+      // nobody is after her: she gets bored the way you do
+      this.idT = free === true && st === 0 && sp < 0.6 ? (this.idT || 0) + dt : 0;
+      if (this.idT > 3 && !this.fid) this.fid = { n: idlePick(r, this.lf), t: 0 };
+      if (this.idT && this.fid) ((this.fid.t += dt), (this.lf = this.fid.n));
+      if (!this.idT || (this.fid && this.fid.t >= FID[this.fid.n].d)) ((this.fid = null), (this.idT = Math.min(this.idT, 0.1) - (this.idT ? 3 : 0)));
+      if (this.fid) {
+        r.tag = "fid" + this.fid.n;
+        POSE.fidget(r, this.fid.n, this.fid.t / FID[this.fid.n].d, this.fid);
+      } else POSE.stand(r, this.t);
+      r.pl = this.fid && FID[this.fid.n].sit ? 0 : 2;
       r.ff = 1;
       r.fa = 0.9;
       if (sl) {
@@ -966,8 +982,8 @@ class Ghost extends Human {
         r.thr = 0.16;
         const sd = this.odd ? 1 : -1;
         r.blend(1, (q) => {
-          POSE.lunge(q, sd, clamp(s[11], 0, 1));
-          q.rot(B.root, 1, 0, 0, 12);
+          const C = this.cfg.combo, z = C && C[C.length - 1];
+          spin = POSE.strike(q, s[10], clamp(s[11], 0, 1), sd, z && z[0] === s[10] && C[0][0] !== s[10] && !(z[5] > 3));
         });
       } else r.thr = 0.075;
       this.gnd = true;
@@ -988,7 +1004,7 @@ class Ghost extends Human {
     if (st === 9) {
       swing(r, -1, 4, 0.5);
       swing(r, 1, this.cfg.two ? 4 : 5, 0.5);
-    } else if (sl) meleePose(r, s[10], clamp(s[11] + 0.1, 0, 1), this.lp, this.cfg.two, this.odd);
+    } else if (sl) meleePose(r, s[10], clamp(s[11] + 0.1, 0, 1), this.lp, this.cfg.two, this.odd, { spin });
     else if (bk) POSE.block(r);
     else if (rel) {
       r.limbC(B.uaR, B.laR, [-0.35, -0.8, 0.4], [0.25, 0.25 + 0.3 * Math.sin(this.t * 14), 0.9], 0.6);
@@ -999,21 +1015,27 @@ class Ghost extends Human {
         r.rot(B.chest, 0, 1, 0, 12);
         r.limb(B.uaR, B.laR, [-0.12, ay - 0.05 + r.recR * 0.5, az], [0.06, ay + r.recR * 0.9, az]);
       } else POSE[GP.pose](r, ay, az, r.recR, r.recL);
-    } else if (st === 0 && on && !walk) {
+    } else if (st === 0 && on && !walk && !(this.fid && (FID[this.fid.n].w || FID[this.fid.n].pi || FID[this.fid.n].bl || GPOSE(this)))) {
       if (GPOSE(this)) {
         r.limbC(B.uaR, B.laR, [-0.28, -1, 0], [-0.06, -0.88, 0.34]);
         r.limbC(B.uaL, B.laL, [0.32, -1, -0.06], [0.12, -0.78, 0.44]);
       } else POSE.carry(r, 0, 0);
     }
+    if (st !== 0 || !on || walk || free !== true) this.fid = null;
+    const idb = this.fid ? idleArms(r, this.fid, this.cfg.two) : 0;
+    if (!this.fid && (r.slow || r.gunAway || r.fg === IDFG)) idleOff(r);
     if (sl) r.fa = 0;
+    else if (this.fid) ((r.tagA = r.tag), (kk = 9));
     else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
       AU.play(snd("b_" + this.cfg.blade) || this.cfg.fist ? bladeSnd(this.cfg.blade, "punch") : this.cfg.k === "ash" ? "katana" : "slash1", 0.55, 1, this.pos);
     }
     this.ws = sl;
-    this.done(dt, sl ? 36 : kk);
-    placeWeapons(r, ay, az, sl || st === 9 || st === 13 || this.bkT > 0, bk, free);
+    const stl = r.stl ? steelPose(r, dt, this.cfg.two, on && !walk && !sl) : 0;
+    this.done(dt, sl ? 36 : stl ? Math.max(kk, 32) : kk);
+    placeWeapons(r, ay, az, sl || !!stl || !!idb || st === 9 || st === 13 || this.bkT > 0, bk, free);
+    if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
     trail(r, sl || st === 9, [1, 0.1, 0.2]);
     this.gu();
