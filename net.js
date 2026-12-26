@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 9,
+const VER = 10,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -848,10 +848,21 @@ class Ghost extends Human {
     } else if (st === 1) {
       if (sp > 4) POSE.slide(r, this.t);
       else {
-        POSE.stand(r, this.t, 1.5);
-        r.off.y = -0.38;
-        r.pl = 2;
-        r.ff = 1;
+        r.tag = sp > 1 ? "s1w" : "s1c";
+        if (sp > 1) {
+          this.ph += dt * gaitW(sp, r.U * this.sc);
+          POSE.gait(r, this.ph, sp, lx, lz, { sc: this.sc, arms: 0, lean: 0, bank: 0, look: 0, amp: 0.6 });
+          r.off.y -= 0.3;
+          r.rot(B.spine, 1, 0, 0, 24);
+          r.rot(B.head, 1, 0, 0, -18);
+          r.pl = 1;
+        } else {
+          POSE.stand(r, this.t, 1.5);
+          POSE.crouch(r);
+          r.pl = 2;
+          r.ff = 1;
+          r.rt = 16;
+        }
       }
       this.gnd = true;
     } else if (st === 2) {

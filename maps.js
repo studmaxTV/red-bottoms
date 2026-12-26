@@ -1,5 +1,46 @@
 // maps.js: tiled-box level kit, ink textures, four maps, collision
 "use strict";
+// the KS mark on any canvas texture: once it has loaded it replaces whatever is there
+function ksMark(get, edge, fill, bg) {
+  const im = new Image();
+  im.onload = () => {
+    const tex = get(),
+      c = tex.image,
+      x = c.getContext("2d"),
+      h = c.height * 0.94,
+      w = (h * im.width) / im.height,
+      dye = (c0) => {
+        const q = document.createElement("canvas");
+        q.width = im.width;
+        q.height = im.height;
+        const y = q.getContext("2d");
+        y.drawImage(im, 0, 0);
+        y.globalCompositeOperation = "source-in";
+        y.fillStyle = c0;
+        y.fillRect(0, 0, q.width, q.height);
+        return q;
+      },
+      wh = dye(edge);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalAlpha = 1;
+    x.shadowBlur = 0;
+    x.clearRect(0, 0, c.width, c.height);
+    if (bg) {
+      x.fillStyle = bg;
+      x.fillRect(0, 0, c.width, c.height);
+      x.shadowColor = edge;
+      x.shadowBlur = 14;
+    }
+    x.translate(c.width / 2, c.height / 2);
+    if (!bg) x.rotate(-0.05);
+    for (let a = 0; a < 8; a++) x.drawImage(wh, -w / 2 + Math.cos(a * 0.785) * 2.4, -h / 2 + Math.sin(a * 0.785) * 2.4, w, h);
+    x.shadowBlur = 0;
+    x.drawImage(dye(fill), -w / 2, -h / 2, w, h);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    tex.needsUpdate = true;
+  };
+  im.src = "ks.webp?v=71";
+}
 const W = { col: [], ramps: [], lamps: [], q: {}, obj: null, cars: [], chains: [], tex: null, map: null };
 const cvs = (w, h, f) => {
   const c = document.createElement("canvas");
@@ -433,39 +474,8 @@ function textures() {
   T.s2 = sign("LIQUOR", "#0c0820", "#b9a8ff");
   T.s3 = sign("BARBER", "#160810", "#ffe2c8");
   T.s4 = sign("24 HR", "#140a02", "#ffc93a");
-  // the KS mark, sprayed on
   T.graf = cvs(256, 96, () => {});
-  {
-    const im = new Image();
-    im.onload = () => {
-      const c = T.graf.image,
-        x = c.getContext("2d"),
-        h = c.height * 0.98,
-        w = (h * im.width) / im.height;
-      x.setTransform(1, 0, 0, 1, 0, 0);
-      x.clearRect(0, 0, c.width, c.height);
-      x.save();
-      x.translate(c.width / 2, c.height / 2);
-      x.rotate(-0.05);
-      const dye = (c0) => {
-        const q = document.createElement("canvas");
-        q.width = im.width;
-        q.height = im.height;
-        const y = q.getContext("2d");
-        y.drawImage(im, 0, 0);
-        y.globalCompositeOperation = "source-in";
-        y.fillStyle = c0;
-        y.fillRect(0, 0, q.width, q.height);
-        return q;
-      };
-      const wh = dye("#f6ece2");
-      for (let a = 0; a < 8; a++) x.drawImage(wh, -w / 2 + Math.cos(a * 0.785) * 2.4, -h / 2 + Math.sin(a * 0.785) * 2.4, w, h);
-      x.drawImage(dye("#e0142e"), -w / 2, -h / 2, w, h);
-      x.restore();
-      T.graf.needsUpdate = true;
-    };
-    im.src = "ks.webp?v=71";
-  }
+  ksMark(() => T.graf, "#f6ece2", "#e0142e");
   T.eye = cvs(128, 96, (x) => {
     x.fillStyle = "#c01020";
     x.beginPath();

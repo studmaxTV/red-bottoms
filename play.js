@@ -551,6 +551,10 @@ function wear(i) {
   saveCls();
   setGirl(kitOf(CLS[CI]));
 }
+function settle(r, k, gnd) {
+  r.warm = 0;
+  for (let i = 0; i < 420; i++) r.solve(1 / 60, k, gnd);
+}
 function setGirl(c) {
   ME = c;
   const id = skinId(c);
@@ -571,6 +575,7 @@ function setGirl(c) {
     RG.dispose();
   }
   RG = new Rig(skinOf(c));
+  RG.warm = 1;
   RG.setTails(tlOf(c));
   SC.add(RG.root);
   P.guns = [...c.guns];
@@ -3759,8 +3764,8 @@ function animP(dt, w, sp) {
       p.was0 = "idle";
       POSE.stand(r, G.time);
       if (crouch) {
-        r.off.y = -0.38;
-        r.rot(B.spine, 1, 0, 0, 22);
+        POSE.crouch(r);
+        r.rt = 16;
       } else {
         r.rt = 20;
       }
@@ -3908,6 +3913,8 @@ function animP(dt, w, sp) {
     k = 30;
   }
   r.solve(dt, sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
+  // a fresh body starts in the pose it should be in, not by growing into it
+  if (r.warm) settle(r, k, gnd);
   if (fp) r.drop = -r.lo;
   placeWeapons(r, ay, az, (melee && !(sl && sl.t < -0.02)) || bkn || (!!gb && !fp), p.block, (free || p.rel > 0) && !fp);
   if (!fp) {

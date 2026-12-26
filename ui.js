@@ -2120,6 +2120,7 @@ function menuPose(dt) {
     r.limb(B.uaL, B.laL, [0.45, -0.9, -0.15], [0.35, -0.6, 0.5]);
   }
   r.solve(dt, 12);
+  if (r.warm) settle(r, 12);
   // a little light of her own while you dress her
   {
     const g = r.mat.uniforms.uGlow;

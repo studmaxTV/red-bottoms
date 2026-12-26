@@ -2441,6 +2441,15 @@ POSE.dash = (r, mx, mz, u = 0.5) => {
   r.rot(B.spine, mz, 0, -mx, -8);
   r.rot(B.root, mz, 0, -mx, 54);
 };
+// down on her heels: one foot flat in front, the other knee nearly on the floor
+POSE.crouch = (r) => {
+  r.limb(B.ulL, B.llL, [0.34, -0.02, 0.95], [0.02, -1, -0.16]);
+  r.limb(B.ulR, B.llR, [-0.36, -0.5, 0.78], [-0.06, -0.52, -0.86]);
+  r.foot(B.ftL, 0, 8);
+  r.foot(B.ftR, 46, -8);
+  r.rot(B.spine, 1, 0, 0, 20);
+  r.rot(B.head, 1, 0, 0, -14);
+};
 POSE.slide = (r, t = 0) => {
   r.aim(B.ulL, 0.12, -0.12, 1);
   r.aim(B.llL, 0.05, -0.22, 1);

@@ -14,7 +14,7 @@ const SFX_G = { dpblick: "pblick" },
 // gun k firing, gun k reloading, blade k swinging, blade k landing
 const gunSnd = (k) => snd("g_" + (SFX_G[k] || k), GUNS[k].fx),
   relSnd = (k) => snd("r_" + (SFX_R[k] || "pistol"), "reload"),
-  bladeSnd = (k, old) => snd("b_" + k, old),
+  bladeSnd = (k, old) => snd("b_" + (k === "micstand" ? "gscythe" : k), old),
   cutSnd = (k, old) => snd("h_" + SFX_H[k], old),
   burstSnd = () => snd(Math.random() < 0.5 ? "burst1" : "burst2", "gore");
 function playRel(k, t, at) {
