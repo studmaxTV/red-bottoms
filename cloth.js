@@ -75,20 +75,32 @@ function clothNet(a) {
       L.forEach((b, i) => { BB[j * 3 + i] = b; BV[j * 3 + i] = t ? W_[s * 17 + b] / t : i ? 0 : 1; });
     }
   }
+  // how thick each leg is with what she wears on it: big boots push a skirt further out
+  const LR = [0.094, 0.068, 0.066, 0.05];
+  if (on[0]) {
+    const q = [[], [], [], []];
+    for (let i = 0; i < n; i++) {
+      const x = P_[i * 3], y = P_[i * 3 + 1], z = P_[i * 3 + 2];
+      if (T[i] || x < 0.02 || y > H1[1] || y < F1[1]) continue;
+      const lo_ = y < K1[1], A_ = lo_ ? K1 : H1, B_ = lo_ ? F1 : K1, t = (A_[1] - y) / (A_[1] - B_[1]), b = bw[i * 2] >= bw[i * 2 + 1] ? bi[i * 2] : bi[i * 2 + 1];
+      if (b === B.ulL || b === B.llL) q[(lo_ ? 2 : 0) + (t > 0.5 ? 1 : 0)].push(Math.hypot(x - lerp(A_[0], B_[0], t), z - lerp(A_[2], B_[2], t)));
+    }
+    q.forEach((l, i) => { if (l.length > 8) LR[i] = clamp(l.sort((x, y) => x - y)[(l.length * 0.92) | 0] + 0.008, LR[i], LR[i] * 1.5); });
+  }
   // how much room there is between the cloth and the nearest leg, and from that how freely it moves: a tight skirt hardly does
   if (on[0]) for (let v = 0; v < clCR; v++) {
     let m = 0, c = 0;
     for (let u = 0; u < clCN; u++) {
       const j = v * clCN + u, x = Math.abs(R[j * 3]), y = R[j * 3 + 1], z = R[j * 3 + 2], A_ = y > K1[1] ? H1 : K1, B_ = y > K1[1] ? K1 : F1, t = clamp((A_[1] - y) / (A_[1] - B_[1]), 0, 1);
       dl[j] = Math.hypot(x - lerp(A_[0], B_[0], t), z - lerp(A_[2], B_[2], t)) - 0.006;
-      clr[j] = Math.max(0, dl[j] - (y > K1[1] ? lerp(0.088, 0.062, t) : lerp(0.06, 0.045, t)) - 0.006);
+      clr[j] = Math.max(0, dl[j] - (y > K1[1] ? lerp(LR[0], LR[1], t) : lerp(LR[2], LR[3], t)) + 0.006 - 0.006);
       if (live[j]) (m += clr[j]), c++;
     }
     const f = clamp((m / (c || 1) - 0.004) / 0.05, 0.05, 1) * (v / (clCR - 1));
     for (let u = 0; u < clCN; u++) om[v * clCN + u] = lerp(30, 7.5, Math.pow(f, 0.6));
   }
   if (on[1]) for (let v = 0; v < clHR; v++) for (let u = 0; u < clHN; u++) om[cl0 + v * clHN + u] = lerp(26, 6.2, v / (clHR - 1));
-  return (a.cl = { on, rh, R, O, BB, BV, live, clr, dl, om, len: [top[0] - lo[0], top[1] - lo[1]] });
+  return (a.cl = { LR, on, rh, R, O, BB, BV, live, clr, dl, om, len: [top[0] - lo[0], top[1] - lo[1]] });
 }
 function clothOn(r) {
   const a = A[r.k];
@@ -139,7 +151,7 @@ function clothTick(r, dt, pos, q) {
     const b = k < 2 ? B.ulL + k : B.ulR + k - 2, p = r.p[b], s = r.p[b + 1], o = k * 8, lo = k & 1;
     C[o] = (e[0] * p.x + e[8] * p.z) * sc + pos.x; C[o + 1] = p.y * sc + pos.y; C[o + 2] = (e[2] * p.x + e[10] * p.z) * sc + pos.z;
     C[o + 3] = (e[0] * s.x + e[8] * s.z) * sc + pos.x - C[o]; C[o + 4] = s.y * sc + pos.y - C[o + 1]; C[o + 5] = (e[2] * s.x + e[10] * s.z) * sc + pos.z - C[o + 2];
-    C[o + 6] = (lo ? 0.066 : 0.094) * sc; C[o + 7] = (lo ? 0.05 : 0.068) * sc;
+    C[o + 6] = N.LR[lo * 2] * sc; C[o + 7] = N.LR[lo * 2 + 1] * sc;
   }
   const n = clamp(Math.ceil(dt * 120 - 0.01), 1, 5), h = Math.min(dt, 0.05) / n, fl = pos.y + 0.012, t_ = CLOTH_.now() * 1.3, ih = 1 / dt;
   for (let s = 1; s <= n; s++) {

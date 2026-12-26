@@ -614,6 +614,122 @@ const CP_OUT = {
 // head pieces past the ninth would read like "extra2", so they get a dash
 const cpId = (k, i) => (k === "extra" && i > 9 ? "extra_" + i : k + i);
 const cpNap = () => new Promise((r) => setTimeout(r, 0));
+// long hair hangs down the outside of whatever is on her back: over the collar, then down, never in behind it
+function cpDrape(out) {
+  const h = out.find((e) => e.l.k === "hair" && e.c),
+    nx = 28,
+    ny = 40,
+    st = 0.02,
+    y1 = 1.5,
+    Z = new Float32Array(nx * ny).fill(9);
+  if (!h) return;
+  for (const e of out) {
+    if (e.l.k !== "top" && e.l.k !== "outer" && e.l.k !== "bottom") continue;
+    for (let i = 0; i < e.keep.length; i += 3) {
+      const [a, b, c] = [e.keep[i] * 3, e.keep[i + 1] * 3, e.keep[i + 2] * 3],
+        P = e.P;
+      for (let u = 0; u <= 3; u++)
+        for (let v = 0; v <= 3 - u; v++) {
+          const f = u / 3,
+            g = v / 3,
+            k = 1 - f - g,
+            x = Math.floor((P[a] * k + P[b] * f + P[c] * g) / st) + nx / 2,
+            y = Math.floor((y1 - (P[a + 1] * k + P[b + 1] * f + P[c + 1] * g)) / st),
+            z = P[a + 2] * k + P[b + 2] * f + P[c + 2] * g;
+          if (x >= 0 && x < nx && y >= 0 && y < ny && z < Z[y * nx + x]) Z[y * nx + x] = z;
+        }
+    }
+  }
+  for (let y = 1; y < ny; y++) for (let x = 0; x < nx; x++) Z[y * nx + x] = Math.min(Z[y * nx + x], Z[(y - 1) * nx + x] + st * 0.3);
+  const P = h.P;
+  for (let i = 0; i < h.l.p.n; i++) {
+    const j = i * 3;
+    if (h.mp[i] < 0 || P[j + 1] > y1 - st || P[j + 2] > 0.03 || Math.abs(P[j]) > 0.15) continue;
+    const x = P[j] / st + nx / 2 - 0.5,
+      y = (y1 - P[j + 1]) / st - 0.5,
+      x0 = clamp(Math.floor(x), 1, nx - 3),
+      y0 = clamp(Math.floor(y), 0, ny - 2);
+    let m = 9;
+    for (let u = -1; u < 3; u++) m = Math.min(m, Z[y0 * nx + x0 + u], Z[(y0 + 1) * nx + x0 + u]);
+    if (m > 8) continue;
+    // the lock keeps its thickness: it is moved, not flattened
+    const w = clamp((y1 - st - P[j + 1]) / 0.05, 0, 1) * clamp((0.03 - P[j + 2]) / 0.04, 0, 1),
+      z = m - 0.014 + (P[j + 2] + 0.06) * 0.12;
+    if (P[j + 2] > z) P[j + 2] += (z - P[j + 2]) * w;
+  }
+}
+// lifts the loose vertices of one piece off the pieces under it. pick: whose vertices move, tag: which of them, from: what they must clear
+function cpClear(out, pick, tag, from, gap, lo, hi) {
+  const C_ = 0.06,
+    H = new Map(),
+    Q = [],
+    key = (x, y, z) => (Math.floor(x / C_) + 64) * 16384 + (Math.floor(y / C_) + 64) * 128 + Math.floor(z / C_) + 64;
+  const mv = out.filter((e) => pick(e) && e.c);
+  if (!mv.length) return;
+  for (const e of out) {
+    if (!from(e)) continue;
+    const N = e.l.p.N;
+    for (let m = 0; m < (e.mir ? 2 : 1); m++)
+      for (let i = 0; i < e.l.p.n; i++) {
+        if (e.mp[i] < 0) continue;
+        const s = m ? -1 : 1,
+          x = e.P[i * 3] * s,
+          y = e.P[i * 3 + 1],
+          z = e.P[i * 3 + 2],
+          l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1,
+          a = (N[i * 3] * s) / l,
+          b = N[i * 3 + 1] / l,
+          c = N[i * 3 + 2] / l;
+        if (y < lo - 0.06 || y > hi + 0.06) continue;
+        // only the outside of the cloth counts, not its lining
+        if (e.mir ? a * (x - Math.sign(x) * 0.13) + c * (z - 0.04) < 0 : a * x + c * (z - 0.02) + b * 0.06 < 0) continue;
+        const k = key(x, y, z),
+          q = H.get(k);
+        q ? q.push(Q.length) : H.set(k, [Q.length]);
+        Q.push([x, y, z, a, b, c]);
+      }
+  }
+  if (!Q.length) return;
+  for (const e of mv) {
+    const S = new Set(),
+      p = e.l.p;
+    let a = 0;
+    for (const [t, n] of p.tg) {
+      if (tag(t)) for (let i = a * 3; i < (a + n) * 3; i++) if (e.mp[p.I[i]] >= 0) S.add(p.I[i]);
+      a += n;
+    }
+    for (const i of S) {
+      const j = i * 3;
+      if (e.P[j + 1] < lo || e.P[j + 1] > hi) continue;
+      for (let it = 0, sum = 0; it < 3 && sum < 0.07; it++) {
+        const x = e.P[j],
+          y = e.P[j + 1],
+          z = e.P[j + 2];
+        let bd = 0.0064,
+          w = null;
+        for (let u = -1; u < 2; u++)
+          for (let v = -1; v < 2; v++)
+            for (let r = -1; r < 2; r++) {
+              const c = H.get(key(x + u * C_, y + v * C_, z + r * C_));
+              if (c)
+                for (const o of c) {
+                  const q = Q[o],
+                    d = (x - q[0]) ** 2 + (y - q[1]) ** 2 + (z - q[2]) ** 2;
+                  if (d < bd) (bd = d), (w = q);
+                }
+            }
+        if (!w) break;
+        const h = (x - w[0]) * w[3] + (y - w[1]) * w[4] + (z - w[2]) * w[5];
+        if (h >= gap) break;
+        const f = Math.min(gap - h, 0.07 - sum);
+        sum += f;
+        e.P[j] += w[3] * f;
+        e.P[j + 1] += w[4] * f * 0.6;
+        e.P[j + 2] += w[5] * f;
+      }
+    }
+  }
+}
 // only: just the piece in that slot, off the body (tools/items.mjs makes the menu pictures with it)
 async function cpBuild(D, s, only) {
   const kO = cpOpt(s, "outer").k,
@@ -923,6 +1039,13 @@ async function cpBuild(D, s, only) {
     nv += c * (mir ? 2 : 1);
     ni += keep.length + (mir ? both.length : 0);
   });
+  if (!only) {
+    // hair lies on what she wears, not in it, and a skirt hangs outside her boots
+    cpClear(out, (e) => e.l.k === "hair", (t) => t === "hair", (e) => /^(top|outer|bottom)$/.test(e.l.k), 0.013, 0.72, 1.5);
+    cpDrape(out);
+    cpClear(out, (e) => e.l.k === "bottom", (t) => t === "skt" || t === "fr", (e) => e.l.k === "shoes", 0.022, 0, 0.95);
+    cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "shoes", 0.02, 0, 0.95);
+  }
   const g = new T3.BufferGeometry(),
     VP = new Float32Array(nv * 3),
     VN = new Int8Array(nv * 3),
