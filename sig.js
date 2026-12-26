@@ -9,7 +9,7 @@ const SIG = {
   GIRL: { classes: [0.27, 0.3], gal: 0, mine: [0.5, 0.26] },
   init() {
     const c = (this.c = document.createElement("canvas"));
-    c.id = "sg";
+    c.id = "sigc";
     c.setAttribute("aria-hidden", "true");
     $("shade").before(c);
     this.x = c.getContext("2d");

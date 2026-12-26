@@ -1,8 +1,8 @@
 @font-face { font-family: Jq; src: url(fonts/jacquard-24.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: Vt; src: url(fonts/vt323.woff2) format("woff2"); font-display: block; }
 .sig { --bl: Jq, "Old English Text MT", serif; --sc: Vt, monospace; --rm: Vt, monospace; --p8: Jq, serif; --rd: #d00a10; --hot: #ff1d25; --bone: #eed8d0; --hair: #d00a1066; --glass: #000000ea; --x: none; }
-#view ~ #sg, #sg { border-radius: 0 !important; clip-path: none; mask: none; position: fixed; inset: 0; width: 100%; height: 100%; background: #000; image-rendering: pixelated; pointer-events: none; }
-#sg.over { background: none; mix-blend-mode: lighten; }
+#sigc { border-radius: 0 !important; clip-path: none; mask: none; position: fixed; inset: 0; width: 100%; height: 100%; background: #000; image-rendering: pixelated; pointer-events: none; }
+#sigc.over { background: none; mix-blend-mode: lighten; }
 .sig #hl { filter: saturate(1.4); }
 .sig .mn #shade, .sig .mn #grain { opacity: 0 !important; }
 .sig .scr.bd, .sig .bd.full { --x: none; background: none !important; }
