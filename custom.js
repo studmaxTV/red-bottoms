@@ -509,6 +509,11 @@ function cpTile(D, i) {
     c.width = c.height = 512;
     cpCv = c.getContext("2d", { willReadFrequently: true });
   }
+  // grow the sheet to fit: a hair cap is 848 tall, and what falls off the edge comes back see-through
+  if (w > cpCv.canvas.width || h > cpCv.canvas.height) {
+    cpCv.canvas.width = Math.max(w, cpCv.canvas.width);
+    cpCv.canvas.height = Math.max(h, cpCv.canvas.height);
+  }
   const rd = (im) => {
     cpCv.clearRect(0, 0, w, h);
     cpCv.drawImage(im, x, y, w, h, 0, 0, w, h);
