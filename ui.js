@@ -658,7 +658,7 @@ const ARM = {
         const kb = c[4] * (last && h < 3 ? 1.3 : 1);
         if (Math.abs(kb) > Math.abs(r.kb)) r.kb = kb;
         n += h;
-        t += this.tk(c[1] * Math.max(0.55, h > 1 ? 0.16 + (0.79 * (h - 1)) / h : 0));
+        t += this.tk(slGap(c[1]));
       });
       r.dps = r.sum / (t * H);
       r.rate = n / (t * H);

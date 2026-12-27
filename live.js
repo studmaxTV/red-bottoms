@@ -2,9 +2,10 @@
 // bullets, finishers, the kill replay, the menu that does not stop the match, and the training room.
 "use strict";
 // ---------------------------------------------------------------- blades against bullets
-const SWAT_U = 0.42; // how far into a swing the blade still covers you. Both machines use this number
+const SWAT_U = 0; // a cut covers nobody: only the block button stops bullets
 // one swing can only swat so much, so a parry stays the better answer to a big gun
 function swat(dm) {
+  return false; // cuts no longer stop bullets: that is what the block button is for
   const s = P.slash;
   if (!s || s.n === 6 || s.t > s.d * SWAT_U || !s.rg || ME.fist || P.brk > 0 || DU || (s.sw || 0) > (P.ground ? 60 : 85)) return false;
   s.sw = (s.sw || 0) + dm;

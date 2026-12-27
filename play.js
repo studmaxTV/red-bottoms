@@ -526,9 +526,9 @@ const GIFTS = {
   skin: { g: "Double style", l: "Pills", m: "skullshot" },
 };
 const has = (k) => P.gifts.includes(k),
-  // one dash and one jump. A full turn in the air is the second jump (spinTurn)
+  // one dash and a double jump
   dashMax = () => (has("shadow") ? 2 : 1),
-  djMax = () => (has("wings") ? 1 : 0),
+  djMax = () => (has("wings") ? 2 : 1),
   hpMax = () => (has("heart") ? 70 : 100);
 function dress() {
   const r = RG;
@@ -994,7 +994,7 @@ function spinTurn(dt) {
     d = wrapA(p.yaw - (p.spY ?? p.yaw));
   p.spY = p.yaw;
   if (p.ground || p.rail || p.grab || p.wallT > 0 || p.airT < 0.03) return void ((p.spA = 0), (p.spun = 0), (p.spT = 0));
-  if (p.spun || p.sigA || p.stunT > 0 || p.dashT > 0 || p.gp > 0) return void (p.spA = 0);
+  if (p.spun || p.dj <= 0 || p.sigA || p.stunT > 0 || p.dashT > 0 || p.gp > 0) return void (p.spA = 0);
   if (d * p.spA < 0 && Math.abs(d) > 0.01) (p.spA = 0), (p.spT = 0);
   p.spA = (p.spA || 0) + d;
   p.spT = (p.spT || 0) + dt;
@@ -1002,6 +1002,7 @@ function spinTurn(dt) {
   if (p.spT > 0.12 && Math.abs(p.spA) / p.spT < 5.6) (p.spA = d), (p.spT = dt);
   if (Math.abs(p.spA) < 6.0) return;
   p.spun = 1;
+  p.dj--;
   p.spA = 0;
   p.vel.y = Math.max(p.vel.y, 0) * 0.25 + 10.4;
   p.airT = Math.min(p.airT, 1);
@@ -1536,9 +1537,12 @@ const nearestFoe = (max, dot, los_) => {
 };
 // ---------------------------------------------------------------- blades
 const BRK = () => (P.brk > 0 ? 0.5 : 1);
+// two cuts a second at most, the big ones take longer
+const slGap = (d) => Math.max(0.5, d * 1.35);
 function doSlash(up) {
   if (P.stunT > 0 || P.sigA) return;
   if (P.slash && P.slash.t < P.slash.d * 0.55) return;
+  if (G.time < (P.slNext || 0)) return;
   if (P.bf && !up) {
     if (P.bf.t < 0.34) return;
     P.bf = null;
@@ -1578,6 +1582,7 @@ function doSlash(up) {
   const i = P.combo % ME.combo.length,
     kick = up && !fpv(),
     c = kick ? [6, HEEL_D, 56, 3.1, 4, 1] : up ? [3, 0.36, 56, 2.9, 4, 1] : ME.combo[i];
+  P.slNext = G.time + slGap(c[1]) - 0.01;
   P.slash = {
     n: c[0],
     t: cold ? -(TOSS[ME.blade] || 0.15) : 0,
@@ -1670,7 +1675,7 @@ function slashHit() {
     }
   }
   for (const b of BL)
-    if (b.foe && !b.heavy && b.p.distanceTo(o) < s.rg + 0.6 && V3().subVectors(b.p, o).dot(f) > 0) b.rally ? parry(b, f) : swat(b.dmg) && deflect(b, f);
+    if (b.foe && !b.heavy && b.p.distanceTo(o) < s.rg + 0.6 && V3().subVectors(b.p, o).dot(f) > 0) b.rally && parry(b, f);
   if (n) {
     if (!s.hit) {
       s.hit = true;
@@ -2810,7 +2815,8 @@ function shoot() {
     AU.play("empty", 0.6);
     return;
   }
-  if (P.slash && P.slash.t < 0.1) return;
+  // the blade or the gun, never both: a swing is finished before the next shot
+  if (P.slash) return;
   if (P.am[P.gi] <= 0) {
     P.bq = 0;
     reload();
@@ -3206,7 +3212,8 @@ function updP(dt) {
       I.up = 0;
       doSlash(true);
     }
-    if (I.slash) {
+    // pressed a moment too early: it waits for the next cut instead of being lost
+    if (I.slash && !(G.time < (p.slNext || 0) && p.slNext - G.time < 0.2)) {
       I.slash = 0;
       doSlash(false);
     }
@@ -3238,7 +3245,10 @@ function updP(dt) {
       else if (findRail()) p.railQ = 0.35;
       else if ((p.railQ = 0.3)) opt.fd ? (I.dash = 1) : AU.play("tick", 0.35, 0.8);
     }
-    const IB = I.block;
+    // one button: the first moment sends things back, holding it guards. A quick tap still counts
+    if (I.block && !p.blk0) p.blkH = G.time + 0.26;
+    p.blk0 = I.block;
+    const IB = I.block || G.time < (p.blkH || 0);
     if (IB && !p.block) p.blockT = G.time;
     p.block = IB && !p.slash && !p.sigA && p.stunT <= 0 ? 1 : 0;
     if (p.block) p.aimT = 0.4;

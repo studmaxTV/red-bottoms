@@ -1229,6 +1229,9 @@ async function cpBuild(D, s, only) {
           if (r > 0.061) (P[j * 3] = (X / r) * 0.061), (P[j * 3 + 2] = (Z / r) * 0.061 + 0.025);
         }
       });
+    // the ushanka sat a size too big on her
+    if (l.k === "extra" && kE === "ushanka")
+      for (let i = 0; i < n; i++) (P[i * 3] *= 0.92), (P[i * 3 + 1] = 1.61 + (P[i * 3 + 1] - 1.61) * 0.93 - 0.006), (P[i * 3 + 2] = 0.012 + (P[i * 3 + 2] - 0.012) * 0.92);
     // skirts stay inside a coat
     if (tail && l.k === "bottom")
       tagR(p, (t, a, b) => {
@@ -1284,6 +1287,8 @@ async function cpBuild(D, s, only) {
         }
       }
     }
+    // a veil is worn alone: whatever hair was drawn with it stays off
+    const bare = kR === "veil" && l.k === "hair" && p.tk ? (v) => p.tk[p.pal[p.c[v] * 5]] === "ha" || (P[v * 3 + 2] > 0.052 && P[v * 3 + 1] < 1.69 && Math.abs(P[v * 3]) < 0.1) : null;
     const keep = [],
       kn = [],
       both = []; // a part tagged "one" is worn on her left side only
@@ -1298,6 +1303,7 @@ async function cpBuild(D, s, only) {
           v = p.I[i + 1],
           w = p.I[i + 2];
         if (hide[u] && hide[v] && hide[w]) continue;
+        if (bare && (bare(u) || bare(v) || bare(w))) continue;
         if (chin.length && chin[u] && chin[v] && chin[w]) continue;
         if (t === "kn" && !only) {
           kn.push(u, v, w); // what sits on the hand itself goes with the real hand (hands.js), not with the fist that is sculpted on the body
@@ -1325,12 +1331,16 @@ async function cpBuild(D, s, only) {
     ni += keep.length + (mir ? both.length : 0);
   });
   if (!only) {
+    LAYR.dress(out, s, D.g.parts.body0.bones);
+    ni = out.reduce((n, e) => n + e.keep.length + (e.mir ? e.both.length : 0), 0);
+    if (typeof window !== "undefined" && window.cpShow) window._lay = { out, bones: D.g.parts.body0.bones };
     // hair lies on what she wears, not in it, and a skirt hangs outside her boots
     cpClear(out, (e) => e.l.k === "hair", (t) => t === "hair", (e) => /^(top|outer|bottom)$/.test(e.l.k), 0.013, 0.72, 1.5);
     cpDrape(out);
     cpClear(out, (e) => e.l.k === "bottom", (t) => t === "skt" || t === "fr", (e) => e.l.k === "shoes", 0.022, 0, 0.95);
-    cpClear(out, (e) => e.l.k === "bottom", (t) => t === "fl", (e) => e.l.k === "shoes", 0.012, 0.2, 0.95);
     cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "shoes", 0.02, 0, 0.95);
+    // coat tails and capes hang outside whatever is round her hips
+    cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "bottom" || e.l.k === "body", kO === "cape" ? 0.026 : 0.014, 0.35, 0.97);
     // and a coat hangs outside the skirt under it
     if (out.some((e) => e.l.k === "bottom" && e.l.p.tg.some((t) => t[0] === "skt"))) cpClear(out, (e) => e.l.k === "outer", (t) => t === "tail", (e) => e.l.k === "bottom", 0.016, 0, 0.97);
   }

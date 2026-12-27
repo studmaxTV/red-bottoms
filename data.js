@@ -49,8 +49,8 @@ const ACT = [
   ["dash", "Dash", "ShiftLeft"],
   ["slide", "Dive", "ControlLeft", "Slide. From high up: slam"],
   ["grab", "Hook", "KeyF", "Grinds rails. Press again to flip"],
-  ["slash", "Slash", "Mouse3", "Deflects in the air"],
-  ["block", "Parry", "Mouse1", "Hold to guard"],
+  ["slash", "Slash", "Mouse3", "Two cuts a second"],
+  ["block", "Block", "Mouse1", "Just in time sends it back, hold to guard"],
   ["up", "Launch", "KeyQ", "Kicks them up. Nobody there: backflip"],
   ["sig", "Ability", "KeyE"],
   ["fin", "Finisher", "KeyX"],
@@ -1216,6 +1216,8 @@ for (const k in HUGE) {
   BLADES[k].big = HUGE[k];
   BLADES[k].combo.forEach((c) => (c[3] = +(c[3] * (1 + (HUGE[k] - 1) * 0.42)).toFixed(2)));
 }
+// two cuts a second is the most there is, so the quick little ones bite harder
+for (const k in BLADES) BLADES[k].combo.forEach((c) => (c[5] || 1) < 3 && (c[2] = Math.round(c[2] * (c[2] <= 36 ? 1.5 : c[2] <= 66 ? 1.2 : 1))));
 GIRLS.forEach((g) => Object.assign(g, BLADES[g.blade]));
 const BK = Object.keys(BLADES),
   okCls = (c) => c && GIRLS[c.g] && BLADES[c.b] && Array.isArray(c.guns) && c.guns.length === 2 && c.guns.every((k) => GUNS[k]);
