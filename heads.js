@@ -2,7 +2,7 @@
 // and hair that lies over the spikes on a back
 "use strict";
 // what a head piece does with her hair. open: it sits on the hair, which is only pressed flat. hood: only what falls out at the front is seen
-const CP_LID = { plumes: "open", royal: "open", thorns: "open", bladecrown: "open", crown: "open", wire: "open", oni: "open", halo: "open", cowl: "hood" };
+const CP_LID = { plumes: "open", royal: "open", thorns: "open", bladecrown: "open", crown: "open", wire: "open", oni: "open", halo: "open", cowl: "hood", nunveil: "hood", nunveilb: "hood", deephood: "hood" };
 const HD_C = [0, 1.552, 0.058], HD_R = [0.086, 0.1, 0.104]; // the skull under every style (hair.py)
 // hair standing higher than the scalp is pressed down, so a band or a crown lies on it and not in it
 function cpPress(P, n, lim, k) {
