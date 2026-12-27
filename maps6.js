@@ -76,35 +76,7 @@ more("shoes", () => {
   const G = [1.5, 0.95, 0.34];
   for (const r of W.rails) if (r.edge && r.p.length === 5) tubeq(r.p.map((v) => [v.x, v.y - 0.03, v.z]), 0.07, "_w", { tint: G }, 5);
 });
-// ================================================================ Lantern Shrine: something very long sleeps round the outside of the garden. It touches nothing. Ride its back
-more("shrine", () => {
-  const P = [], N = 64, SC = [0.62, 0.03, 0.06], E = 0.62, so = (v) => Math.sign(v) * Math.pow(abs(v), E);
-  // once round and back into its own mouth, well outside every island: low where the side islands are, high over the gate and the hall
-  const at0 = (f) => { const a = PI * 0.62 + f * TAU; return [so(cos(a)) * 29.5, 4.6 - 2.5 * cos(2 * a) + 0.35 * sin(a * 7), -2 + so(sin(a)) * 34]; };
-  for (let i = 0; i <= N; i++) P.push(at0((i / N) * 0.955));
-  const S = K.smooth(P, 210), R = S.map((_, i) => 1.15 * Math.min(1, 0.22 + i / 50));
-  tubeq(S, R, "tile", { tint: [1.9, 0.12, 0.16] }, 10);
-  { // the gold line on its back runs on over the head and down onto the tail
-    const L = []; for (let i = 0; i <= 200; i++) { const f = i / 200, p = at0(f % 1), g = f / 0.955, h = g < 1 ? 1.15 * Math.min(1, 0.22 + (g * 209) / 50) : 0, u = f > 0.94 ? sst((f - 0.94) / 0.06) : 0; L.push([p[0], p[1] + lerp(f > 0.9 ? 1.15 + 1.1 * sst(Math.min(1, (f - 0.9) / 0.04)) : h, 0.253, u) + 0.08, p[2]]); }
-    L[200] = L[0].slice(); tubeq(L, 0.07, "_w", { tint: [1.4, 0.9, 0.3] }, 4); rail(L); const q = W.rails[W.rails.length - 1]; q.legs = 1; q.ck = 1;
-  }
-  for (let i = 4; i < S.length - 3; i += 2) {
-    const p = S[i], q = S[i + 1], d = V3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = V3().crossVectors(d, UP).normalize(), r = R[i];
-    for (const g of [1, -1]) tubeq([[p[0] + s.x * r * g * 0.75, p[1] + r * 0.6, p[2] + s.z * r * g * 0.75], [p[0] + s.x * r * g * 1.35 - d.x * 0.7, p[1] + r * 1.5, p[2] + s.z * r * g * 1.35 - d.z * 0.7]], [0.26, 0.01], "_w", { tint: BONE }, 4);
-    q4("_w", [p[0] - s.x * r * 0.72, p[1] - r * 0.72, p[2] - s.z * r * 0.72], [p[0] + s.x * r * 0.72, p[1] - r * 0.72, p[2] + s.z * r * 0.72], [q[0] + s.x * r * 0.72, q[1] - r * 0.74, q[2] + s.z * r * 0.72], [q[0] - s.x * r * 0.72, q[1] - r * 0.74, q[2] - s.z * r * 0.72], 1, 1, { tint: [1.0, 0.62, 0.24] });
-  }
-  { // its head: long jaw, horns, two lamps for eyes, whiskers. It looks in over the wall
-    const h = S[S.length - 1], q = S[S.length - 6], d = V3(h[0] - q[0], 0, h[2] - q[2]).normalize(), s = V3(d.z, 0, -d.x), Z = 2.4, at = (f, u, l) => [h[0] + (d.x * f + s.x * l) * Z, h[1] + u * Z, h[2] + (d.z * f + s.z * l) * Z], w = (a) => a.map((v) => v * Z);
-    tubeq([at(-0.3, 0, 0), at(0.5, 0.12, 0), at(1.3, 0.05, 0), at(2.2, -0.12, 0)], w([0.46, 0.66, 0.5, 0.26]), "tile", { tint: [1.9, 0.12, 0.16] }, 10);
-    tubeq([at(0.3, -0.45, 0), at(1.2, -0.72, 0), at(1.95, -0.72, 0)], w([0.32, 0.28, 0.12]), "_w", { tint: SC }, 7);
-    for (const g of [1, -1]) {
-      tubeq([at(0.3, 0.5, g * 0.3), at(-0.4, 1.3, g * 0.6), at(-1.3, 1.6, g * 0.85)], w([0.15, 0.1, 0.01]), "_w", { tint: BONE }, 6);
-      cone(...at(0.95, 0.38, g * 0.4), 0.15 * Z, 0.22 * Z, 7, "_w", { tint: [2.4, 1.5, 0.4], em: 1.7 }); W.halo.push([...at(0.95, 0.5, g * 0.4), [1.6, 0.6, 0.15]]);
-      tubeq([at(2.0, -0.05, g * 0.2), at(2.5, -0.7, g * 0.8), at(1.8, -1.5, g * 1.3)], w([0.05, 0.04, 0.01]), "_w", { tint: [1.4, 0.9, 0.3] }, 4);
-      for (const f of [1.2, 1.6, 2.0]) cone(...at(f, -0.34, g * 0.2), 0.02, 0.24 * Z, 4, "_w", { tint: BONE, r1: 0.07 * Z });
-    }
-  }
-});
+// (the dragon of the Lantern Shrine flies now: dragon.js)
 // ================================================================ The Vein: her spine comes out of the ground, goes once round the ribs, through one gap between them,
 // over the big spine on top and down to the far island. Nothing in the middle, nothing that ends in the air
 more("vein", () => {

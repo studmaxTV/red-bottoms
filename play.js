@@ -353,12 +353,12 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   const hk = rig.hook && !sl;
   {
     const d = clamp(G.time - (rig.hT ?? G.time), 0, 0.05),
-      busy = sl || block || rig.pre || rig.gunAway || (rig.dk > 0.06 && !rig.ab) || (rig.tag || "").startsWith("emo");
+      busy = sl || block || rig.pre || rig.gunAway || rig.hgun || (rig.dk > 0.06 && !rig.ab) || (rig.tag || "").startsWith("emo");
     rig.hT = G.time;
     rig.hs = (rig === RG && fpv()) || rig.fist ? 0 : clamp((rig.hs || 0) + (busy ? d / (rig.pre ? 0.07 : rig.slow ? 0.3 : 0.09) : -d / (rig.quick ? 0.06 : 0.2)), 0, 1);
   }
   rig.gun.forEach((m, i) => {
-    const away = rig.hs > 0 && !hk;
+    const away = rig.hs > 0 && (!hk || !!rig.hgun);
     m.visible = away || (!sl && !block && !(hk && i));
     rig.hand(i || hk ? B.haL : B.haR, m.position, 0.85);
     const k = i ? rig.recL : rig.recR,
@@ -415,9 +415,10 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   }
   const put = (s, b, h, bl, mir) => {
     if (!s) return;
-    if (hk && mir > 0 && !rig.ab) {
-      rig.hand(h, s.position, 0.85);
-      s.quaternion.setFromUnitVectors(Y_, t1.set(0.0, 1, 0.1).normalize());
+    if (hk && !rig.ab && rig.hook === 1 && (mir > 0 || rig.hgun || !rig.gun.some((g) => g.visible))) {
+      if (mir > 0) rig.dk = 1;
+      stowScale(rig, s, 1);
+      hangBlade(rig, s, h, mir > 0);
       return;
     }
     if (mir > 0) heavyPre(rig, s);
@@ -429,7 +430,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       rig.dk = 1;
       return;
     }
-    const D = rig.ab ? (out ? 1 : 0) : rig.dk;
+    const D = rig.ab ? (out ? 1 : 0) : hk && mir < 0 ? 0 : rig.dk;
     stowScale(rig, s, rig.ab ? 1 : sst(D));
     if (D >= 1) {
       rig.hand(h, s.position, 0.85);
@@ -914,7 +915,7 @@ function doJump() {
     const q = P.rail,
       t = railT(q.r, q.s, V3()).multiplyScalar(q.dir);
     const sw = (q.u > 0.5 || P.hk) && (I.grabH || G.time - (P.flipT || -9) < 0.6);
-    P.vel.copy(t.multiplyScalar(q.v * (sw ? 1.3 : 1))).addScaledVector(w, 4);
+    P.vel.copy(t.multiplyScalar(q.v * (sw ? 1.3 : 1) + (q.r.cv || 0) * q.dir)).addScaledVector(w, 4);
     P.vel.y = sw ? 16.5 : q.u > 0.5 ? 8 : 11;
     if (sw) {
       FXV.ab = 1.4;
@@ -1080,7 +1081,9 @@ function findRail(go) {
   }
   return b;
 }
-const hookL = () => (P.brk > 0 || !RG.sw || RG.ab ? 0.0 : Math.min(0.95, RG.bl * 0.8));
+// how she hangs: by her hands, by two hooks, from a bar, or by her heels
+const hangM = () => hangHow(RG, ME.two, P.brk > 0 ? 0 : RG.bl, P.rail && P.rail.ft);
+const hookL = () => (hangM() !== 1 || P.brk > 0 ? 0.0 : Math.min(0.95, RG.bl * 0.8));
 function hookOn(q, t4) {
   const D = HG + hookL();
   q.ph = 70;
@@ -1096,6 +1099,8 @@ function hookOn(q, t4) {
 // only hang where there is air under the wire
 const hv = V3();
 function canHang(r, s, dir) {
+  if (r.nh) return false; // a back to stand on: under it is the rest of the animal
+  if (r.uo) return true;
   for (const o of [0, 2.2, 4.5]) {
     const u = clamp(s + dir * o, 0, r.len);
     railP(r, u, hv);
@@ -1182,7 +1187,7 @@ function findGrab() {
       dir = Math.abs(w) > 0.12 ? Math.sign(w) : Math.abs(vv) > 2 ? Math.sign(vv) : 1,
       s = clamp(q.s, 0.2, q.r.len - 0.2);
     railP(q.r, s, to);
-    return { k: "rail", r: q.r, s, dir, u: to.y > p.pos.y + 1.5 && canHang(q.r, s, dir) ? 1 : 0, at: to, l };
+    return { k: "rail", r: q.r, s, dir, u: q.r.uo || to.y > p.pos.y + 1.5 && canHang(q.r, s, dir) ? 1 : 0, at: to, l };
   }
   return null;
 }
@@ -1325,6 +1330,7 @@ function railFlip() {
   const q = P.rail;
   if (!q || q.fl) return;
   const to = q.u > 0.5 ? 0 : 1;
+  if (!to && q.r.uo) return void AU.play("tick", 0.4, 0.8); // nothing to stand on up there
   if (to && !canHang(q.r, q.s, q.dir)) {
     AU.play("tick", 0.4, 0.8);
     return;
@@ -1391,7 +1397,7 @@ function railTick(dt) {
       at = dir > 0 ? f.r.len - f.s : f.s;
     if (at < 0.6) return;
     const u = 0;
-    p.hk = 0;
+    p.hk = f.r.uo ? 1 : 0;
     p.rail = {
       r: f.r,
       s: f.s,
@@ -1431,6 +1437,16 @@ function railTick(dt) {
   // slide key: let go of the top and hook the wire from below. Let go of the key and flip back up
   const wu = p.hk && canHang(q.r, q.s, q.dir) ? 1 : 0,
     u0 = q.u;
+  // the slide key while she hangs: heels over the rail, head down. Again: back to her hands
+  if (I.slide && !p.sl0 && q.u > 0.9 && !q.fl) {
+    q.ft = q.ft ? 0 : 1;
+    q.pw += 90;
+    AU.play("whoosh", 0.55, 0.85);
+    AU.play("clang", 0.3, 1.5);
+    style(q.ft ? "Upside down" : "Right way up", 15, 0.6);
+  }
+  p.sl0 = I.slide;
+  if (!wu) q.ft = 0;
   if (q.u !== wu && !q.fl) q.fl = { t: 0, d: wu ? 0.26 : 0.4, to: wu };
   if (q.fl) {
     q.fl.t += dt;
@@ -1454,8 +1470,11 @@ function railTick(dt) {
     q.pw += (-24 * (q.ph + 13) - 1.9 * q.pw + T.y * 60) * dt;
     q.ph += q.pw * dt;
   }
-  p.vel.copy(T).multiplyScalar(q.v);
-  const D = HG + hookL(),
+  if (q.r.top) q.v = Math.min(q.v, q.r.top);
+  // a rail that moves takes her along, and she keeps that speed when she lets go
+  p.vel.copy(T).multiplyScalar(q.v + (q.r.cv || 0) * q.dir);
+  q.hl = lerp(q.hl ?? hookL(), hookL(), 1 - Math.exp(-dt * 9));
+  const D = HG + q.hl,
     so = Math.sin(Math.min(1, q.u) * Math.PI) * 0.55,
     lx = -T.z * so,
     lz = T.x * so,
@@ -1511,7 +1530,7 @@ function railTick(dt) {
     sparks(t4, 10);
     AU.play("land", 0.25, 1.5);
   } else if (q.s <= 0 || q.s >= q.r.len) {
-    p.vel.copy(T).multiplyScalar(q.v * 1.05);
+    p.vel.copy(T).multiplyScalar(q.v * 1.05 + (q.r.cv || 0) * q.dir);
     p.vel.y = Math.max(p.vel.y, q.u > 0.5 ? 5.5 : 7.8);
     p.ast = pick([0, 1, 2, 3]);
     trick(q.u > 0.5 ? pick([0, 5]) : undefined);
@@ -3931,10 +3950,10 @@ function animP(dt, w, sp) {
         } else POSE.trick(r, 0, 0.1 + 0.9 * u, 0, 1);
         k = 36;
       } else if (q.u > 0.5) {
-        r.tag = "hang";
-        POSE.hang(r, G.time, q.ph, q.b);
-        r.pin = { b: B.haR, v: [0, HG / BIG, 0], r: 60 };
-        if (aiming && !melee && !p.block) {
+        const m = hangM(), am = aiming && !melee && !p.block;
+        r.tag = "hang" + (m === 3 ? 3 : "");
+        hangPose(r, m, G.time, q.ph, q.b, am || melee || p.block, BIG);
+        if (am && m !== 3) {
           r.limb(B.uaL, B.laL, [0.2, ay - 0.05, az], [-0.02, ay + r.recR, az]);
           r.aim1 = 1;
         }
@@ -4204,7 +4223,7 @@ function animP(dt, w, sp) {
   } else if (aiming) {
     r.tagA = "aim";
     if (G.time - (p.aup ?? -9) < 0.16) (k = Math.max(k, 62)), (r.soft = 1);
-    if (!(p.rail && p.rail.u > 0.5 && !fp)) {
+    if (!(p.rail && p.rail.u > 0.5 && !fp) || p.rail.ft) {
       const y = ay - (p.swapT > 0 ? p.swapT * 5 : 0) + (fp && p.sprint && p.aimT <= 0 ? -0.35 : 0);
       // one hand on the gun when she really runs, the other goes on pumping
       p.oh = !fp && walk && GN.pose === "pistol" && p.zm < 0.1 && mz > 0.3 && sp > (p.oh ? 6 : 7.4);

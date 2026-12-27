@@ -47,7 +47,7 @@ const ACT = [
   ["zoom", "Aim", "Mouse2", "Always right click", 1],
   ["jump", "Jump", "Space"],
   ["dash", "Dash", "ShiftLeft"],
-  ["slide", "Dive", "ControlLeft", "Slide. From high up: slam"],
+  ["slide", "Dive", "ControlLeft", "Slide. From high up: slam. Hanging: head down"],
   ["grab", "Hook", "KeyF", "Grinds rails. Press again to flip"],
   ["slash", "Slash", "Mouse3", "Two cuts a second"],
   ["block", "Block", "Mouse1", "Just in time sends it back, hold to guard"],

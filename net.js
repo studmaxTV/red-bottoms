@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 41,
+const VER = 42,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -390,7 +390,7 @@ const NET = {
             ? 13
             : p.rail
               ? p.rail.u > 0.5
-                ? 7
+                ? p.rail.ft ? 15 : 7
                 : p.rail.tk
                   ? 12
                   : 6
@@ -921,9 +921,8 @@ class Ghost extends Human {
       r.ff = r.fa = 0.9;
       free = false;
     } else if (st === 6) railDir(r, V3(vx, vy, vz), this.byaw), POSE.grind(r, this.t, u * 60);
-    else if (st === 7) {
-      POSE.hang(r, this.t, u * 90);
-      r.pin = { b: B.haR, v: [0, HG / this.sc, 0], r: 60 };
+    else if (st === 7 || st === 15) {
+      hangPose(r, hangHow(r, this.cfg.two, r.bl, st === 15), this.t, u * 90, 0, aim || sl || bk, this.sc);
       free = false;
     } else if (st === 10) {
       POSE.stand(r, this.t);
@@ -1029,7 +1028,7 @@ class Ghost extends Human {
       r.rot(B.spine, 0, 1, 0, tw * 17);
       r.rot(B.chest, 0, 1, 0, tw * 18);
     }
-    if (st !== 5 && st !== 8) r.rot(B.head, 1, 0, 0, -this.lp * 36);
+    if (st !== 5 && st !== 8 && st !== 15) r.rot(B.head, 1, 0, 0, -this.lp * 36);
     const GP = this.gn_;
     if (st === 9) {
       swing(r, -1, 4, 0.5);
@@ -1064,7 +1063,7 @@ class Ghost extends Human {
       r.tagA = "bat";
       batRide(r, !walk && on);
       kk = Math.max(kk, 30);
-    } else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14)$/.test(st) && stow(r, this.cfg)) kk = 34;
+    } else if (!bk && !rel && !(this.sh > 0) && !/^(6|7|8|9|12|13|14|15)$/.test(st) && stow(r, this.cfg)) kk = 34;
     if (sl && !this.ws) {
       this.odd = !this.odd;
       if (s[10] === 6) AU.play("whoosh", 0.6, 0.9, this.pos);

@@ -677,7 +677,7 @@ class Rig {
     for (const q of this.q) q.identity();
     this.off.set(0, 0, 0);
     this.flat = 1;
-    this.hook = this.tote = 0;
+    this.hook = this.tote = this.hgun = 0;
     this.pin = null;
     this.sup = null;
     this.tag = this.tagA = "";
@@ -937,7 +937,7 @@ class Rig {
       rt = 26;
     if (this.pin) {
       const P_ = this.pin,
-        h = this.hand(P_.b, _v, 0.9);
+        h = this.hand(P_.b, _v, P_.k ?? 0.9);
       wx = P_.v[0] - h.x;
       want = P_.v[1] - h.y;
       wz = P_.v[2] - h.z;
