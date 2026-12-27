@@ -1217,9 +1217,9 @@ function step(dt) {
     assist(dt);
     updP(dt);
     NV.t -= dt;
-    if (NV.t < 0) {
-      NV.t = 0.2;
-      navFlood(P.pos);
+    if (NV.t < 0 || NV.job) {
+      if (!NV.job) NV.t = 0.2;
+      navFlood(P.pos, 1600);
     }
     for (let i = EN.length - 1; i >= 0; i--) {
       const e = EN[i];

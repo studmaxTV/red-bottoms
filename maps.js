@@ -1725,13 +1725,13 @@ function skyInit(scene) {
     }),
   );
   W.sky.frustumCulled = false;
-  W.sky.renderOrder = -9;
+  W.sky.renderOrder = 9; // last of the solid things, so it is only worked out where nothing stands in front
   scene.add(W.sky);
 }
 function bake(Q, to) {
   for (const q in Q) {
     const cut = /crowd|fence|grate|graf|eye|win|glass|rose|gate|_c$/.test(q);
-    const m = mk(Q[q], W.tex[q], { side: cut || q === "_w" || q === "tile" || q === "bone" || q === "flesh" ? T3.DoubleSide : T3.FrontSide });
+    const m = mk(Q[q], W.tex[q], { side: cut || q === "_w" || q === "tile" || q === "bone" || q === "flesh" || (W.M && W.M.two && W.M.two.includes(q)) ? T3.DoubleSide : T3.FrontSide });
     m.own = 1;
     to.add(m);
   }
@@ -1758,10 +1758,10 @@ function spread(M, k) {
     if (b.thin) {
       const x = ((b.x0 + b.x1) / 2) * (K - 1),
         z = ((b.z0 + b.z1) / 2) * (K - 1);
-      b.x0 += x;
-      b.x1 += x;
-      b.z0 += z;
-      b.z1 += z;
+      if (b.x1 - b.x0 < 0.45) (b.x0 += x), (b.x1 += x);
+      else (b.x0 *= K), (b.x1 *= K);
+      if (b.z1 - b.z0 < 0.45) (b.z0 += z), (b.z1 += z);
+      else (b.z0 *= K), (b.z1 *= K);
     } else for (const n of ["x0", "x1", "z0", "z1"]) b[n] *= K;
     b.y0 *= Y;
     b.y1 *= Y;
@@ -1824,6 +1824,7 @@ function loadMap(scene, k) {
   RAILS[k] && RAILS[k]();
   spread(M, k);
   M.after && M.after();
+  FIXM[k] && FIXM[k]();
   finish(M);
   lampHooks();
   for (const q of W.cars) if (q.b1) q.b1.car = q;
@@ -2181,7 +2182,7 @@ function navInit() {
         }
       }
     });
-  Object.assign(NV, { L, at, inn, nx, nz, x0, z0, d: new Float32Array(L.length), nxt: new Int32Array(L.length), t: 0, from: -1 });
+  Object.assign(NV, { L, at, inn, nx, nz, x0, z0, d: new Float32Array(L.length), nxt: new Int32Array(L.length), d2: null, n2: null, job: null, t: 0, from: -1 });
 }
 function navAt(p, lift = 0.7) {
   const i = Math.floor(p.x - NV.x0),
@@ -2208,23 +2209,32 @@ function navAt(p, lift = 0.7) {
   return b;
 }
 // bucketed Dijkstra from the player outward; each node learns its next step
-function navFlood(p) {
-  const s = navAt(p);
-  if (s < 0) return;
-  NV.from = s;
-  const D = NV.d.fill(1e9),
-    X = NV.nxt.fill(-1),
-    Q = [];
+// n: do only this many steps now and carry on next time, so a big map never costs one long frame
+function navFlood(p, lim) {
+  let S = lim ? NV.job : null;
+  if (!S) {
+    const s = navAt(p);
+    if (s < 0) return;
+    if (!NV.d2) (NV.d2 = new Float32Array(NV.L.length)), (NV.n2 = new Int32Array(NV.L.length));
+    S = NV.job = { s, D: NV.d2.fill(1e9), X: NV.n2.fill(-1), Q: [], k: 0, m: 0 };
+    S.D[s] = 0;
+    S.Q[0] = [s];
+  }
+  const { D, X, Q } = S;
+  let left = lim || 1e9;
   const put = (n, d) => {
     const k = (d * 2) | 0;
     (Q[k] || (Q[k] = [])).push(n);
   };
-  D[s] = 0;
-  put(s, 0);
-  for (let k = 0; k < Q.length; k++) {
+  for (let k = S.k; k < Q.length; k++, S.m = 0) {
     const q = Q[k];
     if (!q) continue;
-    for (let m = 0; m < q.length; m++) {
+    for (let m = S.m; m < q.length; m++) {
+      if (left-- <= 0) {
+        S.k = k;
+        S.m = m;
+        return;
+      }
       const n = q[m],
         d = D[n];
       if (((d * 2) | 0) !== k) continue;
@@ -2240,4 +2250,10 @@ function navFlood(p) {
       }
     }
   }
+  NV.d2 = NV.d;
+  NV.n2 = NV.nxt;
+  NV.d = D;
+  NV.nxt = X;
+  NV.from = S.s;
+  NV.job = null;
 }

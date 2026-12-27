@@ -873,7 +873,7 @@ const stair = (x0, x1, z0, z1, a, y0, y1, t = "stone", base = 0) => {
     n = Math.max(4, Math.round(L / 0.62));
   for (let i = 0; i < n; i++) {
     const h = lerp(y0, y1, (i + 0.5) / n),
-      b = Math.max(base, h - 1.2);
+      b = base; // solid all the way down: nothing to see through and nothing to walk under
     if (h - b < 0.05) continue;
     a === "x" ? box(x0 + (L * i) / n, b, z0, L / n, h - b, z1 - z0, t, { nc: 1, cell: 9, m: 2 }) : box(x0, b, z0 + (L * i) / n, x1 - x0, h - b, L / n, t, { nc: 1, cell: 9, m: 2 });
   }

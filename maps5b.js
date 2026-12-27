@@ -149,6 +149,16 @@ const middle = () => {
     face("winAL", f, s * 4, -2.7, G7 + 1, 1.1, 2.6, { str: 1 });
     face("winAL", f, s * 4, 2.7, G7 + 1, 1.1, 2.6, { str: 1 });
   }
+  // corner stones, a belt above the doors and a hood over every face, so it is a tower and not a box
+  for (const x of [1, -1]) for (const z of [1, -1]) for (let i = 0, y = G7; y < 21.2; i++, y += 1.2) { if (y > 12 && y < 13.2) continue; const w = i % 2 ? 1.1 : 1.6, d = i % 2 ? 1.6 : 1.1; box(x > 0 ? 4.18 - w : -4.18, y, z > 0 ? 4.18 - d : -4.18, w, Math.min(1.12, 21.4 - y), d, "stone", { m: 2, cell: 9, nc: 1 }); }
+  for (const s of [1, -1]) {
+    box(-4.3, 11.2, s > 0 ? 4 : -4.3, 8.6, 0.35, 0.3, "stone", { m: 2, cell: 9, nc: 1 });
+    box(s > 0 ? 4 : -4.3, 11.2, -4, 0.3, 0.35, 8, "stone", { m: 2, cell: 9, nc: 1 });
+    for (let i = -2; i <= 2; i++) {
+      box(i * 1.9 - 0.25, 20.9, s > 0 ? 4 : -4.8, 0.5, 0.6, 0.8, "stone", { m: 2, cell: 9, nc: 1 });
+      box(s > 0 ? 4 : -4.8, 20.9, i * 1.9 - 0.25, 0.8, 0.6, 0.5, "stone", { m: 2, cell: 9, nc: 1 });
+    }
+  }
   // both hands on twelve
   for (const s of [1, -1]) for (const [w, l] of [[0.2, 2.6], [0.32, 1.8]]) {
     box(-w / 2, 17.2, s * 4.22 - 0.05, w, l, 0.1, "_w", { tint: Ink, nc: 1, cell: 9 });
@@ -305,10 +315,10 @@ const crooked = () => {
   hut(-48, -48, 11, 10, 6.8, "x", 3.6, "brickB", -0.6);
   turret(-31.5, -46, 1.9, 12, 1, { l: 1.4 });
   // outside stairs to the eaves
-  K.stair(-14, -12, -25, -15, "z", 0, 5.9, "wood", { thin: 0.5, base: 0 });
+  K.stair(-14, -12, -25, -15, "z", 0, 5.9, "wood", { base: 0 });
   pipe([[-11.9, 0.95, -25], [-11.9, 6.8, -15]], RT[1], { post: 0 });
   box(-14, 5.7, -15, 2, 0.2, 2, "plank", { m: 1 });
-  K.stair(-37, -35, -48, -38, "z", 6.5, 0, "wood", { thin: 0.5, base: 0 });
+  K.stair(-37, -35, -48, -38, "z", 6.5, 0, "wood", { base: 0 });
   pipe([[-34.9, 7.4, -48], [-34.9, 0.95, -38]], RT[1], { post: 0 });
   // market, with cloth you can jump on
   stall(-44.5, -35.4, 4.4, 2.6, 1);
@@ -599,26 +609,26 @@ MAPS.cross = {
     }
     // the edge of town: a wall, and what looks over it
     for (const s of [1, -1]) {
-      for (const [a, b, q] of s > 0 ? [[-56, 0, 2], [0, 56, 3]] : [[-56, 0, 1], [0, 56, 0]]) box(a, 0, s > 0 ? 54 : -56, b - a, 6, 2, q === 0 ? "brick" : "stone", { m: 3, cell: 9, tint: TT[q] });
-      for (const [a, b, q] of s > 0 ? [[-54, 0, 0], [0, 54, 3]] : [[-54, 0, 1], [0, 54, 2]]) box(s > 0 ? 54 : -56, 0, a, 2, 6, b - a, q === 0 ? "brick" : "stone", { m: 3, cell: 9, tint: TT[q] });
+      for (const [a, b, q] of s > 0 ? [[-56, 0, 2], [0, 56, 3]] : [[-56, 0, 1], [0, 56, 0]]) box(a, 0, s > 0 ? 54 : -56, b - a, 9.5, 2, q === 0 ? "brick" : "stone", { m: 3, cell: 9, tint: TT[q] });
+      for (const [a, b, q] of s > 0 ? [[-54, 0, 0], [0, 54, 3]] : [[-54, 0, 1], [0, 54, 2]]) box(s > 0 ? 54 : -56, 0, a, 2, 9.5, b - a, q === 0 ? "brick" : "stone", { m: 3, cell: 9, tint: TT[q] });
     }
     for (let i = 0; i < 28; i++) {
       const s = i % 4, a = -48 + ((i >> 2) + 0.5) * 14 + sr(-2, 2), w = sr(8, 11), q = s === 0 ? [a, 57] : s === 1 ? [a, -57 - w] : s === 2 ? [-57 - w, a] : [57, a],
         X = q[0] + w / 2, Z = q[1] + w / 2, k = X > 0 ? (Z > 0 ? 3 : 0) : Z > 0 ? 2 : 1, f = "snew"[s];
       if (k === 0) {
-        const h = sr(14, 22);
+        const h = sr(16, 23);
         box(q[0], 0, q[1], w, h, w, sp(["brick2", "brick"]), { m: 3, cell: 7, nc: 1, tint: TT[0] });
-        windows(q[0], q[1], w, w, h, 7, 3, f);
+        windows(q[0], q[1], w, w, h, 10.2, 3, f);
       } else if (k === 3) {
         const h = sr(13, 20);
         cyl(X, 0, Z, w * 0.4, h, 9, "brickB", { uw: 0.9, vh: h / 3, tint: TT[3] });
         W.rnd.pop();
         cone(X, h, Z, w * 0.58, w, 9, "tile", { tint: DYE[3].tile, uw: 0.6, vh: 3, lx: sr(-1, 1) });
-        for (const y of [8, 11.4]) face("winAL", f, f === "s" ? Z - w * 0.4 : f === "n" ? Z + w * 0.4 : f === "e" ? X + w * 0.4 : X - w * 0.4, f === "s" || f === "n" ? X : Z, y, 1.2, 1.9);
+        for (const y of [10.6]) face("winAL", f, f === "s" ? Z - w * 0.4 : f === "n" ? Z + w * 0.4 : f === "e" ? X + w * 0.4 : X - w * 0.4, f === "s" || f === "n" ? X : Z, y, 1.2, 1.9);
       } else {
-        const h = k === 1 ? sr(9, 14) : sr(5, 8);
+        const h = k === 1 ? sr(13, 16) : sr(10, 12);
         box(q[0], 0, q[1], w, h, w, k === 1 ? "brickB" : "dark", { m: 3, cell: 7, nc: 1, tint: TT[k] });
-        windows(q[0], q[1], w, w, h, 6.4, 3, f, 1);
+        windows(q[0], q[1], w, w, h, 10, 3, f, 1);
         cone(X, h - 0.2, Z, w * 0.8, k === 1 ? sr(7, 11) : sr(9, 15), 4, "tile", { tint: DYE[k].tile, lx: sr(-3, 3), uw: 2, vh: 4 });
       }
     }
