@@ -878,7 +878,7 @@ function rescue(dt) {
   const p = P.pos, B = W.b;
   if (SAFE.map !== W.map) (SAFE.map = W.map), (SAFE.bad = 0), SAFE.p.set(W.M.spawn[0], 3, W.M.spawn[1]);
   if (!P.alive || P.rail || P.grab || DU || !B) return void (SAFE.bad = 0);
-  const inn = (r) => near(p.x, p.z).some((b) => p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r && p.y + 1.2 > b.y0 && p.y + 0.5 < b.y1),
+  const inn = (r) => near(p.x, p.z).some((b) => p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r && p.y + 1.2 > b.y0 && p.y + 0.5 < b.y1) || W.ramps.some((c) => inR(c, p.x, p.z) && p.y >= c.b - 0.3 && rampY(c, p.x, p.z) - p.y > 0.65),
     out = !(p.x > B[0] && p.x < B[1] && p.z > B[2] && p.z < B[3]);
   // a slot: walls on both sides of her, too narrow to be a place
   const shut = () => [[1, 0], [0, 1]].every(([x, z]) => [1, -1].every((g) => ray(chest(), V3(x * g, 0, z * g), 0.9).hit));
@@ -1317,6 +1317,8 @@ function railNext(q, T) {
     go = w.lengthSq() > 0.05 ? w.clone().normalize().multiplyScalar(0.6).addScaledVector(f, 0.6) : f;
   let b = null,
     st = null,
+    cn = null,
+    cd = -9,
     bd = 0.3;
   for (const r of W.rails) {
     if (r === q.r || E.x < r.b[0] - 1 || E.x > r.b[1] + 1 || E.z < r.b[2] - 1 || E.z > r.b[3] + 1) continue;
@@ -1332,13 +1334,16 @@ function railNext(q, T) {
       if (on < -0.75) continue;
       const v = (t.x * go.x + t.z * go.z) * 1 + on * 0.35 - d * 0.15 + (left > 3 ? 0.1 : 0);
       if (on > 0.8 && !st) st = { r, s, dir };
+      // two lines that meet in a corner are one line: she follows it round without being steered
+      const cv = on + Math.min(left, 12) * 0.04 - d * 0.3;
+      if (!r.edge && !q.r.edge && on > -0.74 && left > 2 && cv > cd) (cd = cv), (cn = { r, s, dir });
       if (v > bd) {
         bd = v;
         b = { r, s, dir };
       }
     }
   }
-  return b || st;
+  return b || st || cn;
 }
 function railTick(dt) {
   const p = P;

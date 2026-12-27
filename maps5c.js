@@ -536,12 +536,7 @@ more("thorn", () => {
 });
 more("vein", () => {
   // (built small: 1.25 and 1.125 afterwards) spines to ride on the outer islands, bone paths to the corners so the men there can come
-  const hoop = (P, r = 0.2) => sweep(P, [r].concat(Array(20).fill(r)), "bone", { n: 14 });
   for (const s of [1, -1]) {
-    hoop([[-5.4, 0.4, s * 27.6], [-3.4, 1.5, s * 26.4], [0, 2.1, s * 25.8], [3.4, 1.5, s * 26.4], [5.4, 0.4, s * 27.6]]);
-    hoop([[s * 5.2, 0.4, s * 19.2], [s * 4.6, 1.4, s * 22], [s * 4.4, 1.4, s * 26], [s * 5, 0.4, s * 28.8]], 0.16);
-    hoop([[-4.4, 0, s * 9.6], [-2.4, 0.95, s * 9], [2.4, 0.95, s * 9], [4.4, 0, s * 9.6]], 0.16);
-    hoop([[s * 24, 1.2, -5.2], [s * 24.6, 2.3, -2.4], [s * 24.6, 2.3, 2.4], [s * 24, 1.2, 5.2]], 0.18);
     box(s * -3.4 - 0.8, 0.4, s * 24.4 - 0.5, 1.6, 1.2, 1, "bone", { m: 2, top: "flesh" });
     for (const q of [1, -1]) {
       const y = s < 0 ? (q < 0 ? 2.6 : 2) : q < 0 ? 2 : 2.8;
@@ -549,7 +544,6 @@ more("vein", () => {
       const A_ = [s * 22.4, 1.2, q * 6.9], B_ = [s * 22.4, y, q * 15.6];
       for (let i = 0; i < 9; i++) { const f = (i + 0.5) / 9, yy = lerp(A_[1], B_[1], f), z = lerp(A_[2], B_[2], f); box(s * 22.4 - 1.25, yy - 0.3, z - 0.42, 2.5, 0.3, 0.84, "bone", { nc: 1, m: 2, cell: 9 }); }
       for (const g of [1, -1]) { bar([s * 22.4 + g * 1.3, A_[1] + 0.1, A_[2]], [s * 22.4 + g * 1.3, B_[1] + 0.1, B_[2]], 0.12, [0.95, 0.85, 0.74]); own(); }
-      hoop([[s * 17.4, y, q * 22.6], [s * 19, y + 1.2, q * 21.4], [s * 21, y + 1.2, q * 19.4], [s * 22.6, y, q * 17.6]], 0.15);
     }
   }
 });

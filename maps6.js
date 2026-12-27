@@ -42,6 +42,31 @@ const crown = (x, y, z, r, top, o = {}) => {
   rimRail(x, y + 0.06, z, r + 0.02, 18);
   if (top > y + 3) for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; K.links([x + cos(a) * r * 0.9, y, z + sin(a) * r * 0.9], [x + cos(a) * 0.25, top, z + sin(a) * 0.25], 0.34, 0, CH, { no: 1 }); }
 };
+// one closed line, all the way round and back into itself. Where something stands in its way it climbs over it
+const circuit = (P, o = {}) => {
+  const { n = 220, r = 0.1, t = RED, up = 1.1, wide = 0.7, drape = 1 } = o, m = P.length, L = [];
+  const cr = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u);
+  for (let i = 0; i < n; i++) { const g = (i / n) * m, k = Math.floor(g), u = g - k, q = (j) => P[(k + j + m) % m]; L.push([0, 1, 2].map((x) => cr(q(-1)[x], q(0)[x], q(1)[x], q(2)[x], u))); }
+  if (drape) {
+    const top = L.map((p) => {
+      let y = -99;
+      for (const b of W.col) if (!b.edge && !b.mv && b.y1 < 40 && p[0] > b.x0 - wide && p[0] < b.x1 + wide && p[2] > b.z0 - wide && p[2] < b.z1 + wide && b.y0 < p[1] + 1.9 && b.y1 > p[1] - up) y = Math.max(y, b.y1 + up);
+      for (const c of W.ramps) if (inR(c, p[0], p[2])) { const h = rampY(c, p[0], p[2]); if (h > p[1] - up && c.b < p[1] + 1.9) y = Math.max(y, h + up); }
+      return y;
+    });
+    // it starts to climb well before the wall, and comes down as gently
+    const w = Math.max(3, Math.round(n / 26)), hi = L.map((p, i) => { let y = p[1]; for (let k = -w; k <= w; k++) y = Math.max(y, top[(i + k + n) % n]); return y; });
+    for (let z = 0; z < 14; z++) {
+      const low = L.map((p, i) => { let y = 0, c = 0; for (let k = -w; k <= w; k++) { const g = 1 + cos((k / (w + 1)) * PI); y += hi[(i + k + n) % n] * g; c += g; } p[1] = y / c; return Math.max(0, top[i] - p[1]); });
+      if (Math.max(...low) < 0.05) break;
+      for (let i = 0; i < n; i++) if (low[i] > 0) for (let k = -w; k <= w; k++) hi[(i + k + n) % n] += (low[i] * 1.5) / w;
+    }
+  }
+  L.push(L[0].slice());
+  tubeq(L, r, "_w", { tint: t }, 5); rail(L);
+  const q = W.rails[W.rails.length - 1]; q[o.held ? "held" : "legs"] = 1; q.ck = 1;
+  return L;
+};
 const links = (a, b, sag = 1.4, s = 0.5) => K.links(a, b, s, sag, CH);
 const hook = (x, y, z) => { const B = W.col; if (!free(x, y - 1, z, B, 0.6)) return; const H = W.hang; W.hang = null; chain(x, y, z, y + 5); W.hang = H; };
 const hooks = (n, rx, rz, y, a0 = 0.3) => { for (let i = 0; i < n; i++) { const a = a0 + (i / n) * TAU; hook(cos(a) * rx, y + (i % 2) * 1.6, sin(a) * rz); } };
@@ -54,12 +79,15 @@ more("shoes", () => {
 // ================================================================ Lantern Shrine: something very long sleeps round the outside of the garden. It touches nothing. Ride its back
 more("shrine", () => {
   const P = [], N = 64, SC = [0.62, 0.03, 0.06], E = 0.62, so = (v) => Math.sign(v) * Math.pow(abs(v), E);
-  // once round, well outside every island, up out of the water and high over the far side
-  for (let i = 0; i <= N; i++) { const f = i / N, a = PI * 0.62 + f * TAU * 0.93; P.push([so(cos(a)) * 29.5, -1.6 + 9.4 * Math.sin(Math.min(1, f * 1.15) * PI * 0.5) + 1.5 * sin(f * 19) * f, -2 + so(sin(a)) * 34]); }
-  const S = K.smooth(P, 210), R = S.map((_, i) => 1.15 * Math.min(1, 0.1 + i / 46));
+  // once round and back into its own mouth, well outside every island: low where the side islands are, high over the gate and the hall
+  const at0 = (f) => { const a = PI * 0.62 + f * TAU; return [so(cos(a)) * 29.5, 4.6 - 2.5 * cos(2 * a) + 0.35 * sin(a * 7), -2 + so(sin(a)) * 34]; };
+  for (let i = 0; i <= N; i++) P.push(at0((i / N) * 0.955));
+  const S = K.smooth(P, 210), R = S.map((_, i) => 1.15 * Math.min(1, 0.22 + i / 50));
   tubeq(S, R, "tile", { tint: [1.9, 0.12, 0.16] }, 10);
-  const back = S.map((p, i) => [p[0], p[1] + R[i] + 0.08, p[2]]).filter((p, i) => i % 3 === 0 && p[1] > 0.6);
-  tubeq(K.smooth(back, 200), 0.07, "_w", { tint: [1.4, 0.9, 0.3] }, 4); rail(K.smooth(back, 200)); W.rails[W.rails.length - 1].legs = 1;
+  { // the gold line on its back runs on over the head and down onto the tail
+    const L = []; for (let i = 0; i <= 200; i++) { const f = i / 200, p = at0(f % 1), g = f / 0.955, h = g < 1 ? 1.15 * Math.min(1, 0.22 + (g * 209) / 50) : 0, u = f > 0.94 ? sst((f - 0.94) / 0.06) : 0; L.push([p[0], p[1] + lerp(f > 0.9 ? 1.15 + 1.1 * sst(Math.min(1, (f - 0.9) / 0.04)) : h, 0.253, u) + 0.08, p[2]]); }
+    L[200] = L[0].slice(); tubeq(L, 0.07, "_w", { tint: [1.4, 0.9, 0.3] }, 4); rail(L); const q = W.rails[W.rails.length - 1]; q.legs = 1; q.ck = 1;
+  }
   for (let i = 4; i < S.length - 3; i += 2) {
     const p = S[i], q = S[i + 1], d = V3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = V3().crossVectors(d, UP).normalize(), r = R[i];
     for (const g of [1, -1]) tubeq([[p[0] + s.x * r * g * 0.75, p[1] + r * 0.6, p[2] + s.z * r * g * 0.75], [p[0] + s.x * r * g * 1.35 - d.x * 0.7, p[1] + r * 1.5, p[2] + s.z * r * g * 1.35 - d.z * 0.7]], [0.26, 0.01], "_w", { tint: BONE }, 4);
@@ -111,6 +139,11 @@ more("keep", () => {
   for (const s of [1, -1]) crown(s * 14.6, 7.6, 0, 2.3, 17);
   hooks(4, 15.4, 15.4, 8.4, 0.785);
 });
+// ================================================================ the towns: one power line goes over all the roofs and comes back to where it began
+more("roofs", () => circuit([[-4.5, 8, -26.5], [3, 7, -27.5], [14, 8, -25], [17, 9, -10], [18, 9.4, 4], [16, 8.6, 18], [6, 8, 25], [-7, 8, 25], [-10, 8, 16], [-17, 8, 3], [-13, 8, -14]], { t: IRON, r: 0.08, held: 1 }));
+more("hollow", () => circuit([[-7, 7, -24], [1, 6, -21], [16, 7, -24], [21, 6.6, -8], [20, 6.6, 9], [13, 7, 20], [0, 6, 22], [-13, 7, 21], [-11, 7, 10], [-13, 7, -8]], { t: IRON, r: 0.08, held: 1 }));
+more("yard", () => circuit([[-15, 6, -20], [0, 5, -20.6], [15, 6, -20], [23.4, 6, -8], [22, 5.4, 4], [14, 6, 12], [0, 5, 13], [-14, 6, 12], [-22, 5.4, 4], [-23.4, 6, -8]], { t: IRON, r: 0.08, held: 1 }));
+more("lowride", () => { for (const z of [-30, 31]) cable([-10.6, 9.6, z], [10.6, 9.6, z], 1.2, 1); });
 // ================================================================ The Block: a dead radio mast in the middle, and every roof hangs off it
 more("block", () => {
   const H = 17, w = (y) => lerp(1.5, 0.35, y / H), X = 0, Z = 4;
@@ -173,7 +206,7 @@ MAPS.freeway = {
     for (const s of [1, -1]) { quad("_w", [s * 5.6 - 0.08, 0.02, 19], [0.16, 0, 0], [0, 0, -38], [0, 1, 0], 1, 1, { tint: [1.3, 0.08, 0.1], cell: 3 }); quad("_w", [-19, 0.02, s * 5.6 + 0.08], [38, 0, 0], [0, 0, -0.16], [0, 1, 0], 1, 1, { tint: [1.3, 0.08, 0.1], cell: 3 }); }
     quad("pool", [-2.4, 0.025, 2.4], [4.8, 0, 0], [0, 0, -4.8], [0, 1, 0], 1, 1, { em: 1.1 }); quad("grate", [-2.6, 0.05, 2.6], [5.2, 0, 0], [0, 0, -5.2], [0, 1, 0], 4, 4, {});
     // four corners, each the last one turned by a quarter
-    const TT = [[2, 1, 0, 3, 0], [1, 0, 4, 2, 3], [1, 3, 0, 1, 4], [3, 2, 1, 2, 1]];
+    const CK = [], TT = [[2, 1, 0, 3, 0], [1, 0, 4, 2, 3], [1, 3, 0, 1, 4], [3, 2, 1, 2, 1]];
     for (let q = 0; q < 4; q++) {
       const c = [1, 0, -1, 0][q], s = [0, 1, 0, -1][q], R = (x, z) => [x * c - z * s, x * s + z * c], ax = (a) => (q % 2 ? (a === "x" ? "z" : "x") : a), t = TT[q];
       const C = (x, y, z, a, k, o) => { const p = R(x, z); cont(p[0], y, p[1], ax(a), k, o); }, rr = (P, r, k, n) => ride(P.map((p) => { const v = R(p[0], p[2]); return [v[0], p[1], v[1]]; }), r, k, n);
@@ -187,13 +220,15 @@ MAPS.freeway = {
       // what somebody sprayed on them
       if (q % 2 === 0) { const p = R(8.2 - W_ / 2, -10.4); face("graf", q ? "e" : "w", p[0], p[1], 0.35, 5.4, 2, { off: 0.02 }); } else { const p = R(13.4, -5 + W_ / 2); face("graf", q === 1 ? "w" : "e", p[0], p[1], 0.5, 4, 1.6, { off: 0.02 }); }
       // from the lane up the corner, over the stack, and out to the crane
-      rr([[2.6, 1, -18.6], [6.4, 1.8, -18.4], [11, 4.4, -19.8], [18, 8.9, -20.4], [20.4, 10.2, -17], [20.2, 10.6, -9], [17.4, 10.8, -3], [12.4, 11.2, -1.2]], 0.1, RED, 90);
+      for (const p of [[2.6, 1.2, -18.6], [6.4, 1.8, -18.4], [11, 4.4, -19.8], [18, 8.9, -20.2], [20.2, 10, -17], [20.3, 8.2, -10], [19.8, 4, -4]]) { const v = R(p[0], p[2]); CK.push([v[0], p[1], v[1]]); }
       const l = R(19.8, -19.8); tubeq([[l[0], 0, l[1]], [l[0], 12.6, l[1]]], 0.16, "_w", { tint: IRON }, 5); const e = R(18.8, -18.8); box(e[0] - 0.7, 12.2, e[1] - 0.7, 1.4, 0.4, 1.4, "_w", { tint: [2.2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9, u: 1 }); W.halo.push([e[0], 12, e[1], [1.6, 1, 0.5]]);
       const h = R(12.6, -9.2); hook(h[0], 8.6, h[1]); const g = R(5.4, -2.2); hook(g[0], 6.6, g[1]);
       // the wall: more boxes than anybody will ever come for
       for (let i = 0; i < 6; i++) for (let y = 0; y < 3; y++) { const v = R(-18.2 + i * 7.3, -B - 1.5), k = Math.floor(sr(5)); if (y === 2 && sr() < 0.35) continue; cont(v[0] + (q % 2 ? 0 : sr(-0.2, 0.2)), y * H_, v[1], ax("x"), k, { nc: 1 }); }
     }
-    // the crane: four legs, a cab nobody comes down from, a coil round it
+    // the line round the yard: up over every corner stack, down to the floor between them, and never an end
+    circuit(CK, { held: 1, drape: 0, n: 240 });
+    // the crane: four legs, a cab nobody comes down from
     for (const a of [1, -1]) for (const b of [1, -1]) { tubeq([[a * 3.1, 0, b * 3.1], [a * 1.5, 12.4, b * 1.5]], 0.2, "_w", { tint: RED }, 5); for (let i = 0; i < 3; i++) col(a * lerp(3.1, 1.5, i / 3) - 0.22, i * 4.1, b * lerp(3.1, 1.5, i / 3) - 0.22, a * lerp(3.1, 1.5, i / 3) + 0.22, i * 4.1 + 4.1, b * lerp(3.1, 1.5, i / 3) + 0.22, { nog: 1, thin: 1 }); }
     for (let i = 0; i < 5; i++) { const y = 1.6 + i * 2.1, p = lerp(3.1, 1.5, y / 12.4), q = lerp(3.1, 1.5, (y + 2.1) / 12.4); for (const g of [1, -1]) { tubeq([[-p, y, g * p], [q, y + 2.1, g * q]], 0.07, "_w", { tint: IRON }, 3); tubeq([[g * p, y, p], [g * q, y + 2.1, -q]], 0.07, "_w", { tint: IRON }, 3); } }
     box(-3.4, 12.2, -3.4, 6.8, 0.35, 6.8, "metal", { m: 2, top: "grate", mt: 1 });
