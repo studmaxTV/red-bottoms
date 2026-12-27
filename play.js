@@ -522,8 +522,9 @@ const GIFTS = {
   skin: { g: "Double style", l: "Pills", m: "skullshot" },
 };
 const has = (k) => P.gifts.includes(k),
-  dashMax = () => (has("shadow") ? 3 : 2),
-  djMax = () => (has("wings") ? 2 : 1),
+  // one dash and one jump. A full turn in the air is the second jump (spinTick)
+  dashMax = () => (has("shadow") ? 2 : 1),
+  djMax = () => (has("wings") ? 1 : 0),
   hpMax = () => (has("heart") ? 70 : 100);
 function dress() {
   const r = RG;
@@ -981,6 +982,34 @@ function doJump() {
   }
   return false;
 }
+// a full turn in the air lifts her, once until she touches something again. Either way round, and fast enough to mean it
+function spinTick(dt) {
+  const p = P,
+    d = wrapA(p.yaw - (p.spY ?? p.yaw));
+  p.spY = p.yaw;
+  if (p.ground || p.rail || p.grab || p.wallT > 0 || p.airT < 0.03) return void ((p.spA = 0), (p.spun = 0), (p.spT = 0));
+  if (p.spun || p.sigA || p.stunT > 0 || p.dashT > 0 || p.gp > 0) return void (p.spA = 0);
+  if (d * p.spA < 0 && Math.abs(d) > 0.01) (p.spA = 0), (p.spT = 0);
+  p.spA = (p.spA || 0) + d;
+  p.spT = (p.spT || 0) + dt;
+  // slower than a turn in about a second is only looking around
+  if (p.spT > 0.12 && Math.abs(p.spA) / p.spT < 5.6) (p.spA = d), (p.spT = dt);
+  if (Math.abs(p.spA) < 6.0) return;
+  p.spun = 1;
+  p.spA = 0;
+  p.vel.y = Math.max(p.vel.y, 0) * 0.25 + 10.4;
+  p.airT = Math.min(p.airT, 1);
+  p.hang = Math.max(p.hang, 0.5);
+  if (p.aimT <= 0 && !p.slash) trick(pickT([2, 3, 6]));
+  squash(4.5);
+  FXV.ab = 1;
+  const c = chest();
+  ring(c, 1.9, [1, 0.12, 0.16], 0.28, 0);
+  ring(p.pos, 1.4, [1, 0.5, 0.3], 0.22);
+  AU.play("whoosh", 0.75, 1.25);
+  AU.play("jump", 0.5, 1.35);
+  style("360", 30);
+}
 function doDash() {
   if (P.dashCd > 0 || P.dashN <= 0 || P.stunT > 0 || P.rail) return;
   let w = wish();
@@ -1071,8 +1100,7 @@ function canHang(r, s, dir) {
   return true;
 }
 // ---------------------------------------------------------------- grab: throw the blade at the nearest rail, wire, chain or wall and let it pull you in
-const GR_ = 18,
-  gv = V3(),
+const gv = V3(),
   gw = V3();
 function railNear(r, o) {
   let bd = 1e9,
@@ -1093,78 +1121,63 @@ function railNear(r, o) {
   }
   return [Math.sqrt(bd), bs];
 }
-// F goes where you look. How far off the crosshair a thing can be, in radians: tight up close, tighter far away
-const hookCone = (l) => clamp(0.3 - l * 0.0105, 0.105, 0.25);
-// the spot on a rail closest to the line of sight
-function railLook(r, o, f) {
-  let ba = 9,
-    bs = 0,
-    n = 0;
-  for (let i = 0; i < r.p.length - 1; i++) {
-    const a = r.p[i],
-      l = r.L[i + 1] - r.L[i];
-    n = Math.min(24, Math.ceil(l / 0.7));
-    for (let j = 0; j <= n; j++) {
-      gv.lerpVectors(a, r.p[i + 1], j / n).sub(o);
-      const d = gv.length();
-      if (d > GR_ || d < 0.8) continue;
-      const g = Math.acos(clamp(gv.dot(f) / d, -1, 1)) + d * 0.002;
-      if (g < ba) {
-        ba = g;
-        bs = r.L[i] + (l * j) / n;
-      }
-    }
-  }
-  return [ba, bs];
-}
+// F takes the nearest thing in front of her. Close by she may look well past it, further off she has to face it
+const HR = 11,
+  hookCone = (l) => lerp(1.2, 0.62, clamp((l - 2) / 7, 0, 1));
 // pillars, posts and trunks: nothing to climb, nothing to run along
 // the round towers of the garden and the keep count as well
 const slim = (b) => b.rd || (b.x1 !== undefined && W.rnd && W.rnd.some((c) => Math.abs((b.x0 + b.x1) / 2 - c[0]) < 0.2 && Math.abs((b.z0 + b.z1) / 2 - c[1]) < 0.2 && b.x1 - b.x0 < c[2] * 2.3 && b.x1 - b.x0 > c[2] * 1.2)) || (b.x1 !== undefined && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 1.35);
+const _gc = [];
 function findGrab() {
   const p = P,
     f = aimDir(V3()),
-    o = fpv() || state !== "play" ? chest() : V3().copy(CAM.position).addScaledVector(f, Math.max(0, P.camD || 0)),
     me = chest(),
-    v = wish();
+    v = wish(),
+    C = _gc;
   if (v.lengthSq() < 0.05) v.copy(f).setY(0).normalize();
-  let b = null,
-    bd = 1e9;
-  const put = (q, to, bias) => {
-    const d = gv.subVectors(to, o),
-      l = d.length();
-    if (l > GR_ || l < 0.6 || me.distanceToSquared(to) < 0.8) return;
-    const an = Math.acos(clamp(d.dot(f) / l, -1, 1));
-    if (an > hookCone(l) + (q.k === "chain" ? 0.05 : 0)) return;
-    const s = an * 30 + l * 0.12 + bias;
-    if (s < bd) {
-      const e = gw.subVectors(to, me).normalize();
-      if (los(me, V3().copy(to).addScaledVector(e, -0.35))) {
-        bd = s;
-        b = Object.assign(q, { at: to.clone(), l: me.distanceTo(to) });
-      }
-    }
+  C.length = 0;
+  // how far, and a little for how far off to the side
+  const put = (x, y, z, far, q) => {
+    gv.set(x - me.x, y - me.y, z - me.z);
+    const l = gv.length();
+    if (l > HR || l < 0.9) return;
+    const an = Math.acos(clamp(gv.dot(f) / l, -1, 1));
+    if (an < hookCone(l)) C.push({ s: l * (1 + an * 0.45) + far, x, y, z, q });
   };
   for (const r of W.rails) {
-    if ((r === p.gr0 && G.time - p.grT < 0.35) || o.x < r.b[0] - GR_ || o.x > r.b[1] + GR_ || o.z < r.b[2] - GR_ || o.z > r.b[3] + GR_) continue;
-    let [an, s] = railLook(r, o, f);
-    if (an > 0.36) continue;
-    const T = railT(r, s, V3()),
-      q = T.x * v.x + T.z * v.z,
-      vv = p.vel.x * T.x + p.vel.z * T.z,
-      dir = Math.abs(q) > 0.12 ? Math.sign(q) : Math.abs(vv) > 2 ? Math.sign(vv) : 1;
-    s = clamp(s, 0.2, r.len - 0.2);
-    railP(r, s, gw);
-    const up = gw.y > p.pos.y + 1.5 && canHang(r, s, dir) ? 1 : 0;
-    put({ k: "rail", r, s, dir, u: up }, gw.clone(), r.edge ? 1.2 : -1);
+    if ((r === p.gr0 && G.time - p.grT < 0.35) || (p.rail && r === p.rail.r) || me.x < r.b[0] - HR || me.x > r.b[1] + HR || me.z < r.b[2] - HR || me.z > r.b[3] + HR) continue;
+    const n0 = C.length;
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const a = r.p[i], c = r.p[i + 1], l = r.L[i + 1] - r.L[i], n = Math.min(40, Math.ceil(l / 0.6));
+      for (let k = i ? 1 : 0; k <= n; k++) {
+        const u = k / n;
+        put(lerp(a.x, c.x, u), lerp(a.y, c.y, u), lerp(a.z, c.z, u), r.edge ? 1.5 : 0, { r, s: r.L[i] + l * u });
+      }
+    }
+    // only the three best spots of each rail: the nearest may be behind a wall
+    if (C.length > n0 + 3) C.splice(n0, C.length - n0, ...C.slice(n0).sort((a, b) => a.s - b.s).filter((_, i) => i === 0 || i === 3 || i === 7));
   }
-  for (const c of W.chains) if (c.cd <= 0) put({ k: "chain", c }, V3(c.x, c.y, c.z), -1.5);
-  const h = ray(me, f, 12),
+  for (const c of W.chains) if (c.cd <= 0) put(c.x, c.y, c.z, -0.5, { c });
+  const h = ray(me, f, 7),
     H = h.hit;
-  if (h.t < 12 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6) {
-    const n = V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0);
-    put({ k: "wall", n, b: H.b }, me.clone().addScaledVector(f, h.t - 0.45), 3.5);
+  if (h.t < 7 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6)
+    C.push({ s: h.t + 4, x: me.x + f.x * (h.t - 0.45), y: me.y + f.y * (h.t - 0.45), z: me.z + f.z * (h.t - 0.45), q: { b: H.b, n: V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0) } });
+  C.sort((a, b) => a.s - b.s);
+  for (const c of C) {
+    const to = V3(c.x, c.y, c.z);
+    if (!los(me, gw.copy(to).addScaledVector(gv.subVectors(to, me).normalize(), -0.35).clone())) continue;
+    const l = me.distanceTo(to), q = c.q;
+    if (q.c) return { k: "chain", c: q.c, at: to, l };
+    if (q.n) return { k: "wall", n: q.n, b: q.b, at: to, l };
+    const T = railT(q.r, q.s, V3()),
+      w = T.x * v.x + T.z * v.z,
+      vv = p.vel.x * T.x + p.vel.z * T.z,
+      dir = Math.abs(w) > 0.12 ? Math.sign(w) : Math.abs(vv) > 2 ? Math.sign(vv) : 1,
+      s = clamp(q.s, 0.2, q.r.len - 0.2);
+    railP(q.r, s, to);
+    return { k: "rail", r: q.r, s, dir, u: to.y > p.pos.y + 1.5 && canHang(q.r, s, dir) ? 1 : 0, at: to, l };
   }
-  return b;
+  return null;
 }
 function doGrab() {
   const p = P;
@@ -1261,7 +1274,7 @@ function grabTick(dt) {
       p.az = tz * s - g.n.z * 0.25;
       AU.play("land", 0.4, 1.2);
       squash(-4);
-    } else p.vel.set(g.v0.x, 2, g.v0.z);
+    } else (p.vel.set(g.v0.x, 2, g.v0.z), (p.chQ = 0.3));
   }
 }
 // a small red hook where F would take you
@@ -3178,6 +3191,7 @@ function updP(dt) {
       p.jb -= dt;
       if (doJump()) p.jb = 0;
     }
+    spinTick(dt);
     if (I.dash) {
       I.dash = 0;
       doDash();
@@ -3270,10 +3284,9 @@ function updP(dt) {
     // slide: as long as the key is held
     if (!I.slide) p.noSl = 0;
     // hold it in the air: she comes down like a hammer. Let go before the floor and she only drops
-    if (p.ground) p.jj = 0;
-    // the first jump is for sliding on when you land. Only a press after the second one is a pound
-    if (!I.slide) p.gpk = p.jj && !p.ground ? 1 : 0;
-    if (I.slide && p.gpk && p.jj && !p.ground && p.alive && p.dashT <= 0 && !p.rail && !p.sigA && !p.grab && p.air > 0.1 && (p.gp > 0 || p.pos.y - floorY(p.pos) > 1.6)) {
+    // higher up than a normal jump reaches it is a slam, lower down the key is for sliding on when you land
+    if (!I.slide) p.gpk = !p.ground && p.pos.y - floorY(p.pos) > 2.7 ? 1 : 0;
+    if (I.slide && p.gpk && !p.ground && p.alive && p.dashT <= 0 && !p.rail && !p.sigA && !p.grab && p.air > 0.1 && (p.gp > 0 || p.pos.y - floorY(p.pos) > 1.6)) {
       if (!p.gp) (AU.play("whoosh", 0.6, 0.7), (p.tr = null), (p.slash = null));
       p.gp = (p.gp || 0) + dt;
       p.vel.y = Math.max(-42, Math.min(p.vel.y, -8) - 85 * dt);
@@ -3332,12 +3345,16 @@ function updP(dt) {
       }
     } else if (p.slide > 0 && p.ground) {
       const s = Math.hypot(p.vel.x, p.vel.z);
+      // the longer it lasts the more the floor takes. Downhill keeps her going
+      const dn = p.slope ? p.slope[0] * p.vel.x + p.slope[1] * p.vel.z > 0 : false;
+      if (dn) p.slide = Math.min(p.slide, 0.4);
       if (s > 3.4) {
-        const k = 1 - dt * 0.62;
+        const k = 1 - dt * (0.55 + (dn ? 0 : Math.max(0, p.slide - 0.45) * 2.6));
         p.vel.x *= k;
         p.vel.z *= k;
-        p.vel.x += w.x * 9 * dt;
-        p.vel.z += w.z * 9 * dt;
+        const st = 9 * clamp(1.5 - p.slide, 0.25, 1);
+        p.vel.x += w.x * st * dt;
+        p.vel.z += w.z * st * dt;
         if (p.slope) {
           p.vel.x += p.slope[0] * 28 * dt;
           p.vel.z += p.slope[1] * 28 * dt;
@@ -3358,8 +3375,8 @@ function updP(dt) {
             }
       } else {
         const f = 1 - Math.exp(-dt * 12);
-        p.vel.x += (w.x * 3.7 - p.vel.x) * f;
-        p.vel.z += (w.z * 3.7 - p.vel.z) * f;
+        p.vel.x += (w.x * 2.7 - p.vel.x) * f;
+        p.vel.z += (w.z * 2.7 - p.vel.z) * f;
       }
     } else if (p.ground) {
       const k = p.roll > 0 ? 1.2 : sp > top + 1 ? 3.6 : p.sprint ? 9 : 14,
@@ -3552,10 +3569,12 @@ function updP(dt) {
       p.airT += dt;
       p.roll = 0;
     }
-    // chains fling you
+    // chains fling you, but only when you asked with F
+    p.chQ = Math.max(0, (p.chQ || 0) - dt);
     for (const c of W.chains)
-      if (c.cd <= 0 && !p.ground && p.alive && Math.hypot(p.pos.x - c.x, p.pos.y + 1.2 - c.y, p.pos.z - c.z) < 2.1) {
+      if ((p.chQ > 0 || p.railQ > 0) && c.cd <= 0 && !p.ground && p.alive && Math.hypot(p.pos.x - c.x, p.pos.y + 1.2 - c.y, p.pos.z - c.z) < 2.1) {
         c.cd = 0.8;
+        p.chQ = p.railQ = 0;
         const f = aimDir(V3());
         const w2 = w.lengthSq() > 0.1 ? w : f;
         p.vel.set(w2.x * 17, 12.5, w2.z * 17);
