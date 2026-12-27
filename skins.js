@@ -71,15 +71,18 @@ const SKINS = [
   { id: "bone", n: "Carved bone", t: "Do not ask whose", a: 1 },
   { id: "glass", n: "Blood glass", t: "Watch it slosh", a: 1 },
   { id: "stained", n: "Stained glass", t: "Broken out of a church", a: 1 },
-  { id: "scripture", n: "Scripture", t: "The words move when you look away", a: 1 },
+  { id: "scripture", n: "Scripture", t: "Pages out of somebody's bible" },
   { id: "neon", n: "Red light", t: "Open all night", a: 1 },
   { id: "gore", n: "Fresh kill", t: "White enamel, and somebody all over it", a: 1 },
-  { id: "thorns", n: "Thorn bush", t: "Red thorns on black lacquer" },
+  { id: "thorns", n: "Thorn bush", t: "It grew round the gun in one night" },
   { id: "sigils", n: "Summoning", t: "Do not read it out loud", a: 1 },
-  { id: "verse", n: "Dead signal", t: "Prayers sent, nobody receiving", a: 1 },
+  { id: "verse", n: "Dead signal", t: "Nobody turned the television off", a: 1 },
   { id: "oil", n: "Black mirror", t: "Liquid chrome that never sets", a: 1 },
   { id: "eyes", n: "Watchers", t: "They like you. They said so", a: 1 },
+  ...SKINS_B,
 ];
+Object.assign(SK_GL, SK_RE, SK_GL2);
+for (const s of SKINS) s.g = s.g || SK_KIND[s.id] || (s.id === "none" ? "" : "rich");
 const SKI = Object.fromEntries(SKINS.map((s, i) => [s.id, i])),
   SKW = (() => {
     const s = SAVE.get("skins", {}),
@@ -98,6 +101,51 @@ function setSkin(k, id) {
   if (RG && ME) skinRig(RG, ME, SKW);
   if (ARM.ms && ARM.lk === k) for (const m of ARM.ms) skinMat(m, id);
 }
+// only the helpers a skin really uses go into its shader: it is ready much sooner
+const SK_FN = (() => {
+  const o = [];
+  for (const l of (SK_LIB + SK_LIB2).split("\n")) {
+    const m = l.match(/^(?:float|vec[234]|mat2) (\w+)\(/);
+    if (m) o.push([m[1], l]);
+    else if (o.length && !l.startsWith("varying") && !l.startsWith("//")) o[o.length - 1][1] += "\n" + l;
+  }
+  return o;
+})();
+function skLib(src) {
+  const use = new Set();
+  for (let i = SK_FN.length - 1; i >= 0; i--) {
+    const [n, t] = SK_FN[i];
+    if (new RegExp("\\b" + n + "\\(").test(src)) {
+      use.add(i);
+      src += t;
+    }
+  }
+  return "varying vec3 vP,vO;\n" + SK_FN.filter((q, i) => use.has(i)).map((q) => q[1]).join("\n") + "\n";
+}
+// made ready while nobody is looking, so the first swap to a gun does not hitch
+const SKR = new Map();
+function skinWarm(id) {
+  if (!SK_GL[id] || SKR.has(id) || !R || !A.p2 || !R.compileAsync) return;
+  const m = prop("rifle"),
+    g = new T3.Group();
+  skinMat(m, id);
+  g.add(m);
+  SKR.set(id, g);
+  m.frustumCulled = false;
+  // the driver only finishes its half when something is really drawn: once, four pixels big
+  R.compileAsync(g, CAM, SC)
+    .then(() => {
+      const S = new T3.Scene(),
+        rt = new T3.WebGLRenderTarget(4, 4),
+        was = R.getRenderTarget();
+      S.add(g);
+      R.setRenderTarget(rt);
+      R.render(S, CAM);
+      R.setRenderTarget(was);
+      rt.dispose();
+    })
+    .catch(() => {});
+}
 // change what one mesh is made of. Works again and again on the same mesh
 function skinMat(m, id) {
   if (!m) return m;
@@ -111,10 +159,10 @@ function skinMat(m, id) {
   } else {
     a.uniforms.uBlade = a.uniforms.uBlade || { value: 0 };
     a.vertexShader = VS.replace("void main(){", "varying vec3 vP,vO;\nvoid main(){vP=position;vO=normal;");
-    a.fragmentShader = FS.replace("void main(){", SK_LIB + "uniform float uBlade;\nvoid main(){")
+    a.fragmentShader = FS.replace("void main(){", skLib("skq(" + G_) + "uniform float uBlade;\nvoid main(){")
       .replace(
         " vec3 o;\n if(vC.a>.97)",
-        ` vec3 o,em=vec3(0.); if(vC.a<=.97){float lm=max(c.r,max(c.g,c.b)),mt=step(.65,vC.a),dk=step(lm,.34),t=uT;vec2 q=skq(normalize(vO));if(uBlade>.5&&abs(vO.y)<.8)q=q.yx;if(lm>.055||mt>.5){${G_}}}\n if(vC.a>.97)`,
+        ` vec3 o,em=vec3(0.); if(vC.a<=.97){float lm=max(c.r,max(c.g,c.b)),mt=step(.65,vC.a),dk=step(lm,.34),t=uT;vec2 q=skq(normalize(vO));if(uBlade>.5&&abs(vO.y)<.8)q=vec2(q.y,-q.x);if(lm>.012||mt>.5){${G_}}}\n if(vC.a>.97)`,
       )
       .replace("o+=c*uGlow;", "o+=c*uGlow; o+=em*(1.-uDark*.3);");
   }
@@ -131,6 +179,7 @@ function skinRig(r, cfg, w) {
       isBl(m);
       skinMat(m, w[b] || "none");
     }
+  for (const k of [...(r === RG ? P.guns : []), b]) if (w[k]) skinWarm(w[k]);
 }
 {
   const arm0 = arm;
@@ -161,6 +210,7 @@ function skinHear(g, s) {
     if (k && SKINS[b]) w[k] = SKINS[b].id;
   }
   g.cfg.sk = w;
+  for (const k in w) skinWarm(w[k]);
   skinRig(g.rig, g.cfg, w);
 }
 // ---------------------------------------------------------------- pictures: the real model, side on, nothing behind it

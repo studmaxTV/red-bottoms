@@ -446,9 +446,21 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 @media (max-height: 560px) { .sig #opts #kbl { max-height: 48vh; } }
 @media (max-aspect-ratio: 1/1) { .sig .sg-tabs { grid-template-columns: repeat(3, 1fr); } }
 
-/* the armory: one skin for several weapons */
-#gsk .pk { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.7em; padding: 0.1em 0 0.35em; }
-.sig #gsk .pk button { width: auto; padding: 0.45em 0.8em; box-shadow: inset 0 0 0 2px var(--rd); font: 400 16px/1 T5; color: var(--bone); }
-.sig #gsk .pk button.on { background: var(--rd); color: #fff; }
-.sig #gsk .pk span { font: 400 16px/1.1 T5; color: var(--mut); }
+/* the armory: pick a weapon, then dress it */
+#gsk { display: none !important; }
+#gpn.dr #gsk { display: grid !important; flex: 1; min-height: 0 !important; max-height: none !important; overflow: auto; align-content: start; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(max(11em, 150px), 1fr)); gap: 0.35em; padding: 0 2px 2em; scrollbar-color: var(--rd) #0000; scrollbar-width: thin; }
+#gpn.dr :is(#gl, #gfl, #grk) { display: none !important; }
+#gsk .fm { grid-column: 1/-1; position: sticky; top: 0; z-index: 2; display: flex; gap: 0.3em; padding: 0.5em 0 0.6em; background: #000; }
+.sig #gsk .fm button { flex: 0 1 auto; width: auto; min-height: 44px; padding: 0.2em 0.9em 0.3em; font: 400 1.6em/1 Jq, serif !important; color: var(--mut); }
+.sig #gsk .fm button.on { background: var(--rd); color: #fff; }
+.sig #gsk .sk1 { min-height: 7em; padding: 0.7em 0.4em 0.5em; }
+.sig #gsk .sk1 b { font-size: max(16px, 1.15em); }
+.sig #gsh.sk #gdk { display: block; }
+.sig #gsh.sk #gdt { display: block; min-height: 2.4em; }
+.sig #gsh.sk #gac .big { font-size: 1.35em !important; }
+#gsh.sk #ghk { display: none; }
+#gsh.dr #gac #gcm { margin: 0; }
+.brw ~ #gpn .sg-sort { display: none; }
 .sig #gl button.pkd { box-shadow: inset 0 0 0 3px var(--rd) !important; background-color: #4a060d !important; }
+@media (max-height: 560px) { #gpn.dr #gsk { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sig #gsk .sk1 { min-height: 0; } .sig #gsk .fm button { font-size: 20px !important; min-height: 40px; padding: 0 9px 3px; } .sig #gsh.sk #gdt { min-height: 0; } }
+@media (max-aspect-ratio: 1/1) { #gpn.dr #gsk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sig #gsk .fm button { font-size: 21px !important; padding: 0 9px 3px; } }

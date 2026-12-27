@@ -14,14 +14,41 @@ const armsReady = Promise.resolve();
 // one cell of a weapon's skin strip
 function sheet(e, k, id) {
   const i = Math.max(0, SKINS.findIndex((s) => s.id === id));
-  e.style.background = `url("skn/${k}.webp?v=126") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
+  e.style.background = `url("skn/${k}.webp?v=135") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
 }
 function pic(e, k, sk) {
   const no = !(GUNS[k] || BLADES[k]);
   e.classList.toggle("no", no);
   if (no) return e;
-  e.style.background = 'url("' + skinPic(k, sk || skinOn(k)) + '") center/contain no-repeat';
+  const id = sk || skinOn(k),
+    put = (u) => (e.style.background = 'url("' + u + '") center/contain no-repeat');
+  e._pc = k + "~" + id;
+  if (!SK_GL[id]) put("wpn/" + k + ".webp");
+  else cell(k, id).then((u) => e._pc === k + "~" + id && put(u));
   return e;
+}
+// one picture cut out of the ready-made strip. Painting the model fresh took a sixth of a second, in the middle of a fight
+const CELLS = new Map(),
+  STRIPS = new Map();
+function cell(k, id) {
+  const q = k + "~" + id;
+  if (!CELLS.has(q)) {
+    if (!STRIPS.has(k)) {
+      const m = new Image();
+      m.src = `skn/${k}.webp?v=135`;
+      STRIPS.set(k, m.decode().then(() => m));
+    }
+    CELLS.set(
+      q,
+      STRIPS.get(k)
+        .then((m) => {
+          const W = m.width / SKINS.length;
+          return cvs(W, m.height, (x) => x.drawImage(m, -W * SKI[id], 0)).toDataURL();
+        })
+        .catch(() => (CELLS.delete(q), STRIPS.delete(k), "wpn/" + k + ".webp")),
+    );
+  }
+  return CELLS.get(q);
 }
 // ---------------------------------------------------------------- which screen is up, and what is chosen on it
 function show(s) {
@@ -534,6 +561,8 @@ const ARM = {
   rk: [],
   kind: "",
   brw: 0,
+  pg: 0,
+  fam: "blood",
   memo: {},
   u: 0,
   w: 0,
@@ -667,12 +696,20 @@ const ARM = {
     return this.brw ? "" : UI.slot > 1 ? CLS[CI].b : CLS[CI].guns[UI.slot];
   },
   key(k) {
+    if (this.brw && k === "KeyC") return false;
     if (k === "KeyC") this.cmp();
     else if (/^Digit[123]$/.test(k) && !this.brw) this.slot(+k[5] - 1);
     else return false;
     return true;
   },
   cmp() {
+    if (this.brw) {
+      if (this.pg) return this.all();
+      this.mul = this.mul ? null : new Set([this.sel]);
+      AU.play("tick", 0.3, 1.3);
+      this.mark();
+      return this.tell(this.sel);
+    }
     if (SIG.on) return CMPV.hold();
     this.pin = this.pin === this.sel ? "" : this.sel;
     AU.play("ui", 0.5);
@@ -720,6 +757,7 @@ const ARM = {
   },
   slot(s, stay) {
     if (SIG.on) CMPV.off();
+    if (this.brw && this.pg) this.page(0);
     if (s !== UI.slot) {
       if (s > 1 !== UI.slot > 1) {
         this.mul = this.mul ? new Set() : null;
@@ -740,12 +778,7 @@ const ARM = {
     const k = this.sel,
       c = CLS[CI],
       s = UI.slot;
-    if (this.brw) {
-      this.tell(k);
-      const q = $("gsk").querySelector(".on");
-      if (q && !TOUCH) q.focus({ preventScroll: true });
-      return;
-    }
+    if (this.brw) return this.page(1);
     if (this.now() === k) {
       if (!TOUCH) back();
       return;
@@ -867,58 +900,103 @@ const ARM = {
     if (t && UI.cur === "gal" && !rk.length) t.scrollIntoView({ block: "nearest" });
   },
   // ---- the armory: what this weapon wears
+  // the armory has two pages: pick a weapon, then dress it
+  page(n) {
+    if (this.pg === n) return;
+    clearTimeout(this.lkT);
+    if (!n) for (const m of this.ms || []) skinMat(m, skinOn(this.sel));
+    this.pg = n;
+    if (n) this.fam = (SKINS.find((s) => s.id === skinOn(this.sel)) || {}).g || "blood";
+    if (!n) this.mul = null;
+    this.skl = "";
+    $("gsh").classList.toggle("dr", !!n);
+    $("gpn").classList.toggle("dr", !!n);
+    this.strip();
+    this.chips();
+    this.mark();
+    this.tell(this.sel);
+    const q = n ? $("gsk").querySelector(".on") || $("gsk").querySelector(".sk1") : this.tile();
+    if (q && !TOUCH) q.focus({ preventScroll: true });
+    if (n) $("gsk").scrollTop = 0;
+  },
+  wearIt(id, T) {
+    for (const q of T) setSkin(q, id);
+    AU.play("reload", 0.5);
+    this.lk = this.skl = "";
+    for (const t of $("gl").querySelectorAll("button")) if (T.includes(t._k)) pic(t.firstChild, t._k);
+    this.skins(this.sel);
+  },
   walls() {
     return [...$("gl").querySelectorAll("button")].map((b) => b._k);
   },
+  // how a skin looks before you put it on: on the model in front of you, back again when you look away
+  look(id) {
+    const s = SKINS.find((q) => q.id === id) || SKINS[0];
+    $("gdn").textContent = s.id === "none" ? "Factory" : s.n;
+    $("gdt").textContent = s.t || "";
+    clearTimeout(this.lkT);
+    this.lkT = setTimeout(() => {
+      if (UI.cur === "gal" && this.brw) for (const m of this.ms || []) skinMat(m, this.pg ? id : skinOn(this.sel));
+    }, 70);
+  },
   skins(k) {
-    const has = typeof SKINS !== "undefined" && typeof skinOn === "function",
-      on = has ? skinOn(k) || (SKINS[0] && SKINS[0].id) : "",
-      f = $("gsk").contains(document.activeElement),
-      Q = [],
-      n = (this.skn = (this.skn || 0) + 1);
+    const on = skinOn(k),
+      f = $("gsk").contains(document.activeElement);
     $("gsh").classList.toggle("sk", !!this.brw);
-    if (!this.brw) return;
-    if (has && this.skl === k && this.skE && this.skE.on === on && $("gsk").childElementCount) return;
-    this.skE = { on };
-    const say = el("p", "", has ? (SKINS.find((s) => s.id === on) || {}).t || "" : "No skins in this build yet.");
-    $("gsk").replaceChildren(
-      ...(has
-        ? [
-            (() => {
-              // tick the weapons on the wall, then press a skin: only those get it
-              const w = el("div", "pk"), M = this.mul, W = this.walls(), all = M && W.every((q) => M.has(q)),
-                mk = (t, go, c = "") => { const b = el("button", c, t); b.onclick = () => { go(); AU.play("tick", 0.3, 1.3); this.skl = ""; this.mark(); this.skins(this.sel); }; return b; };
-              w.append(mk(M ? "Done" : "Pick several", () => (this.mul = M ? null : new Set([this.sel])), M ? "on" : ""));
-              if (M) w.append(mk(all ? "Pick none" : "Pick all shown", () => W.forEach((q) => (all ? M.delete(q) : M.add(q)))));
-              w.append(el("span", "", M ? (M.size ? M.size + " picked. Now press a skin" : "Press the ones you want") : "One skin for as many as you like"));
-              return w;
-            })(),
-          ]
-        : []),
-      ...(has ? SKINS : []).map((s) => {
-        const b = el("button", s.id === on ? "on" : ""),
-          pc = el("i", "skp");
-        b.append(pc, el("b", "", s.n));
-        Q.push([pc, s.id]);
-        b.setAttribute("aria-pressed", s.id === on);
-        b.onmouseenter = b.onfocus = () => (say.textContent = s.t || "");
-        b.onclick = () => {
-          const T = this.mul && this.mul.size ? [...this.mul] : [k];
-          for (const q of T) setSkin(q, s.id);
-          AU.play("reload", 0.5);
-          this.lk = this.skl = "";
+    if (!this.brw) {
+      this.pg = 0;
+      $("gpn").classList.remove("dr");
+      $("gsh").classList.remove("dr");
+      return;
+    }
+    if (!this.pg) return;
+    const id = k + this.fam + on + (this.mul ? this.mul.size : 0);
+    if (this.skl === id) return;
+    this.skl = id;
+    const tabs = el("div", "fm"),
+      L = SKINS.filter((s) => s.g === this.fam),
+      wear = (s) => {
+        const T = this.mul && this.mul.size ? [...this.mul] : [k];
+        this.wearIt(s, T);
+        this.look(s);
+      };
+    tabs.append(
+      ...FAMS.map(([g, n]) => {
+        const e = el("button", g === this.fam ? "on" : "", n);
+        e.setAttribute("aria-pressed", g === this.fam);
+        e.onclick = () => {
+          this.fam = g;
+          AU.play("tick", 0.3, 1.3);
           this.skins(k);
-          for (const t of $("gl").querySelectorAll("button")) if (T.includes(t._k)) pic(t.firstChild, t._k);
+          $("gsk").scrollTop = 0;
+          const q = [...$("gsk").querySelectorAll(".fm button")].find((x) => x.classList.contains("on"));
+          if (q && !TOUCH) q.focus({ preventScroll: true });
         };
-        return b;
+        return e;
       }),
-      say,
     );
-    const q = $("gsk").querySelector(".on");
+    $("gsk").replaceChildren(
+      tabs,
+      ...[SKINS[0], ...L].map((s) => {
+        const e = el("button", "sk1" + (s.id === on ? " on" : "")),
+          pc = el("i", "skp");
+        e._s = s.id;
+        sheet(pc, k, s.id);
+        e.append(pc, el("b", "", s.n));
+        e.setAttribute("aria-pressed", s.id === on);
+        e.onmouseenter = e.onfocus = () => this.look(s.id);
+        e.onclick = () => wear(s.id);
+        return e;
+      }),
+    );
+    $("gsk").onmouseleave = () => this.look(skinOn(this.sel));
+    const q = $("gsk").querySelector(".sk1.on") || $("gsk").querySelector(".sk1");
     if (f && q) q.focus({ preventScroll: true });
-    // every skin of a weapon is one small picture strip, made ahead of time: nothing to wait for
-    for (const [e, id] of Q) sheet(e, k, id);
-    this.skl = k;
+  },
+  // every gun, or every blade, in what this one is wearing
+  all() {
+    this.wearIt(skinOn(this.sel), Object.keys(this.tbl()));
+    $("gcm").textContent = "Done, all of them";
   },
   mark() {
     const c = CLS[CI];
@@ -950,6 +1028,13 @@ const ARM = {
     $("gdk").textContent = ro[1] + (s >= 0 && !this.brw ? ", " + (here ? "in " : "already in ") + SLOT[s] : "");
     $("gdn").textContent = this.name(k);
     $("gdt").textContent = this.line(k);
+    if (this.brw) {
+      const w = SKINS.find((q) => q.id === skinOn(k)) || SKINS[0];
+      if (this.pg) {
+        $("gdk").textContent = this.mul && this.mul.size > 1 ? this.mul.size + (UI.slot > 1 ? " blades" : " guns") : this.name(k);
+        this.look(w.id);
+      } else $("gdk").textContent = w.id === "none" ? ro[1] : "Wearing " + w.n;
+    }
     $("gda").textContent = this.also(k);
     pic($("gdp"), k);
     $("gvs").replaceChildren(
@@ -989,10 +1074,11 @@ const ARM = {
       }),
     );
     $("gus").textContent = U.length ? U.map((q) => q[1] + " (" + SLOT[q[2]].toLowerCase() + ")").join(", ") : "No class carries it yet";
-    $("gtk").style.display = this.brw ? "none" : "";
-    $("gtk").textContent = UI.slot > 1 ? (here ? "Blade in hand" : "Take this blade") : here ? "In " + SLOT[UI.slot] : "Put in " + SLOT[UI.slot];
+    $("gtk").style.display = this.brw && this.pg ? "none" : "";
+    $("gtk").textContent = this.brw ? (this.mul ? "Skin for " + this.mul.size : "Change skin") : UI.slot > 1 ? (here ? "Blade in hand" : "Take this blade") : here ? "In " + SLOT[UI.slot] : "Put in " + SLOT[UI.slot];
     $("gtk").classList.toggle("has", here);
-    $("gcm").textContent = this.pin === k ? "Stop comparing" : "Compare";
+    $("gtk").disabled = !!(this.brw && this.mul && !this.mul.size);
+    $("gcm").textContent = this.brw ? (this.pg ? (UI.slot > 1 ? "Wear it on every blade" : "Wear it on every gun") : this.mul ? "Stop picking" : "Pick several") : this.pin === k ? "Stop comparing" : "Compare";
   },
   // ---- the real model, hung on a chain in front of the rug
   scene() {
@@ -1168,6 +1254,9 @@ const herName = () => {
 };
 function gallery(s, brw = 0) {
   ARM.brw = brw;
+  ARM.pg = 0;
+  ARM.mul = null;
+  for (const q of ["gsh", "gpn"]) $(q).classList.remove("dr");
   ARM.pin = "";
   ARM.sel = "";
   ARM.rk = [];
@@ -1178,9 +1267,11 @@ function gallery(s, brw = 0) {
   show(["gal"]);
   ARM.slot(s);
 }
+const FAMS = [["blood", "Blood"], ["horror", "Horror"], ["rich", "Rich"], ["colour", "Colours"]];
 const pickGun = (s) => gallery(s),
   pickBlade = () => gallery(2);
 function leaveGallery(f) {
+  if (ARM.brw && ARM.pg) return ARM.page(0);
   UI.turn = 0;
   if (SIG.on) CMPV.off();
   if (ARM.brw) {
