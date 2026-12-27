@@ -2087,7 +2087,7 @@ function pickMap(ai) {
   $("pkx").onclick = ai ? openStory : openOnline;
   $("pkl").classList.toggle("few", MAPL().length < 11);
   const see = (k) => {
-    $("mpp").style.background = `url(map_${k || "any"}.webp?v=126) center/cover no-repeat, #1c0206 url(map_any.webp?v=126) center/cover no-repeat`;
+    $("mpp").style.background = `url(map_${k || "any"}.webp?v=141) center/cover no-repeat, #1c0206 url(map_any.webp?v=141) center/cover no-repeat`;
   };
   $("pkl").replaceChildren(
     ...[{ k: "", n: "Any map" }, ...MAPL().map((k) => ({ k, n: MAPS[k].n }))].map((q) => {
