@@ -99,7 +99,7 @@ function cpAreas(D, id) {
       const t = p.pal[i * 5],
         r = [p.pal[i * 5 + 1], p.pal[i * 5 + 2], p.pal[i * 5 + 3]],
         e = { i, t, w: w[i] / all, r, l: cpLum(...r), sat: (Math.max(...r) - Math.min(...r)) / Math.max(...r, 1), red: r[0] > 60 && r[1] < r[0] * 0.3 };
-      if (t > 252) {
+      if (t > 251) {
         e.kind = t === 254 ? 1 : t === 253 ? 2 : 0;
         A_[e.kind] += e.w;
       } else {

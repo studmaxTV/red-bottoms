@@ -338,7 +338,13 @@ more("block", () => {
   // ---- one line round all the roofs that never ends, on iron posts where there is no house under it
   const C = [[-29.8, 10.9, 6], [-29.8, 10.9, 15], [-29.8, 10.9, 23], [-25, 11.2, 28.4], [-14, 11.8, 30], [0, 12.2, 30.2], [14, 11.8, 30], [25, 11.2, 28.4], [29.9, 10.9, 23], [29.9, 10.9, 14], [29.9, 10.9, 4], [29.9, 10.9, -8], [29.9, 10.9, -20], [25.6, 10.6, -27.6], [13, 9.6, -29.4], [0, 8.8, -29.6], [-14, 8.8, -29.4], [-27, 9.2, -27.4], [-32.6, 9.8, -19], [-32.8, 10.4, -5]];
   const Q = circuit(C, { held: 1, drape: 0, n: 300 });
-  for (const [x, , z] of C) if (!(z > 5 && z < 25) && !(x > 11 && z > -24 && z < -6)) { let q = Q[0]; for (const p of Q) if (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(q[0] - x, q[2] - z)) q = p; tubeq([[q[0], 0, q[2]], [q[0], q[1] - 0.08, q[2]]], [0.14, 0.09], "_w", { tint: IRON }, 5); col(q[0] - 0.12, 0, q[2] - 0.12, q[0] + 0.12, q[1] - 0.3, q[2] + 0.12, { nog: 1, thin: 1 }); }
+  // it is held by arms from the walls and the roofs, so no post stands in a path. Two posts on the grass by the street are all there is
+  const near_ = (x, z) => { let q = Q[0]; for (const p of Q) if (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(q[0] - x, q[2] - z)) q = p; return q; };
+  const arm = (a, x, z) => { const q = near_(x, z); tubeq([a, [(a[0] + q[0]) / 2, Math.min(a[1], q[1] - 0.08) + 0.1, (a[2] + q[2]) / 2], [q[0], q[1] - 0.08, q[2]]], [0.13, 0.1, 0.07], "_w", { tint: IRON }, 5); };
+  for (const x of [-14, 0, 14]) arm([x, 10.4, 33.5], x, 30.2);
+  for (const s of [1, -1]) { arm([s * 25, 9.7, 24.8], s * 25, 28.4); arm([s * 27, 9.7, 5.3], s * 29.9, 4); }
+  arm([25.6, 9.7, -24.2], 25.6, -27.6); arm([13, 9.4, -24.4], 13, -29.4); arm([-38, 8.8, -19], -32.6, -19); arm([-38, 9.6, -6], -32.8, -5);
+  for (const [x, z] of [[-14, -29.4], [-27, -27.4]]) { const q = near_(x, z); tubeq([[q[0], 0, q[2]], [q[0], q[1] - 0.08, q[2]]], [0.14, 0.09], "_w", { tint: IRON }, 5); col(q[0] - 0.12, 0, q[2] - 0.12, q[0] + 0.12, q[1] - 0.3, q[2] + 0.12, { nog: 1, thin: 1 }); }
 }, () => { texs(); glow(0, 15, 13, 13, [1.2, 0.5, 0.25]); glow(-22, 6.5, -45, 11, [1.4, 0.12, 0.2]); glow(-6, 6, -45, 11, [0.7, 0.45, 1.5]); glow(24, 6, -45, 11, [1.4, 0.95, 0.2]); });
 // traffic. Stand on it and it takes you along, stand in front of it and it does not stop. Same clock for everybody online
 MAPS.block.after = () => {
