@@ -851,6 +851,7 @@ function hurtP(d, from, o = {}) {
   if (P.hp <= 0) {
     P.hp = 0;
     P.alive = false;
+    P.drunk = 0;
     P.deadT = 0;
     P.zm = 0;
     P.rail = null;

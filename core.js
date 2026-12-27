@@ -22,6 +22,7 @@ const G = {
     uGnd: { value: new T3.Color(0.16, 0.13, 0.13) },
     uSun: { value: new T3.Color(0.75, 0.45, 0.3) },
     uSunD: { value: V3(-0.35, 0.45, 0.8).normalize() },
+    uPop: { value: new T3.Color(0, 0, 0) },
     uLP: { value: Array.from({ length: 6 }, () => new T3.Vector4(0, -99, 0, 1)) },
     uLC: { value: Array.from({ length: 6 }, () => V3()) },
     uRes: { value: new T3.Vector2(480, 270) },
@@ -67,7 +68,7 @@ void main(){
  gl_Position=c;}`;
 const FS = `
 precision highp float; varying vec2 vUv; varying vec4 vC; varying vec3 vL,vN,vV; varying float vF;
-uniform sampler2D map; uniform vec3 uFog,uTint,uRim,uFlash,uSky,uGnd,uSun,uSunD; uniform float uDis,uShine,uGlow,uAlpha,uT,uBaked,uDark;
+uniform sampler2D map; uniform vec3 uFog,uTint,uRim,uFlash,uSky,uGnd,uSun,uSunD,uPop; uniform float uDis,uShine,uGlow,uAlpha,uT,uBaked,uDark;
 #ifdef CLOTH
 varying float vCl;
 #endif
@@ -95,7 +96,11 @@ void main(){
    o=mix(o,e*(.35+.9*c)*(.55+.55*L),smoothstep(.55,.8,k)*.85)+e*(k<.62?(.10+.55*f)*k:.25*f);}
  }
  if(vC.a<=.97&&uDark>0.){float rf=pow(1.-max(dot(N,V),0.),uBaked>.5?3.5:1.5);o=mix(o,c*.015+vec3(1.,.03,.07)*rf*(uBaked>.5?.35:1.5)+vL*c*(uBaked>.5?.0:.25),uDark);}
- o+=(1.-uDark*.6)*uRim*pow(1.-max(dot(N,V),0.),2.2); o+=c*uGlow; o=mix(o,uFog,vF*(vC.a>.97?.45:1.)); o+=uFlash;
+ o+=(1.-uDark*.6)*uRim*pow(1.-max(dot(N,V),0.),2.2); o+=c*uGlow; o=mix(o,uFog,vF*(vC.a>.97?.45:1.));
+ #if defined(SKIN)||defined(CLOTH)
+ o=o*(1.+.35*uPop.b)+uPop*smoothstep(.42,.9,1.-max(dot(N,V),0.));
+ #endif
+ o+=uFlash;
  gl_FragColor=vec4(o,uAlpha);}`;
 const WHITE = (() => {
   const t = new T3.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);

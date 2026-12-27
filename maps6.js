@@ -220,7 +220,7 @@ MAPS.freeway = {
       // what somebody sprayed on them
       if (q % 2 === 0) { const p = R(8.2 - W_ / 2, -10.4); face("graf", q ? "e" : "w", p[0], p[1], 0.35, 5.4, 2, { off: 0.02 }); } else { const p = R(13.4, -5 + W_ / 2); face("graf", q === 1 ? "w" : "e", p[0], p[1], 0.5, 4, 1.6, { off: 0.02 }); }
       // from the lane up the corner, over the stack, and out to the crane
-      for (const p of [[2.6, 1.2, -18.6], [6.4, 1.8, -18.4], [11, 4.4, -19.8], [18, 8.9, -20.2], [20.2, 10, -17], [20.3, 8.2, -10], [19.8, 4, -4]]) { const v = R(p[0], p[2]); CK.push([v[0], p[1], v[1]]); }
+      for (const p of [[2.6, 1.2, -20], [6.4, 1.8, -19.6], [11, 4.4, -19.9], [18, 8.9, -20.2], [20.2, 10, -17], [20.3, 8.2, -10], [19.8, 4, -4]]) { const v = R(p[0], p[2]); CK.push([v[0], p[1], v[1]]); }
       const l = R(19.8, -19.8); tubeq([[l[0], 0, l[1]], [l[0], 12.6, l[1]]], 0.16, "_w", { tint: IRON }, 5); const e = R(18.8, -18.8); box(e[0] - 0.7, 12.2, e[1] - 0.7, 1.4, 0.4, 1.4, "_w", { tint: [2.2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9, u: 1 }); W.halo.push([e[0], 12, e[1], [1.6, 1, 0.5]]);
       const h = R(12.6, -9.2); hook(h[0], 8.6, h[1]); const g = R(5.4, -2.2); hook(g[0], 6.6, g[1]);
       // the wall: more boxes than anybody will ever come for

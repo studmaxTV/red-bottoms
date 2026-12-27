@@ -440,12 +440,19 @@ function camera(dt) {
   cs.roll = lerp(cs.roll, ro, 1 - Math.exp(-dt * (cs.fr ? 18 : 8)));
   CAM.lookAt(t1.copy(CAM.position).add(f));
   CAM.rotateZ(cs.roll + rnd(-k, k) * 0.22);
+  // she had a drink: the room swims, breathes and doubles. The crosshair stays honest
+  cs.dr = lerp(cs.dr || 0, P.alive ? P.drunk || 0 : 0, 1 - Math.exp(-dt * 1.5));
+  if (cs.dr > 0.01) {
+    const a = G.time;
+    CAM.rotateZ((0.055 * Math.sin(a * 0.9) + 0.03 * Math.sin(a * 2.3)) * cs.dr);
+    FXV.ab = Math.max(FXV.ab, (0.35 + 0.35 * Math.sin(a * 1.7)) * cs.dr);
+  }
   if (full) CAM.rotateX(full);
   const zz = 1 + rnd(-k, k) * 0.05;
   const base = fp ? (pt ? opt.fov - 4 : opt.fov * 0.8) : (pt ? 80 : 66) * (opt.fov / 92),
     fv = sc ? 17 : base * (P.zm > 0.01 ? lerp(1, 0.7, P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13));
   cs.fov = lerp(cs.fov, fv, 1 - Math.exp(-dt * (P.zm > 0.01 || sc ? 26 : 9)));
-  CAM.fov = cs.fov * zz;
+  CAM.fov = cs.fov * zz * (1 + 0.05 * (cs.dr || 0) * Math.sin(G.time * 1.3));
   CAM.updateProjectionMatrix();
   CAM.updateMatrixWorld();
   {

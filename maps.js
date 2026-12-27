@@ -1826,6 +1826,7 @@ function loadMap(scene, k) {
     });
   }
   const M = MAPS[k];
+  P.drunk = 0;
   _s = k.length * 977 + 7;
   Object.assign(W, { rnd: [], col: [], ramps: [], lamps: [], q: {}, cars: [], chains: [], rails: [], halo: [], mov: [], eyes: [], hang: [], pool: null, map: k, M, obj: new T3.Group() });
   scene.add(W.obj);
@@ -1854,7 +1855,13 @@ function loadMap(scene, k) {
   grid();
   navInit();
 }
+// on a red map she gets a cold edge of light and a little more of her own, so nobody melts into the walls
+function pop() {
+  const f = W.sk && W.sk.fog, k = f ? clamp((f[0] - Math.max(f[1], f[2]) * 1.3) * 9 + (W.sk.hor[0] > 0.3 ? 0.35 : 0), 0, 1) : 0, on = state === "play" ? 1 : 0;
+  G.uni.uPop.value.setRGB(lerp(0.2, 0.5, k) * on, lerp(0.21, 0.62, k) * on, lerp(0.28, 0.88, k) * on);
+}
 function worldTick(dt) {
+  pop();
   for (const c of W.cars) {
     c.t += dt;
     if (c.hop) {
