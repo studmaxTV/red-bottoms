@@ -522,7 +522,7 @@ const GIFTS = {
   skin: { g: "Double style", l: "Pills", m: "skullshot" },
 };
 const has = (k) => P.gifts.includes(k),
-  // one dash and one jump. A full turn in the air is the second jump (spinTick)
+  // one dash and one jump. A full turn in the air is the second jump (spinTurn)
   dashMax = () => (has("shadow") ? 2 : 1),
   djMax = () => (has("wings") ? 1 : 0),
   hpMax = () => (has("heart") ? 70 : 100);
@@ -983,7 +983,7 @@ function doJump() {
   return false;
 }
 // a full turn in the air lifts her, once until she touches something again. Either way round, and fast enough to mean it
-function spinTick(dt) {
+function spinTurn(dt) {
   const p = P,
     d = wrapA(p.yaw - (p.spY ?? p.yaw));
   p.spY = p.yaw;
@@ -3191,7 +3191,7 @@ function updP(dt) {
       p.jb -= dt;
       if (doJump()) p.jb = 0;
     }
-    spinTick(dt);
+    spinTurn(dt);
     if (I.dash) {
       I.dash = 0;
       doDash();
