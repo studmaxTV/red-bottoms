@@ -163,11 +163,23 @@ function geo(d) {
 // every file carries the version of the page, so a browser never mixes an old picture with a new shape
 const FV_ = ((document.currentScript && document.currentScript.src.split("?")[1]) || "").replace(/^/, "?"),
   fv = (f) => (FV_.length > 1 && !/[?:]/.test(f) ? f + FV_ : f);
-const loadTex = (f) =>
-  new Promise((ok, no) =>
+// a file that breaks off or goes quiet is asked for again, three times, before the game gives up
+const again = async (f) => {
+  for (let i = 0; ; i++)
+    try {
+      return await f(i);
+    } catch (e) {
+      if (i > 2) throw e;
+      await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+    }
+};
+const loadTex1 = (f) =>
+  new Promise((ok, no) => {
+    const w = setTimeout(() => no(Error(f)), 60000);
     new T3.TextureLoader().load(
-      fv(f),
+      f,
       (t) => {
+        clearTimeout(w);
         t.flipY = false;
         t.magFilter = T3.NearestFilter;
         t.minFilter = T3.NearestMipmapLinearFilter;
@@ -175,9 +187,11 @@ const loadTex = (f) =>
         ok(t);
       },
       undefined,
-      no,
-    ),
-  );
+      () => (clearTimeout(w), no(Error(f))),
+    );
+  });
+const tryUrl = (f, i) => (i ? fv(f) + (fv(f).includes("?") ? "&" : "?") + "r=" + i : fv(f));
+const loadTex = (f) => again((i) => loadTex1(tryUrl(f, i)));
 const A = {};
 const fixG = (d, h) => {
   const u = b64(d.u, Uint16Array);
@@ -187,9 +201,30 @@ const fixG = (d, h) => {
   return g;
 };
 const getJ = (f) =>
-    fetch(fv(f)).then((r) => {
-      if (!r.ok) throw Error(f);
-      return r.json();
+    again(async (i) => {
+      const c = new AbortController();
+      let w = setTimeout(() => c.abort(), 25000);
+      try {
+        const r = await fetch(tryUrl(f, i), { signal: c.signal });
+        if (!r.ok) throw Error(f);
+        if (!r.body) return await r.json();
+        // 25 seconds without a single byte counts as broken, slow does not
+        const d = r.body.getReader(),
+          t = new TextDecoder();
+        let s = "";
+        for (;;) {
+          const q = await d.read();
+          if (q.done) break;
+          clearTimeout(w);
+          w = setTimeout(() => c.abort(), 25000);
+          s += t.decode(q.value, { stream: true });
+        }
+        return JSON.parse(s + t.decode());
+      } catch (e) {
+        throw Error("could not load " + f);
+      } finally {
+        clearTimeout(w);
+      }
     }),
   wait_ = {};
 // the ready-made girls are one skin with the clothes painted on. Wherever the paint is cloth, lift it off her a little,

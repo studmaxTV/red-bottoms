@@ -532,12 +532,13 @@ const cpFiles = () =>
       throw e;
     }));
 const cpImg = (f) =>
-  new Promise((ok, no) => {
-    const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = () => no(Error(f));
-    i.src = fv(f);
-  });
+  again((n) => new Promise((ok, no) => {
+    const i = new Image(),
+      w = setTimeout(() => no(Error(f)), 60000);
+    i.onload = () => (clearTimeout(w), ok(i));
+    i.onerror = () => (clearTimeout(w), no(Error(f)));
+    i.src = tryUrl(f, n);
+  }));
 let cpCv = null;
 function cpTile(D, i) {
   if (D.tiles[i]) return D.tiles[i];

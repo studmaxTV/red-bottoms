@@ -1378,6 +1378,19 @@ function stuck(t, h, fresh) {
   d.append(p(t, "font-size:1.4em;color:#ff4a55"), p(h, ""), w);
   document.body.append(d);
 }
+// no graphics card in use: the game runs, badly. Say why
+function slowCard() {
+  const g = R.getContext(),
+    x = g.getExtension("WEBGL_debug_renderer_info"),
+    n = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : "";
+  if (!/swiftshader|basic render|llvmpipe|software/i.test(n)) return;
+  const d = document.createElement("p");
+  d.textContent = "This browser is not using your graphics card, so the game will be slow. Browser settings, System, turn on graphics acceleration, then restart the browser.";
+  d.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:50;margin:0;max-width:min(92vw,46em);padding:10px 18px;background:rgba(8,1,3,.94);color:#eadccb;border:1px solid #8d0f1c;font:16px/1.4 inherit;text-align:center;cursor:pointer";
+  d.onclick = () => d.remove();
+  setTimeout(() => d.remove(), 14000);
+  document.body.append(d);
+}
 async function boot() {
   try {
     R = new T3.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
@@ -1394,9 +1407,11 @@ async function boot() {
   PO = new Post(R);
   SC = new T3.Scene();
   CAM = new T3.PerspectiveCamera(62, 1, 0.06, 260);
+  const slow = setTimeout(() => $("ltx") && ($("ltx").textContent = "Still loading. Slow internet can take a minute"), 12000);
   await loadAll((f) => {
     $("bar").style.width = f * 85 + "%";
   });
+  clearTimeout(slow);
   await new Promise((r) => setTimeout(r, 30));
   loadMap(SC, "keep");
   $("bar").style.width = "100%";
@@ -1501,6 +1516,7 @@ async function boot() {
     menuHeel();
   }
   $("load").remove();
+  slowCard();
   loadGuys();
   requestAnimationFrame(frame);
   const rm = (new URLSearchParams(location.search).get("room") || "").toUpperCase();

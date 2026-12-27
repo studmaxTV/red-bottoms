@@ -104,6 +104,14 @@ const SIG = {
     this.qs = new T3.Scene();
     this.qs.add(this.q);
     this.qc = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // the effect is worked out once per big pixel, not once per screen pixel, then blown up. A weak graphics card froze on it
+    this.ot = new T3.WebGLRenderTarget(4, 4, { ...o, depthBuffer: false });
+    this.bm = new T3.ShaderMaterial({
+      depthTest: false, depthWrite: false,
+      uniforms: { t: { value: this.ot.texture }, r: { value: new T3.Vector2() }, cell: { value: 2 } },
+      vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+      fragmentShader: "precision highp float;uniform sampler2D t;uniform vec2 r;uniform float cell;void main(){gl_FragColor=vec4(texture2D(t,(floor(gl_FragCoord.xy/cell)+.5)/r).rgb,1.);}",
+    });
   },
   // the whole menu picture. Says no when the game should draw itself
   frame(raw) {
@@ -114,8 +122,8 @@ const SIG = {
     if (!F && !G_ && !this.dim(u)) return false;
     this.gl();
     const w = innerWidth, h = innerHeight, cell = Math.max(1, Math.round(h / (u === "mine" ? 500 : 360))), W_ = Math.ceil(w / cell), H_ = Math.ceil(h / cell), U = this.m.uniforms;
-    if (this.rt.width !== W_ || this.rt.height !== H_) this.rt.setSize(W_, H_);
-    U.r.value.set(W_, H_); U.cell.value = cell; U.s.value = G.time % 971; U.k.value = F ? 1 : G_ ? 2 : 0; U.ex.value = 1;
+    if (this.rt.width !== W_ || this.rt.height !== H_) (this.rt.setSize(W_, H_), this.ot.setSize(W_, H_));
+    U.r.value.set(W_, H_); U.cell.value = 1; this.bm.uniforms.r.value.set(W_, H_); this.bm.uniforms.cell.value = cell; U.s.value = G.time % 971; U.k.value = F ? 1 : G_ ? 2 : 0; U.ex.value = 1;
     let sc = SC, cam = CAM;
     if (F) {
       cam = this.cam || (this.cam = new T3.PerspectiveCamera(24, 1, 0.05, 30));
@@ -134,14 +142,17 @@ const SIG = {
       for (const o of arms) o.visible = true;
       // how pale is she? The blocks need the same bone on every girl
       if (F && (!this.exT || (this.exT -= raw) <= 0)) {
-        this.exT = 1.5; const n = 16, X = clamp(Math.round(F[0] * W_) - 8, 0, W_ - n), Y = clamp(Math.round((1 - F[1]) * H_) - 14, 0, H_ - n), b = new Uint8Array(n * n * 4);
+        // reading the picture back makes the whole computer wait, so three looks per girl are enough
+        if (this.exG !== RG.k) (this.exG = RG.k), (this.exN = 0);
+        this.exT = ++this.exN < 3 ? 1.5 : 1e9; const n = 16, X = clamp(Math.round(F[0] * W_) - 8, 0, W_ - n), Y = clamp(Math.round((1 - F[1]) * H_) - 14, 0, H_ - n), b = new Uint8Array(n * n * 4);
         R_.readRenderTargetPixels(this.rt, X, Y, n, n, b); const L = []; for (let i = 0; i < b.length; i += 4) if (b[i + 3] > 100) L.push((b[i] * 0.34 + b[i + 1] * 0.38 + b[i + 2] * 0.28) / 255); L.sort((a, b) => a - b);
         if (L.length > 30) { const e = clamp(0.84 / Math.max(0.05, L[(L.length * 0.9) | 0]), 0.6, 5); this.ex = this.exK === RG.k ? Math.min(this.ex, e) : e; this.exK = RG.k; }
       }
       R_.setRenderTarget(null); R_.setClearColor(cc, ca);
     }
     if (this.dirty) (this.bt.needsUpdate = true), (this.dirty = 0);
-    R.setRenderTarget(null); R.render(this.qs, this.qc);
+    R.setRenderTarget(this.ot); R.render(this.qs, this.qc);
+    R.setRenderTarget(null); this.q.material = this.bm; R.render(this.qs, this.qc); this.q.material = this.m;
     return true;
   },
   face() { const u = UI.cur; return u === "menu" && innerWidth < innerHeight ? [0.5, 0.5, 0.66, -1, -0.5] : (u === "dif" || u === "online") && innerWidth < innerHeight ? 0 : u === "menu" && innerHeight < 520 && innerWidth > innerHeight * 1.9 ? [0.84, 0.46, 0.54, -1, -0.5] : this.AT[u]; },
@@ -209,7 +220,7 @@ const SIG = {
     this.my += ((this.ty || 0) - this.my) * Math.min(1, raw * 4);
     this.k = (this.k || 0) + raw;
     if (this.k < 1 / 14 && this.u === u) return;
-    if (this.u !== u) this.exT = 0;
+    if (this.u !== u || this.exG !== RG.k) (this.exT = 0), (this.exN = 0);
     this.k = 0; this.u = u;
     const cl = Math.max(1, Math.round(innerHeight / 360)), w = Math.ceil(innerWidth / cl), h = Math.ceil(innerHeight / cl), x = this.x, c = this.c, r = this.r, t = this.t;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.L.length = 0; if (this.bt) this.bt.dispose(); }
