@@ -1,7 +1,7 @@
 // hands.js: real hands. Fifteen joints each, one shape for every girl, tinted from her own skin or glove.
 // The closed fist that is sculpted on each body is taken out and one of these goes on the wrist instead
 "use strict";
-const HGIRL = /^(ribs|vesper|mask|riot|spine|fang|ash|encore)(_\d)?$|^~/;
+const HGIRL = /^(ribs|vesper|mask|riot|knox|spine|fang|ash|encore)(_\d)?$|^~/;
 // finger: where the knuckle sits [x to the thumb side, y along the hand, z to the back], how long each part is, how thick
 const HF = [
   { k: [0.029, 0.086, 0.001], l: [0.036, 0.023, 0.019], r: 0.0088, s: 5 },
@@ -159,7 +159,7 @@ function knuckles(a, s, m, mat, k) {
 }
 function handsOn(r) {
   if (!HGIRL.test(r.k)) return;
-  const a = A[r.k], b = bare(a, /^spine/.test(r.k));
+  const a = A[r.k], b = bare(a, /^(spine|knox)/.test(r.k));
   if (!b) return;
   r.mesh.geometry = b.g;
   r.hn = [0, 1].map((s) => {
@@ -190,6 +190,7 @@ const HP = {
   ring: [48, 52, 8, 14, 4, 10, 0, 8, 1.8, 22, 26, 36],
   fore: [46, 58, 48, 60, 50, 62, 52, 64, 0.3, 6, 10, 10],
   over: [52, 62, 54, 64, 56, 66, 58, 66, 0, 10, 16, 20],
+  lay: [14, 22, 14, 24, 16, 26, 20, 28, 0.6, 4, 10, 6],
   cup: [26, 34, 28, 36, 30, 38, 32, 40, 0.3, 12, 18, 30],
 };
 // ---------------------------------------------------------------- where a hand belongs on every gun. Seen from the gun: z along the barrel, y up.
@@ -216,6 +217,8 @@ function foreUndo(r) {
 function foreLock(r) {
   r.fw = 0;
   if (r.shL) r.shL.set(0, 0, 0);
+  // in the menu the pose has put this hand where it belongs already
+  if (r.glam) return;
   const m = r.gun && r.gun[0];
   if (!r.hn || !m || !m.visible || r.gun.length > 1 || r.noW || (r.stiff && r !== RG) || !r.gLast || r.gLast !== r.gk || (r.hs || 0) > 0.05 || (r.fg && r.fg[0] && !r.glam)) return;
   const G_ = gholdOf(r.gk), c = r.c, h = r.h, s = r.hn[0].m.scale.x, S = m.scale.x, u = B.uaL, l = u + 1;
@@ -355,7 +358,7 @@ function handsTick(r, armed) {
   const dt = clamp(G.time - (r.hnT ?? G.time), 0, 0.05), snap = r.hnT === undefined || (dt === 0 && !r.hn[0].ok);
   r.hnT = G.time;
   for (const h of r.hn) {
-    const right = h.s, ha = right ? B.haR : B.haL, e = r.fg && r.fg[right];
+    const right = h.s, ha = right ? B.haR : B.haL, e = !(armed && r.fist && r.glam) && r.fg && r.fg[right];
     h.m.visible = !r.hid[ha] && r.mesh.visible;
     if (!h.m.visible) { h.ok = 0; continue; }
     // the axis of the hand and its back, carried by the wrist
@@ -364,6 +367,7 @@ function handsTick(r, armed) {
     let P_ = HP.relax, held = null, seat = null;
     const gun = !r.noW && r.gun && r.gun[right ? 0 : 1], sw = r.noW ? null : right || r.gw > 0.6 || r.pg > 1 ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
     if (e) P_ = typeof e.f === "string" ? HP[e.f] : e.f;
+    else if (armed && r.fist) P_ = HP.fist;
     else if (sw && sw.visible && !r.ab && (r.dk || 0) > 0.2) (P_ = HP.grip), (held = sw);
     else if (gin && one) (P_ = HP.gun), (held = seat = gun);
     else if (!right && !r.noW && gin && r.lh2) P_ = HP.cup;
@@ -374,6 +378,24 @@ function handsTick(r, armed) {
       P_ = gholdOf(r.gk).f ? HP.fore : HP.over;
       handQ(_hq0, _hv2.copy(_hAx).multiplyScalar(0.35).add(r.fY), r.fN, right);
     } else if (seat) {
+      // she only plays with it: the gun gives way before the wrist does
+      if (!r.glam && /^fid/.test(r.tagA)) {
+        // a long one runs from one hand to the other, not up past her face. Her own left arm counts, not where the gun has pulled it
+        if (r.gun.length < 2 && GUNS[r.gk].pose !== "pistol") {
+          const u = B.uaL, q = (i) => (r.fOn && r.fSv ? r.fSv[i - u] : r.c[i]);
+          _hv2.copy(r.p[u]).add(_hv.subVectors(r.h[u + 1], r.h[u]).applyQuaternion(q(u))).add(_hv.subVectors(r.h[u + 2], r.h[u + 1]).applyQuaternion(q(u + 1)));
+          _hv2.sub(r.p[ha]).normalize();
+          const w = 1 - ramp(Math.acos(clamp(_hv2.dot(_hAx), -1, 1)), 0.95, 1.35);
+          if (w > 0) seat.quaternion.slerp(_hr.setFromUnitVectors(Z1_, _hv2), w);
+        }
+        _hv2.set(0, 0, 1).applyQuaternion(seat.quaternion);
+        const b = Math.acos(clamp(_hv2.dot(_hAx), -1, 1));
+        if (b > 0.42 && b < 3.1) {
+          _hr.setFromAxisAngle(_hv.crossVectors(_hv2, _hAx).normalize(), b - 0.42);
+          seat.quaternion.premultiply(_hr);
+          if (seat.aim) seat.aim.applyQuaternion(_hr);
+        }
+      }
       // round the grip: knuckles along the barrel, thumb up the handle, as far as a wrist can bend
       _hT.set(0, 1, gholdOf(r.gk).l).normalize().applyQuaternion(seat.quaternion);
       _hv2.set(0, 0, 1).applyQuaternion(seat.quaternion);
