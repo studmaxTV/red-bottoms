@@ -887,6 +887,26 @@ const ARM = {
         if (!L.length) continue;
         const h = el("h3");
         h.append(el("b", "", n), el("span", "", d));
+        // in the armory a kind is a button: it selects everything of that kind, or lets it all go again
+        if (this.brw) {
+          h._L = L;
+          h.className = "pick";
+          h.tabIndex = 0;
+          h.setAttribute("role", "checkbox");
+          h.append(el("em", ""));
+          h.onclick = () => {
+            this.mul = this.mul || new Set();
+            const all = L.every((k) => this.mul.has(k));
+            for (const k of L) all ? this.mul.delete(k) : this.mul.add(k);
+            AU.play("tick", 0.35, all ? 0.9 : 1.5);
+            this.skl = "";
+            this.mark();
+            this.tell(all ? this.sel : L[0]);
+          };
+          h.onkeydown = (e) => {
+            if (e.key === "Enter" || e.key === " ") e.preventDefault(), e.stopPropagation(), h.onclick();
+          };
+        }
         o.push(h, ...L.map(mk));
       }
     this.chips();
@@ -906,6 +926,13 @@ const ARM = {
     clearTimeout(this.lkT);
     if (!n) for (const m of this.ms || []) skinMat(m, skinOn(this.sel));
     this.pg = n;
+    clearInterval(this.cyT);
+    this.lkd = "";
+    if (n && this.mul && this.mul.size) {
+      if (!this.mul.has(this.sel)) this.sel = [...this.mul][0];
+      // several weapons: they take turns in front of the wall, each in the skin you are looking at
+      if (this.mul.size > 1) this.cyT = setInterval(() => (UI.cur === "gal" && this.pg ? (performance.now() - (this.cyA || 0) > 6000 && this.turn(1)) : clearInterval(this.cyT)), 1900);
+    }
     if (n) this.fam = (SKINS.find((s) => s.id === skinOn(this.sel)) || {}).g || "blood";
     if (!n) this.mul = null;
     this.skl = "";
@@ -918,6 +945,36 @@ const ARM = {
     const q = n ? $("gsk").querySelector(".on") || $("gsk").querySelector(".sk1") : this.tile();
     if (q && !TOUCH) q.focus({ preventScroll: true });
     if (n) $("gsk").scrollTop = 0;
+  },
+  // the next of the selected weapons
+  turn(d) {
+    const T = [...(this.mul || [])];
+    if (T.length < 2) return;
+    const id = this.lkd;
+    this.sel = T[(T.indexOf(this.sel) + d + T.length) % T.length];
+    UI.turn = 0;
+    this.tell(this.sel);
+    if (id) this.look(id);
+  },
+  // which of them is on show, with arrows
+  cyc() {
+    let e = $("gcy");
+    const T = this.brw && this.pg && this.mul && this.mul.size > 1 ? [...this.mul] : null;
+    if (!e) {
+      if (!T) return;
+      e = el("div");
+      e.id = "gcy";
+      const b = (t, l, d) => {
+        const q = el("button", "", t);
+        q.setAttribute("aria-label", l);
+        q.onclick = () => ((this.cyA = performance.now()), AU.play("tick", 0.3, 1.3), this.turn(d));
+        return q;
+      };
+      e.append(b("\u2039", "Previous weapon", -1), el("b"), b("\u203a", "Next weapon", 1));
+      $("gpn").prepend(e);
+    }
+    e.style.display = T ? "" : "none";
+    if (T) e.children[1].textContent = this.name(this.sel) + "  " + (T.indexOf(this.sel) + 1) + " / " + T.length;
   },
   wearIt(id, T) {
     for (const q of T) setSkin(q, id);
@@ -932,6 +989,7 @@ const ARM = {
   // how a skin looks before you put it on: on the model in front of you, back again when you look away
   look(id) {
     const s = SKINS.find((q) => q.id === id) || SKINS[0];
+    this.lkd = this.mul && this.mul.size > 1 && id !== skinOn(this.sel) ? id : "";
     $("gdn").textContent = s.id === "none" ? "Factory" : s.n;
     $("gdt").textContent = s.t || "";
     clearTimeout(this.lkT);
@@ -940,6 +998,9 @@ const ARM = {
     }, 70);
   },
   skins(k) {
+    this.cyc();
+    // the wall of skins stays as it is while the weapons take turns
+    if (this.pg && this.mul && this.mul.size > 1) k = [...this.mul][0];
     const on = skinOn(k),
       f = $("gsk").contains(document.activeElement);
     $("gsh").classList.toggle("sk", !!this.brw);
@@ -1000,11 +1061,17 @@ const ARM = {
   },
   mark() {
     const c = CLS[CI];
+    for (const h of $("gl").querySelectorAll("h3.pick")) {
+      const n = h._L.filter((k) => this.mul && this.mul.has(k)).length;
+      h.classList.toggle("on", n === h._L.length);
+      h.setAttribute("aria-checked", n === h._L.length ? "true" : n ? "mixed" : "false");
+      h.lastChild.textContent = n === h._L.length ? "All selected" : n ? n + " of " + h._L.length : "Select all";
+    }
     for (const b of $("gl").querySelectorAll("button")) {
       const s = this.brw ? -1 : this.slotOf(c, b._k);
       b.classList.toggle("on", s >= 0);
       b.classList.toggle("now", !this.brw && s === UI.slot);
-      b.children[2].textContent = b._k === this.pin ? "Compare" : this.brw && this.mul && this.mul.has(b._k) ? "Picked" : s >= 0 ? SLOT[s] : "";
+      b.children[2].textContent = b._k === this.pin ? "Compare" : this.brw && this.mul && this.mul.has(b._k) ? "Selected" : s >= 0 ? SLOT[s] : "";
       b.classList.toggle("pkd", !!(this.brw && this.mul && this.mul.has(b._k)));
     }
   },
@@ -1078,7 +1145,7 @@ const ARM = {
     $("gtk").textContent = this.brw ? (this.mul ? "Skin for " + this.mul.size : "Change skin") : UI.slot > 1 ? (here ? "Blade in hand" : "Take this blade") : here ? "In " + SLOT[UI.slot] : "Put in " + SLOT[UI.slot];
     $("gtk").classList.toggle("has", here);
     $("gtk").disabled = !!(this.brw && this.mul && !this.mul.size);
-    $("gcm").textContent = this.brw ? (this.pg ? (UI.slot > 1 ? "Wear it on every blade" : "Wear it on every gun") : this.mul ? "Stop picking" : "Pick several") : this.pin === k ? "Stop comparing" : "Compare";
+    $("gcm").textContent = this.brw ? (this.pg ? (UI.slot > 1 ? "Wear it on every blade" : "Wear it on every gun") : this.mul ? "Stop selecting" : "Select") : this.pin === k ? "Stop comparing" : "Compare";
   },
   // ---- the real model, hung on a chain in front of the rug
   scene() {

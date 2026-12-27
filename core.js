@@ -753,6 +753,7 @@ class Rig {
     for (let i = 1; i < 17; i++) {
       const a = this.par[i];
       this.p[i].copy(this.h[i]).sub(this.h[a]).applyQuaternion(this.c[a]).add(this.p[a]);
+      if (i === B.uaL && this.shL) this.p[i].add(this.shL);
     }
     // where does the body rest? On its feet, on whatever is lowest, or hanging from a fixed point
     const fy = (f) => {

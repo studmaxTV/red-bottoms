@@ -464,3 +464,13 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #gl button.pkd { box-shadow: inset 0 0 0 3px var(--rd) !important; background-color: #4a060d !important; }
 @media (max-height: 560px) { #gpn.dr #gsk { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sig #gsk .sk1 { min-height: 0; } .sig #gsk .fm button { font-size: 20px !important; min-height: 40px; padding: 0 9px 3px; } .sig #gsh.sk #gdt { min-height: 0; } }
 @media (max-aspect-ratio: 1/1) { #gpn.dr #gsk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sig #gsk .fm button { font-size: 21px !important; padding: 0 9px 3px; } }
+
+/* the armory: a whole kind at once, and the selected weapons taking turns */
+.sig #gl h3.pick { display: flex !important; align-items: center; justify-content: space-between; cursor: pointer; padding: 0.15em 0.4em; }
+.sig #gl h3.pick em { font: 400 16px/1 T5, monospace; color: var(--mut); padding: 0.4em 0.7em; box-shadow: inset 0 0 0 2px var(--rd); }
+.sig #gl h3.pick:is(:hover, :focus-visible) { background: #2a0406; outline: none; } .sig #gl h3.pick:is(:hover, :focus-visible) em { color: var(--bone); }
+.sig #gl h3.pick.on { background: #4a060d; } .sig #gl h3.pick.on em { background: var(--rd); color: #fff; }
+#gcy { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; padding: 0.2em 0.3em 0.4em; }
+#gcy b { font: 400 1.5em/1 Jq, serif; color: var(--bone); text-align: center; flex: 1; }
+.sig #gcy button { font: 400 2.2em/0.8 Jq, serif; min-width: 1.6em; min-height: 44px; padding: 0 0.3em 0.15em; color: var(--bone); background: none; box-shadow: inset 0 0 0 2px var(--rd); }
+.sig #gcy button:is(:hover, :focus-visible) { background: #7c0a12; }

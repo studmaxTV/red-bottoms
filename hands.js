@@ -215,8 +215,9 @@ function foreUndo(r) {
 }
 function foreLock(r) {
   r.fw = 0;
+  if (r.shL) r.shL.set(0, 0, 0);
   const m = r.gun && r.gun[0];
-  if (!r.hn || !m || !m.visible || r.gun.length > 1 || r.noW || r.stiff || !r.gLast || r.gLast !== r.gk || (r.hs || 0) > 0.05 || (r.fg && r.fg[0] && !r.glam)) return;
+  if (!r.hn || !m || !m.visible || r.gun.length > 1 || r.noW || (r.stiff && r !== RG) || !r.gLast || r.gLast !== r.gk || (r.hs || 0) > 0.05 || (r.fg && r.fg[0] && !r.glam)) return;
   const G_ = gholdOf(r.gk), c = r.c, h = r.h, s = r.hn[0].m.scale.x, S = m.scale.x, u = B.uaL, l = u + 1;
   // the right hand now, measured from her chest; the gun rides on it the way it did a moment ago
   const R_ = _gvA.subVectors(h[B.uaR], h[B.chest]).applyQuaternion(c[B.chest]);
@@ -235,7 +236,19 @@ function foreLock(r) {
     at.addScaledVector(N, 0.05 * s).addScaledVector(Y, -0.07 * s);
   }
   at.add(r.gOff).add(R_);
-  const o = _gvD.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]), aimed = r.tagA === "aim";
+  const own_ = r === RG && r.stiff && r.tagA === "rel";
+  if (own_) at.addScaledVector(_gvB.set(0.1, -0.24, -0.06), r.fpR || 0);
+  const o = _gvD.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]), aimed = own_ || r.tagA === "aim";
+  // through her own eyes only the forearms are seen: the shoulder comes along as far as the hand needs to really hold the gun
+  if (r === RG && r.stiff && aimed) {
+    r.shL = r.shL || V3();
+    r.shL.subVectors(at, o);
+    if (r.shL.length() > (r.len[u] + r.len[l]) * 0.9) {
+      // from low on her left, nearly straight, so the elbow stays below the picture
+      r.shL.addScaledVector(_gvB.set(0.42, -0.62, -0.66).normalize(), (r.len[u] + r.len[l]) * 0.97);
+      o.add(r.shL);
+    } else r.shL.set(0, 0, 0);
+  }
   // where the pose already has this hand: near the gun means it is meant to be on it
   _gvB.subVectors(h[l], h[u]).applyQuaternion(c[u]);
   const ex = _gvB.x, ey = _gvB.y, ez = _gvB.z;

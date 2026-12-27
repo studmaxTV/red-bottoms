@@ -4170,8 +4170,10 @@ function animP(dt, w, sp) {
       d = [0.35, -0.8, 0.35],
       e = [-0.35, 0.15 - 0.5 * Math.sin(u * 6.28), 0.85];
     if (fp) {
-      r.limb(B.uaR, B.laR, a, b);
-      r.limb(B.uaL, B.laL, d, e);
+      // the gun stays in her fist, a little lower, and the other hand goes down for the bullets and back to it (foreLock)
+      const w_ = Math.sin(Math.min(1, u) * Math.PI);
+      POSE[GN.pose](r, ay - 0.16 * Math.sqrt(Math.max(0, w_)) + 0.05 * Math.sin(u * 18.8) * w_, az, r.recR, r.recL);
+      r.fpR = Math.abs(Math.sin(u * 6.28));
     } else {
       // the gun stays up and on them, only the other hand works
       POSE[GN.pose](r, ay - 0.05 * Math.sin(u * Math.PI), az, r.recR, r.recL);
