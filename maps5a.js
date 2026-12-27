@@ -6,7 +6,7 @@ const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs;
 // built at their real size, so the old stretch does not apply any more
 delete SPREAD.church;delete SPREAD.chapel;
 SKY.a_cath={top:[.03,.004,.02],hor:[.16,.01,.05],sky:[.27,.22,.42],gnd:[.11,.06,.13],sun:[.30,.26,.44],fog:[.20,.015,.055],fd:.0115};
-SKY.a_chap={top:[.05,.01,.03],hor:[.42,.05,.09],sky:[.42,.24,.32],gnd:[.17,.07,.10],sun:[.55,.34,.32],fog:[.22,.012,.035],fd:.0062};
+SKY.a_chap={top:[.03,.01,.05],hor:[.30,.04,.12],sky:[.40,.34,.50],gnd:[.13,.09,.14],sun:[.60,.52,.62],fog:[.085,.018,.06],fd:.0062};
 const tx=(k,w,h,f)=>{if(W.tex[k])return;const s=_s;_s=k.length*7919+31;W.tex[k]=ctex(cvs(w,h,f));_s=s};
 // the same glass with moonlight behind it instead of fire
 const cold=(k,from)=>{const c=W.tex[from].image;tx(k,c.width,c.height,x=>{x.drawImage(c,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];p[i]=r*.52+g*.3;p[i+1]=r*.34+g*.6;p[i+2]=Math.min(255,r*.98+b*.4)}x.putImageData(d,0,0)})};
@@ -133,13 +133,13 @@ sp:[[0,-24],[0,-11.5],[-9.6,-20],[9.6,-20],[0,10.8],[-8,18],[8,18],[-17,-12],[17
 const HX=17,HZ=25.8,PX=10.5,PZ=[-16.5,-5.5,5.5,16.5],PR=1.2,SR=2.6,TI=11.2,RY=21.6;
 MAPS.chapel={n:'Red Chapel',duel:1,top:27.6,soft:3.6,leap:2.4,sky:'a_chap',spawn:[0,-18.6,0],moon:[0,.32,1],
 build(){PIL=[];texs();slab();const GD=[1.45,.95,.30],RD=[1.35,.08,.13];
- for(let k=0;k<11;k++){const d=.96**k;for(const s of[1,-1])for(const z of PZ)glow(s*14.6,k*TI+5.6,z,13,[1.35*d,.10*d,.12*d]);glow(0,k*TI+8,22,17,[1.35*d,.30*d,.16*d]);glow(0,k*TI+8,-22,15,[1.2*d,.14*d,.14*d])}
+ for(let k=0;k<11;k++){const d=.96**k;for(const s of[1,-1])for(const z of PZ){const c=(PZ.indexOf(z)+(s>0?1:0))%2?[.42,.50,1.25]:[1.25,.10,.14];glow(s*14.6,k*TI+5.6,z,13,c.map(v=>v*d))}glow(0,k*TI+8,22,17,[1.35*d,.30*d,.16*d]);glow(0,k*TI+8,-22,15,[1.2*d,.14*d,.14*d])}
  glow(0,6,16,14,[1.4,.8,.35]);glow(0,8,0,17,[1.1,.7,.35]);glow(0,3,-20,10,[1.3,.8,.35]);glow(0,20,0,18,[.9,.5,.25]);
  floorT('stone',-HX,HX,-26,26,3.4,2.4);floorT('rug',-2.7,2.7,-24,17,2.7,2.7,.02);
  for(const s of[1,-1])for(let i=0;i<4;i++){const z=PZ[i];q4('_w',[s*16.4,.035,z-2.2],[s*16.4,.035,z+2.2],[s*6,.035,z+3.1],[s*6,.035,z-3.1],1,1,{tint:[.8,.02,.06],em:.55});if(i<3)floorT('rug',s>0?2.9:-HX,s>0?HX:-2.9,z+4.6,z+6.4,7.05,1.8,.015)}
  // walls, glass and roses, again and again
  const LA=W.lamps;for(let k=0;k<11;k++){W.lamps=LA.filter(l=>l.y+l.r>k*TI&&l.y-l.r<k*TI+TI);const y=k*TI,o={cell:k<2?2.8:14},e=1.3*.96**k;quad('stone',[-HX,y,-HZ],[HX*2,0,0],[0,TI,0],[0,0,1],HX*2/3,TI/3,o);quad('stone',[HX,y,HZ],[-HX*2,0,0],[0,TI,0],[0,0,-1],HX*2/3,TI/3,o);for(const s of[1,-1]){quad('stone',[s*HX,y,-s*HZ],[0,0,s*HZ*2],[0,TI,0],[-s,0,0],HZ*2/3,TI/3,o);
-   for(const z of PZ)face('glass',s>0?'w':'e',s*HX,z,y+1.4,4.8,8.8,{em:e});for(const z of[-11,0,11]){box(s>0?HX-.7:-HX,y,z-.6,.7,TI-.3,1.2,'bone',{nc:1,cell:o.cell,m:3})}
+   for(const z of PZ)face('glass',s>0?'w':'e',s*HX,z,y+1.4,4.8,8.8,{em:e,tint:(PZ.indexOf(z)+(s>0?1:0))%2?[.42,.95,2.6]:[1,1,1]});for(const z of[-11,0,11]){box(s>0?HX-.7:-HX,y,z-.6,.7,TI-.3,1.2,'bone',{nc:1,cell:o.cell,m:3})}
    for(const x of[s*11.4])for(const [f,w] of[['s',HZ],['n',-HZ]])face('glass',f,w,x,y+1.4,4.2,8.8,{em:e});box(s>0?HX-.9:-HX,y+TI-.6,-HZ,.9,.6,HZ*2,'bone',{nc:1,cell:14,m:3});box(-HX,y+TI-.6,s>0?HZ-.9:-HZ,HX*2,.6,.9,'bone',{nc:1,cell:14,m:3})}
   if(k)face('rose','n',-HZ,0,y+.9,9,9,{str:1,off:.05,em:e});face('rose','s',HZ,0,y+(k?.9:1.9),k?9:9.2,k?9:9.2,{str:1,off:.05,em:e*1.05});
   // the pillars: a rope of stone round each one
@@ -178,7 +178,7 @@ build(){PIL=[];texs();slab();const GD=[1.45,.95,.30],RD=[1.35,.08,.13];
  for(const s of[1,-1]){const x=s*6.6;cone(x,0,0,.9,.55,10,'bone',{r1:.45});cone(x,.55,0,.45,.5,10,'bone',{r1:1.35});cyl(x,1.02,0,1.4,.2,10,'bone');quad('pool',[x-.95,1.17,.95],[1.9,0,0],[0,0,-1.9],[0,1,0],1,1,{em:1.2});rimRail(x,1.2,0,1.42,10);col(x-1.2,0,-1.2,x+1.2,1.2,1.2,{nog:1});candle(s*6.7,0,-15.9,1);candle(s*6.7,0,5.2,1)}
  // side altars under the galleries, tombs you can jump off
  for(const s of[1,-1]){for(const z of[-11,0,11]){box(s>0?15:-16.9,0,z-1.3,1.9,1.1,2.6,'bone',{m:1.6});candle(s*16.2,1.1,z,.7)}coffin(s*15.2,0,20.8,0,1.15,[.55,.2,.22],{bn:1.12});coffin(s*11.4,0,-21.8,PI/2,1.15,[.55,.2,.22],{bn:1.12});box(s*15.4-1.1,GY,-.6,1.9,1.1,1.2,'bone',{m:1.5})}
- W.lamps=LA;haze([.40,.028,.06],50,8,9,.3);ash(16,25,32);bound(-16.7,16.7,-25.5,25.5)},
+ W.lamps=LA;haze([.20,.026,.11],50,8,9,.3);ash(16,25,32);bound(-16.7,16.7,-25.5,25.5)},
 sp:[[0,16],[-4.5,12],[4.5,12],[-14,5],[14,5],[0,5],[0,-18],[-14,-6],[14,-6],[0,-4]]};
 RAILS.church=RAILS.chapel=()=>{};
 

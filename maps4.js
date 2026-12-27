@@ -225,6 +225,6 @@ MAPS.pent={n:'Hell Penthouse',top:23,sky:'h_hell',spawn:[0,-24,0],moon:[-.45,.20
  cable([-25.6,8.4,-.4],[-16.4,7.1,10.8],.8,1);cable([25.6,8.4,-.4],[18.4,9.9,16.2],.6,1);cable([-25.6,8.3,-7.2],[25.6,8.3,-7.2],3,1);cable([3.6,15,27.4],[20,10.6,24.5],.8);cable([-3.6,15,27.4],[-23.6,12,22],.8);cable([-26,6.8,-25.5],[-25.6,8.4,-7.2],.8,1);cable([26,7,-25.5],[25.6,8.4,-7.2],.8,1);cable([-12.6,6,-25.8],[12.6,6.4,-25.8],1.4,1);for(const [x,y,z] of[[0,6.6,-13],[-14,7,4],[12.4,7,8.4]]){chain(x,y,z,24)}
  for(let i=0;i<4;i++)for(const s of[1,-1])lantern(s*(3+i*3.2),4.6,11.2,.8);bound(-31,31,-31,31)},sp:[[0,-24],[-20,-14],[20,-20],[-23,5],[23,5],[0,0],[-6,14],[6,14],[-13,22],[13,22],[-12,-9],[22,17],[0,-12]]};
 // the kit, for maps in later files
-window.K4={start,bake,stair,col,vine,rose,candles,lantern,angel,pad,part,twin,mover,bx,saw,smooth};
+window.K4={angel,start,bake,stair,col,vine,rose,candles,lantern,angel,pad,part,twin,mover,bx,saw,smooth};
 }
 MAPK.push('thorn','pent');
