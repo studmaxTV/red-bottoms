@@ -504,7 +504,7 @@ function trail(rig, on, c) {
     for (let i = 0; i < h.length - 1; i++) {
       const k = Math.max(0, 1 - (G.time - h[i][2]) / 0.12) * (rig === RG && fpv() ? 0.4 : 1);
       QA.add(h[i][0], h[i][1], h[i + 1][1], h[i + 1][0], c[0] * k * 0.42, c[1] * k * 0.42, c[2] * k * 0.42);
-      beam(QO, h[i][1], h[i + 1][1], 0.018, 0.01, 0, 0.01);
+      if (rig !== RG || !fpv()) beam(QO, h[i][1], h[i + 1][1], 0.018, 0.01, 0, 0.01);
     }
   };
   f(rig.hist, rig.sw, rig.blade, B.haR);
@@ -4300,6 +4300,14 @@ function animP(dt, w, sp) {
   const ra = p.rage > 0 ? 0.35 + 0.2 * Math.sin(G.time * 20) : 0,
     gf = p.gifts.length * 0.05;
   r.mat.uniforms.uRim.value.setRGB(0.1 + ra + gf * 1.6, 0.09, 0.13 + ra * 0.4);
+  // so close to her own eyes, pale skin would burn out: her arms get less light there
+  if (r.fpD !== fp || r.fpM !== r.mat) {
+    r.fpD = fp;
+    r.fpM = r.mat;
+    const t = r.mat.uniforms.uTint.value; // her hands share it
+    r.mat.tint0 = r.mat.tint0 || t.clone();
+    t.copy(r.mat.tint0).multiplyScalar(fp ? 0.5 : 1);
+  }
 }
 // hair follows the body she is drawn with
 function tailP(dt) {
