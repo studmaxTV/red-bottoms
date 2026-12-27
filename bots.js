@@ -623,7 +623,7 @@ class Bot {
       if (!w.hit && w.t > w.d * (up ? 0.19 : 0.25) && w.t < w.d * 0.65 && q && q.alive && l < 3.1 && Math.abs(y) < 2.2) {
         w.hit = 1;
         const v = l || 1;
-        if (q.inv <= 0) this.send("h", q.id, up ? [r2(lerp(10, 19, s)), 2, r2((x / v) * 2.5), 10.5, r2((z / v) * 2.5), 0.6] : [r2(lerp(12, 23, s)), 2, r2((x / v) * 5), this.ground ? 2.5 : 4.5, r2((z / v) * 5), 0.25]);
+        if (q.inv <= 0) this.send("h", q.id, up ? [r2(lerp(8, 19, s)), 2, r2((x / v) * 2.5), 10.5, r2((z / v) * 2.5), 0.6] : [r2(lerp(10, 23, s)), 2, r2((x / v) * 5), this.ground ? 2.5 : 4.5, r2((z / v) * 5), 0.25]);
       }
       if (w.t >= w.d || (up && w.hit && w.t > w.d * 0.72)) {
         this.sl = null;
