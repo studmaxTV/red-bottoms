@@ -1319,9 +1319,14 @@ function frame(now) {
   acc = Math.min(acc + raw * sc, 0.1);
   let n = 0;
   while (acc >= H) {
-    step(H);
     acc -= H;
     n++;
+    // a fault in one step may not stop the game: say so and go on
+    try {
+      step(H);
+    } catch (e) {
+      console.error(e);
+    }
     if (state === "pause") break;
   }
   poseNow();

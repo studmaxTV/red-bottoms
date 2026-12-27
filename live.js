@@ -576,7 +576,7 @@ class Duelist extends Rival {
     if (this.ch > 0 && l > 13 && Math.random() < dt * lerp(0.4, 1.6, s)) this.dashTo(d.x + d.z * 0.4 * this.side, d.z - d.x * 0.4 * this.side);
   }
   flip() {
-    this.tk = { n: pick([0, 1, 2, 3, 4, 6]), t: 0, d: 0.55 };
+    this.tk = { n: pick([0, 1, 2, 3, 4, 6]), t: 0, d: 0.55, u: 0, s: 0, a: 0 };
     AU.play("whoosh", 0.4, rnd(0.9, 1.1), this.pos);
   }
   shootAt(dt, l) {

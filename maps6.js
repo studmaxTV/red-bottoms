@@ -104,22 +104,33 @@ more("shrine", () => {
   for (const s of [1, -1]) links([s * 11, 8.4, -9.5], [s * 27, 7.6, -1.6], 1.6, 0.45);
   hooks(6, 7.4, 9, 7, 0.2);
 });
-// ================================================================ The Vein: her spine comes out of the ground and goes all the way round
+// ================================================================ The Vein: her spine comes out of the ground, goes once round the ribs, through one gap between them,
+// over the big spine on top and down to the far island. Nothing in the middle, nothing that ends in the air
 more("vein", () => {
-  const P = [], N = 40;
-  for (let i = 0; i <= N; i++) { const f = i / N, a = PI * 0.2 + f * TAU * 1.5; P.push([cos(a) * (12.4 + 3 * f), 0.9 + 10.4 * f, sin(a) * (12.4 + 3 * f)]); }
-  const S = K.smooth(P, 120);
-  tubeq(S, 0.2, "flesh", { tint: [1.2, 0.5, 0.5] }, 6);
-  for (let i = 1; i < S.length - 1; i += 2) {
+  const own = () => (W.rails[W.rails.length - 1].legs = 1), P = [], R0 = 16, N = 30;
+  for (let i = 0; i <= N; i++) { const f = i / N, a = -PI / 2 + f * TAU * 1.13; P.push([cos(a) * R0, 0.9 + 6.7 * f, sin(a) * R0]); }
+  P.push([15.9, 7.7, -1.4], [15, 7.9, 1.2], [12.8, 8, 2.28], [10, 8.05, 2.3], [5, 8.3, 2.5], [0, 8.4, 2.6], [-5, 8.3, 2.5], [-10, 8.2, 2.3], [-12.8, 8.3, 2.2], [-15.2, 8.7, 0.4], [-16, 9.3, -3.4], [-14.8, 10.5, -9], [-10.8, 12.2, -13.4], [-5, 14, -15.4], [-1.2, 14.9, -14.6], [0, 15, -12]);
+  const S = K.smooth(P, 170), L = S.length;
+  tubeq(S, S.map((_, i) => 0.2 * Math.min(1, 0.3 + i / 12)), "flesh", { tint: [1.2, 0.5, 0.5] }, 6);
+  for (let i = 1; i < L - 1; i += 2) {
     const p = S[i], q = S[i + 1], d = V3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = V3().crossVectors(d, UP).normalize(), e = 0.24;
+    // she pulls her own ribs in where she goes between the big ones
+    const w = abs(p[0]) < 13.6 && p[2] > 0.8 && p[2] < 4 && p[1] > 7 ? 0.55 : 1;
     tubeq([[p[0] - d.x * e, p[1] - d.y * e, p[2] - d.z * e], [p[0] + d.x * e, p[1] + d.y * e, p[2] + d.z * e]], 0.36, "bone", {}, 7);
-    for (const g of [1, -1]) tubeq([p, [p[0] + s.x * g * 0.75, p[1] - 0.12, p[2] + s.z * g * 0.75], [p[0] + s.x * g * 1.05, p[1] - 0.7, p[2] + s.z * g * 1.05]], [0.16, 0.12, 0.02], "bone", {}, 4);
+    for (const g of [1, -1]) tubeq([p, [p[0] + s.x * g * 0.75 * w, p[1] - 0.12, p[2] + s.z * g * 0.75 * w], [p[0] + s.x * g * 1.05 * w, p[1] - 0.7, p[2] + s.z * g * 1.05 * w]], [0.16, 0.12, 0.02], "bone", {}, 4);
     tubeq([[p[0], p[1] - 0.2, p[2]], [p[0] - d.x * 0.2, p[1] - 0.95, p[2] - d.z * 0.2]], [0.15, 0.01], "bone", {}, 4);
   }
-  ride(S.filter((_, i) => i % 3 === 0).map((p) => [p[0], p[1] + 0.42, p[2]]), 0.04, RED, 120, 4);
-  coil({ rx: 7.6, y0: 1.6, y1: 9.4, n: 1.4, a: PI * 0.7, g: -1, r: 0.16, t: [1.1, 0.05, 0.1] });
-  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ride([[a * 15 + b * 3, 10.4, b * 15 + a * 3], [a * 12, 8.4, b * 12], [a * 8, 4.6, b * 8], [a * 5, 2, b * 5]], 0.12, [1.1, 0.05, 0.1], 40);
-  hooks(6, 10.4, 10.4, 7.4);
+  // the line on her back, and on over the top of the cage to the far island
+  const T = S.filter((_, i) => i % 3 === 0).map((p) => [p[0], p[1] + 0.42, p[2]]);
+  T.push([0.3, 15.55, -8], [0.5, 15.6, -4], [0, 15.6, 0], [-0.4, 15.4, 4], [-0.2, 14.9, 9], [0, 14, 12.6], [0, 11.6, 16.4], [0, 7.4, 19.6], [0, 3.6, 21.8], [0, 1.5, 23.4]);
+  const Q = K.smooth(T, 230);
+  tubeq(Q, 0.05, "_w", { tint: RED }, 4); rail(Q); own();
+  tubeq(Q.slice(-62), 0.12, "flesh", { tint: [1.2, 0.5, 0.5] }, 5);
+  // one line round the very outside, held up by fingers of bone out of the blood
+  const O = [], M = 72, E = 0.55, so = (v) => Math.sign(v) * Math.pow(abs(v), E);
+  for (let i = 0; i <= M; i++) { const a = (i / M) * TAU; O.push([so(cos(a)) * 28.4, 5.4 + 0.5 * sin(a * 4), so(sin(a)) * 28.4]); }
+  tubeq(O, 0.11, "_w", { tint: RED }, 5); rail(O); own();
+  for (let i = 3; i < M; i += 6) { const p = O[i], k = 1.13; tubeq([[p[0] * k, -4, p[2] * k], [p[0] * k * 1.01, 1.5, p[2] * k * 1.01], [p[0] * 1.05, 4.6, p[2] * 1.05], [p[0], p[1] - 0.05, p[2]]], [0.6, 0.45, 0.26, 0.1], "bone", {}, 6); }
 });
 // ================================================================ Eclipse Keep: thorns of iron round the black sun, chains from tower to tower
 more("keep", () => {

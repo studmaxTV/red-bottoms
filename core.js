@@ -544,7 +544,28 @@ class Rig {
   }
   // Every bone rides its drawn pose and carries what is left over on a spring. When the pose changes to another one (tag), the
   // body keeps the place and the speed it had and settles into the new one, so nothing ever jumps. ff 0: pure spring, loose and late
+  // one broken number stays in a body for good and makes her invisible. Found one: clean her out and carry on
+  heal() {
+    let s = this.oy + this.ox + this.off.x + this.off.y;
+    for (let i = 0; i < 17; i++) s += this.q[i].x + this.q[i].w + this.c[i].x + this.c[i].w + this.w[i * 3] + this.w[i * 3 + 1] + this.w[i * 3 + 2];
+    if (isFinite(s)) return;
+    const f = (v) => {
+      if (ArrayBuffer.isView(v)) for (let i = 0; i < v.length; i++) isFinite(v[i]) || (v[i] = 0);
+      else if (v && v.isQuaternion) isFinite(v.x + v.y + v.z + v.w) || v.identity();
+      else if (v && v.isVector3) isFinite(v.x + v.y + v.z) || v.set(0, 0, 0);
+    };
+    for (const k in this) {
+      const v = this[k];
+      if (v !== v) this[k] = 0;
+      else if (Array.isArray(v)) v.forEach(f);
+      else f(v);
+    }
+    this.fly = null;
+    this.fresh = 2;
+  }
   solve(dt, k = 18, ground = true) {
+    if (!(dt > 1e-4)) dt = 1 / 60; // speeds are measured by dividing by this
+    this.heal();
     this.keep();
     const B_ = this.mat.uniforms.bones.value,
       W_ = this.w,
@@ -3307,6 +3328,7 @@ POSE.flight = (r, x) => {
     cold = r.ms - S.ms > 2, // she comes from the ground, a rail, a wall
     tk = x.n >= 0,
     key = (tk ? "t" + x.n : "a") + (x.st & 3) + (x.lead < 0 ? 1 : 0);
+  if (tk && !(x.u >= 0)) x.u = 0;
   S.ms = r.ms;
   if (cold) {
     S.vy = x.vy;

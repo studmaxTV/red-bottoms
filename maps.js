@@ -1888,7 +1888,7 @@ function grid() {
     for (let x = gi(s.x0 - 0.7); x <= gi(s.x1 + 0.7); x++) for (let z = gi(s.z0 - 0.7); z <= gi(s.z1 + 0.7); z++) GB[x * GDN + z].push(b);
   }
 }
-const near = (x, z) => GB[gi(x) * GDN + gi(z)];
+const near = (x, z) => GB[gi(x) * GDN + gi(z)] || [];
 let RQ = 1;
 function ray(o, d, max, cam) {
   let t = max,
