@@ -344,7 +344,9 @@ function clothHang(r, N, G, O, D, S_, dt) {
 // (when she moves the air folds it together: b is how long the hem is then)
 const clRG = { a: 1.12, b: 0.9, n: 6, w: 0.75, g: 0.045, t: 0.8, r: 160 };
 function clothRing(r, N, G) {
-  const R = N.R, m = r.m1, A_ = clRG.a + (clRG.b - clRG.a) * (r.cl.mv || 0);
+  const R = N.R, m = r.m1, tp = (b) => m[4] * m[b * 16 + 4] + m[5] * m[b * 16 + 5] + m[6] * m[b * 16 + 6], // 1 a leg that hangs, 0 a level one
+    tk = sst(clamp((0.35 - Math.max(tp(B.ulL), tp(B.ulR))) / 0.5, 0, 1)),
+    A_ = (clRG.a + (clRG.b - clRG.a) * (r.cl.mv || 0)) * (1 - 0.42 * tk); // both knees up (a tucked flip): it closes round her legs, her arms are outside of it
   for (let v = 1; v < clCR; v++) {
     const o = v * clCN;
     for (let z = 0; z < clRG.n; z++) for (let u = 0; u < clCN; u++) {

@@ -511,6 +511,7 @@ const cpRandom = () => {
   no("extra2", 0.45);
   no("mask", 0.55);
   no("wings", 0.8);
+  no("hprint", 0.75);
   no("gloves", 0.1);
   if (Math.random() < 0.7) s.skin = (Math.random() * 8) | 0;
   if (Math.random() < 0.6) s.c1 = pick([0, 0, 1, 1, 5, 6, 11, 12]);
@@ -627,7 +628,7 @@ function cpNeckRing(o) {
   }
   const L = [...S_].map((i) => ({ i, x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2] - 0.025 }));
   if (!L.length) return;
-  const Y = 1.434, R = new T3.Ray(V3(0, Y, 0.012), V3()), p = V3(), A_ = V3(), B_ = V3(), C_ = V3();
+  const Y = 1.394, R = new T3.Ray(V3(0, Y, 0.012), V3()), p = V3(), A_ = V3(), B_ = V3(), C_ = V3();
   const at = (w) => {
     let m = 0;
     for (const y of [Y, Y - 0.012]) {
@@ -1173,6 +1174,7 @@ async function cpBuild(D, s, only) {
   let nv = 0,
     ni = 0;
   const skinless = [];
+  const low = L.some((l) => l.id === "top29"); // its roll neck ends well under her chin
   L.forEach((l, li) => {
     const p = l.p,
       n = p.n,
@@ -1191,7 +1193,7 @@ async function cpBuild(D, s, only) {
         // a leg is never cut away under something that swings open
         sw = u.p.tg.some((t) => t[0] === "skt" || t[0] === "tail");
       for (let i = 0; i < n; i++) {
-        if (a && bit(a, i) && !(sw && p.P[i * 3 + 1] < 0.86) && !(u.k === "top" && l.k === "body" && p.P[i * 3 + 1] > 1.415)) hide[i] = 1;
+        if (a && bit(a, i) && !(sw && p.P[i * 3 + 1] < 0.86) && !(u.k === "top" && l.k === "body" && p.P[i * 3 + 1] > (low ? 1.37 : 1.415))) hide[i] = 1;
         if (c && bit(c, i)) near[i] = 1;
       }
     }
@@ -1213,7 +1215,7 @@ async function cpBuild(D, s, only) {
       }
     }
     // a catsuit was cut from her whole skin, up to under her chin: it ends half way up her neck, close to it
-    const chin = new Uint8Array(l.k === "top" ? n : 0);
+    const chin = new Uint8Array(l.k === "top" ? n : 0), top_ = l.id === "top29" ? 1.396 : 1.428;
     if (l.k === "top")
       tagR(p, (t, a, b) => {
         if (t !== "sh" && t !== "fr") return;
@@ -1221,9 +1223,9 @@ async function cpBuild(D, s, only) {
           const j = p.I[i], X = P[j * 3], Y = P[j * 3 + 1], Z = P[j * 3 + 2] - 0.025, r = Math.hypot(X, Z), m = t === "fr" ? 0.069 : 0.063;
           // in front of her throat nothing stands out like a shelf
           if (Y > 1.4 && Y < 1.45 && Z > 0 && r > m && r < (t === "fr" ? 0.1 : 0.14) && !chin[j]) (P[j * 3] = (X / r) * m), (P[j * 3 + 2] = (Z / r) * m + 0.025);
-          if (t === "fr" || chin[j] || Y < 1.428 || r > 0.14) continue;
+          if (t === "fr" || chin[j] || Y < top_ || r > 0.14) continue;
           chin[j] = 1;
-          P[j * 3 + 1] = 1.428;
+          P[j * 3 + 1] = top_;
           if (r > 0.061) (P[j * 3] = (X / r) * 0.061), (P[j * 3 + 2] = (Z / r) * 0.061 + 0.025);
         }
       });
@@ -1285,6 +1287,8 @@ async function cpBuild(D, s, only) {
     const keep = [],
       kn = [],
       both = []; // a part tagged "one" is worn on her left side only
+    // a chain round her neck shows in front, not through the shoulders of a jacket
+    const under = l.k === "extra2" && cpOpt(s, "extra2").k === "cross" && /^(oxblood|moto|spiker|fur|gunfur)$/.test(kO);
     tagR(p, (t, a, b) => {
       if (O && l.k === "top" && (O.drop.includes(t) || (O.puff && t === "slv" && kT === "puff"))) return;
       if (O && l.k === "bottom" && t === "pch" && tail) return;
@@ -1307,6 +1311,7 @@ async function cpBuild(D, s, only) {
             Z = (P[u * 3 + 2] + P[v * 3 + 2] + P[w * 3 + 2]) / 3;
           if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (kH === "gas" ? 0.04 : 0.055)) continue;
         }
+        if (under && P[u * 3 + 1] > 1.2 && (Math.max(Math.abs(P[u * 3]), Math.abs(P[v * 3]), Math.abs(P[w * 3])) > 0.085 || P[u * 3 + 2] < 0.04)) continue;
         keep.push(u, v, w);
         if (t !== "one") both.push(u, v, w);
       }
@@ -1342,6 +1347,7 @@ async function cpBuild(D, s, only) {
     SV = new Uint8Array(nv), // a wide sleeve that hangs from her arm: 1 the left one, 2 the right one
     IX = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
   // a tight closed dress is lined: what is of her thigh above the knee is dark under it, so nothing pale flashes through when she runs
+  const hoops = L.some((l) => l.k === "bottom" && l.id === cpId("bottom", CP.slots.find((z) => z.k === "bottom").opts.findIndex((z) => z.k === "cagehoop")));
   const lined = L.some((l) => l.k === "bottom" && l.id === cpId("bottom", CP.slots.find((z) => z.k === "bottom").opts.findIndex((z) => z.k === "mermaid"))), kneeY = D.g.parts.body0.bones[B.llL].h[1];
   let o = 0,
     q = 0;
@@ -1365,7 +1371,7 @@ async function cpBuild(D, s, only) {
           c = p.c[i] * 5 + 1;
         TG[v] = e.loose[i];
         if (e.bag) SV[v] = e.bag[i];
-        LY[v] = e.l.k !== "outer" ? 11 : two ? 30 : 20;
+        LY[v] = e.l.k !== "outer" ? (hoops ? 26 : 11) : two ? 30 : 20;
         VP[v * 3] = e.P[i * 3] * sg;
         VP[v * 3 + 1] = e.P[i * 3 + 1];
         VP[v * 3 + 2] = e.P[i * 3 + 2];
@@ -1458,7 +1464,8 @@ async function cpBuild(D, s, only) {
     if (q !== 0) addLips(g, lo_ ? lipOwn(lo_, rgb("skin")) : LIP_HEAD[kH], out[0].c, q);
   }
   if (!only) fixHands(g, D.g.parts.body0.bones, "~");
-  return { tex, g, bones: D.g.parts.body0.bones };
+  const hp = s.hprint ? cpOpt(s, "hprint").k : "", hl = rgb("hairc");
+  return { tex, g, bones: D.g.parts.body0.bones, hp, hl: Math.max(0.03, ((hl[0] * 0.3 + hl[1] * 0.59 + hl[2] * 0.11) / 255) * 0.8) };
 }
 const CP_EYE = [1.536, 0.083],
   cpWait = {},

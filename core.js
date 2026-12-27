@@ -76,13 +76,19 @@ attribute vec2 bi,bw; uniform mat4 bones[17];
 ${CLVS}
 varying float vCl;
 #endif
+#ifdef HPRINT
+attribute float hp; varying vec4 vHp;
+#endif
 void main(){
+ #ifdef HPRINT
+ vHp=vec4(position,hp);
+ #endif
  vec4 p=vec4(position,1.); vec3 n=normal;
  #ifdef SKIN
  mat4 m=bones[int(bi.x+.5)]*bw.x+bones[int(bi.y+.5)]*bw.y; p=m*p; n=mat3(m)*n;
  #endif
  #ifdef CLOTH
- vCl=cl.z>.5&&cl.z<1.5?clamp(cl.y*.7,0.,1.):0.;
+ vCl=cl.z>.5&&cl.z<1.5?clamp(cl.y*.7,0.,1.):cl.z>1.5&&cl.z<2.5?-1.:0.;
  if(cl.z>2.5)p.xyz=sleeve(p.xyz,m,n); else if(cl.z>1.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n); else if(clo.z>0.)p.xyz=cage(p.xyz,n);
  #endif
  vec4 w=modelMatrix*p; vec3 N=normalize(mat3(modelMatrix)*n);
@@ -106,14 +112,21 @@ uniform sampler2D map; uniform vec3 uFog,uTint,uRim,uFlash,uSky,uGnd,uSun,uSunD,
 #ifdef CLOTH
 varying float vCl;
 #endif
+#ifdef HPRINT
+varying vec4 vHp; uniform sampler2D uHp; uniform float uHl;
+#endif
 float bay(vec2 p){p=mod(floor(p),4.);float a=mod(p.x+p.y*2.,4.);float x=p.x,y=p.y;return fract((x*.5+y*.75+mod(x*y,3.)*.25)*1.+.0625);}
 void main(){
  vec4 t=texture2D(map,vUv); if(t.a<.42)discard; if(uDis>0.&&bay(gl_FragCoord.xy)<uDis)discard;
  vec3 c=t.rgb*vC.rgb*uTint; vec3 N=normalize(vN),V=normalize(vV); if(!gl_FrontFacing)N=-N;
  float s=vC.a*uShine;
+ #ifdef HPRINT
+ if(vHp.w>.5){vec4 h=texture2D(uHp,vec2(-(vHp.x+sign(vHp.x)*max(0.,vHp.z+.06))/.7+.5,(1.70-vHp.y)/.9)); c=mix(c,h.rgb*clamp(dot(c,vec3(.3,.59,.11))/uHl,.45,1.5),h.a);}
+ #endif
  #ifdef CLOTH
- if(!gl_FrontFacing){c*=.3;s=0.;}
- s*=1.-.7*vCl; float rk=1.-.85*vCl;
+ // the inside of a skirt is dark, the inside of long hair is hair
+ if(!gl_FrontFacing){c*=vCl<-.5?.92:.3;s=0.;}
+ float cw=max(vCl,0.); s*=1.-.7*cw; float rk=1.-.85*cw;
  #else
  float rk=1.;
  #endif
@@ -653,6 +666,7 @@ class Rig {
     this.ox = 0;
     this.oxp = this.oyp = 0;
     if (typeof clothOn === "function") clothOn(this);
+    if (typeof hairPrint === "function") hairPrint(this);
     if (typeof handsOn === "function") handsOn(this);
     if (typeof wingsOn === "function") wingsOn(this);
   }
@@ -1402,11 +1416,16 @@ class Rig {
             k++;
           }
     g.setAttribute("acol", new T3.BufferAttribute(c, 4));
-    g.setAttribute("uv", new T3.BufferAttribute(new Float32Array(nq * 8).fill(0.5), 2));
+    const uv = new Float32Array(nq * 8).fill(0.5), hp = A[this.k] && A[this.k].hp && T[0].b === B.head ? HDYE.strip(A[this.k].hp, T[0].c) : null;
+    if (hp) {
+      let j = 0;
+      this.tl.forEach((t, n) => { for (const z of t.str) for (let i = 0; i < t.ro; i++) for (let v = 0; v < 4; v++) { uv[j++] = 0.5 + (n % 3 - 1) * 0.03 + (z.u * 0.5 + (v === 0 || v === 3 ? -0.5 : 0.5) * z.w) * 0.16; uv[j++] = 0.12 + ((i + (v > 1 ? 1 : 0)) / t.ro) * 0.78; } });
+    }
+    g.setAttribute("uv", new T3.BufferAttribute(uv, 2));
     const ix = [];
     for (let i = 0; i < nq; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
     g.setIndex(ix);
-    this.tm = new T3.Mesh(g, ps2(null));
+    this.tm = new T3.Mesh(g, ps2(hp));
     this.tm.frustumCulled = false;
     this.root.add(this.tm);
   }
