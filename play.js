@@ -1149,7 +1149,7 @@ function railNear(r, o) {
 }
 // F takes the nearest thing in front of her. Close by she may look well past it, further off she has to face it
 const HR = 11,
-  hookCone = (l) => lerp(1.2, 0.62, clamp((l - 2) / 7, 0, 1));
+  hookCone = (l) => (l < 4.6 ? 1.72 : lerp(1.2, 0.62, clamp((l - 2) / 7, 0, 1))); // right over her head counts as well
 // pillars, posts and trunks: nothing to climb, nothing to run along
 // the round towers of the garden and the keep count as well
 const slim = (b) => b.rd || (b.x1 !== undefined && W.rnd && W.rnd.some((c) => Math.abs((b.x0 + b.x1) / 2 - c[0]) < 0.2 && Math.abs((b.z0 + b.z1) / 2 - c[1]) < 0.2 && b.x1 - b.x0 < c[2] * 2.3 && b.x1 - b.x0 > c[2] * 1.2)) || (b.x1 !== undefined && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 1.35);
