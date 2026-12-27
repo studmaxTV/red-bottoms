@@ -30,12 +30,38 @@ const G = {
     uT: { value: 0 },
   },
 };
-// the net over skirts, coat tails and long hair (cloth.js). It moves the point and leans the normal with it
-const CLVS = `attribute vec3 cl; uniform vec3 uC[141]; uniform vec2 uCh;
+// the net over skirts, coat tails and long hair (cloth.js). Hair: it moves the point and leans the normal with it. Cloth: the net is a cage, every point of the cloth sits at its own place over it
+const CLVS = `attribute vec3 cl; attribute vec4 clo; attribute vec3 cla,cln; uniform vec3 uC[141]; uniform vec2 uCh; uniform vec4 uLg[7]; uniform vec3 uSl[2];
 vec3 cloth(vec3 dn,inout vec3 n){
- float h=step(1.5,cl.z),nc=mix(16.,9.,h),o=96.*h,u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0,u1=mod(u0+1.,nc);
- vec3 a=mix(uC[int(o+v0*nc+u0+.5)],uC[int(o+v0*nc+u1+.5)],fu),b=mix(uC[int(o+(v0+1.)*nc+u0+.5)],uC[int(o+(v0+1.)*nc+u1+.5)],fu);
- n=normalize(n-dn*dot(b-a,n)/mix(uCh.x,uCh.y,h)); return mix(a,b,fv);}`;
+ float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0,o=96.+v0*9.+u0+.5;
+ vec3 a=mix(uC[int(o)],uC[int(o+1.)],fu),b=mix(uC[int(o+9.)],uC[int(o+10.)],fu);
+ n=normalize(n-dn*dot(b-a,n)/uCh.y); return mix(a,b,fv);}
+vec3 cg(float u,float v){return uC[int(clamp(v,0.,5.)*16.+mod(u,16.)+.5)];}
+vec3 cgn(float u,float v){return normalize(cross(cg(u,max(v+1.,2.))-cg(u,v-1.),cg(u+1.,v)-cg(u-1.,v))+vec3(0.,1e-7,0.));}
+// how far out (along o) a point of cloth at p has to be so that a leg from a to b stays under it. Beside the leg the cloth comes down like a tent. The same sum is clothNeed in cloth.js
+float over(vec3 a,vec3 b,float ra,float rb,vec3 o,float pa,float pb){
+ float ha=dot(a,o),hb=dot(b,o); vec3 qa=a-o*ha,d=b-o*hb-qa; ha-=pa; hb-=pb; float t=clamp(-dot(qa,d)/max(dot(d,d),1e-5),0.,1.),q=length(qa+d*t),r=mix(ra,rb,t),m=mix(ha,hb,t)+(q<r*.8?sqrt(r*r-q*q):r*1.6667-q*1.3333);
+ float qe=length(qa); return max(m,ha+(qe<ra*.8?sqrt(ra*ra-qe*qe):ra*1.6667-qe*1.3333));}
+float legs(vec3 p,vec3 o,float g){
+ float m=-9.;
+ for(int s=0;s<2;s++){ vec3 f=vec3(s==0?1.:-1.,1.,1.); int i=s==0?8:14; mat4 A=bones[i],B=bones[i+1],F=bones[i+2];
+  vec3 a=(A*vec4(uLg[0].xyz*f,1.)).xyz-p,b=(A*vec4(uLg[1].xyz*f,1.)).xyz-p,c=(A*vec4(uLg[2].xyz*f,1.)).xyz-p,d=(B*vec4(uLg[3].xyz*f,1.)).xyz-p,e=(B*vec4(uLg[4].xyz*f,1.)).xyz-p,t=(F*vec4(uLg[5].xyz*f,1.)).xyz-p,h=(F*vec4(uLg[6].xyz*f,1.)).xyz-p;
+  // a short skirt has nothing to do with her feet: only what is no further from her hip than the cloth is long counts
+  float k=clo.w+.12,pb=3.*max(0.,length(b-a)-k),pc=3.*max(0.,length(c-a)-k),pd=3.*max(0.,length(d-a)-k),pe=3.*max(0.,length(e-a)-k),pt=3.*max(0.,length(t-a)-k),ph=3.*max(0.,length(h-a)-k);
+  m=max(m,max(max(over(a,b,uLg[0].w+g,uLg[1].w+g,o,0.,pb),over(b,c,uLg[1].w+g,uLg[2].w+g,o,pb,pc)),max(max(over(c,d,uLg[2].w+g,uLg[3].w+g,o,pc,pd),over(d,e,uLg[3].w+g,uLg[4].w+g,o,pd,pe)),max(over(t,e,uLg[5].w+g,uLg[4].w+g,o,pt,pe),over(h,t,uLg[6].w+g,uLg[5].w+g,o,ph,pt)))));}
+ return m;}
+// a wide sleeve: what is away from the arm hangs straight down from it (uSl: where down is for each arm, with its swing), whatever the arm does
+vec3 sleeve(vec3 p,mat4 m,inout vec3 n){
+ float r=step(3.5,cl.z); vec3 k=vec3(1.-2.*r,1.,1.),E=vec3(.3247,1.1276,.0423)*k,f0=vec3(.1154,-.1233,.1469)*k,s0=normalize(cross(vec3(0.,-1.,0.),f0)),g=r<.5?uSl[0]:uSl[1];
+ mat3 M=mat3(m); vec3 q=(m*vec4(E+f0*cla.x,1.)).xyz,f=normalize(M*f0),S=normalize(cross(g,f)+.3*(M*s0)),u=g-f*dot(g,f)+.12*(M*vec3(0.,-1.,0.)),h=f-g*dot(g,f)+.05*(M*f0);
+ float a=length(u); vec3 v=q+g*cla.y+S*cla.z+normalize(h)*clo.y; v+=u/max(a,.01)*max(0.,.052-cla.y*a)*clo.x;
+ n=normalize(mix(n,S*cln.z+g*cln.y+normalize(h)*cln.x,clo.x)); return mix(p,v,clo.x);}
+vec3 cage(vec3 p,inout vec3 n){
+ float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0;
+ vec3 a=cg(u0,v0),b=cg(u0+1.,v0),c=cg(u0,v0+1.),d=cg(u0+1.,v0+1.),q=mix(mix(a,b,fu),mix(c,d,fu),fv);
+ vec3 N=normalize(mix(mix(cgn(u0,v0),cgn(u0+1.,v0),fu),mix(cgn(u0,v0+1.),cgn(u0+1.,v0+1.),fu),fv)+vec3(0.,1e-7,0.)),T=mix(b-a,d-c,fv); T=normalize(T-N*dot(T,N)+vec3(1e-7,0.,0.)); vec3 D=cross(N,T);
+ q+=N*cla.x+T*cla.y+D*cla.z; q+=N*clamp(legs(q,N,clo.y)-clo.x,0.,.4);
+ n=normalize(mix(n,N*cln.x+T*cln.y+D*cln.z,clo.z)); return mix(p,q,clo.z);}`;
 const VS = `
 attribute vec4 acol; varying vec2 vUv; varying vec4 vC; varying vec3 vL,vN,vV; varying float vF;
 uniform vec3 uLC[6]; uniform vec4 uLP[6]; uniform vec2 uRes; uniform float uFogD,uBaked;
@@ -53,7 +79,7 @@ void main(){
  #endif
  #ifdef CLOTH
  vCl=cl.z>.5&&cl.z<1.5?clamp(cl.y*.7,0.,1.):0.;
- if(cl.z>.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n);
+ if(cl.z>2.5)p.xyz=sleeve(p.xyz,m,n); else if(cl.z>1.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n); else if(clo.z>0.)p.xyz=cage(p.xyz,n);
  #endif
  vec4 w=modelMatrix*p; vec3 N=normalize(mat3(modelMatrix)*n);
  vec3 l; vC=acol;
@@ -62,6 +88,10 @@ void main(){
  for(int i=0;i<6;i++){vec3 d=uLP[i].xyz-w.xyz;float r=length(d);float a=max(0.,1.-r/uLP[i].w);l+=uLC[i]*a*a*(.35+.65*max(dot(N,d/max(r,.01)),0.));}
  vL=l; vUv=uv; vN=N; vV=cameraPosition-w.xyz; vec4 c=projectionMatrix*viewMatrix*w; vF=1.-exp(-uFogD*max(0.,length(vV)-6.)*(1.+.0*w.y));
  // whole-pixel vertex snapping, the old console wobble
+ // cloth is drawn as if it were 2 cm nearer (a coat 4): a knee that only just comes through stays under it
+ #ifdef CLOTH
+ if(clo.z>0.&&c.w>.3){vec4 z=projectionMatrix*viewMatrix*(w+vec4(vV/length(vV)*(.006+clo.y*1.2)*clo.z*smoothstep(0.,.3,dot(N,vV)/length(vV)),0.));c.z=z.z/z.w*c.w;}
+ #endif
  #ifndef SKIN
  if(c.w>0.){vec2 g=uRes;c.xy=floor(c.xy/c.w*g+.5)/g*c.w;}
  #endif

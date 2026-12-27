@@ -45,6 +45,81 @@ function backOf(r) {
   } catch (e) {}
   return (g.bk = o);
 }
+// ---------------------------------------------------------------- lying on her clothes
+// The numbers above only say about how thick she is. Once for every body and every blade or gun it is laid on her, standing straight, and moved in or out until it touches what she wears there.
+// side 0: her back, 1 and -1: her right and left hip. The map holds how far out she reaches in every square of 2 cm. Hair does not count, it falls over it
+const FM_ = { u: 40, v: 60, s: 0.02, y0: 0.5 };
+function reachMap(P, ix, sk, side) {
+  const M = new Float32Array(FM_.u * FM_.v).fill(-9);
+  for (let i = 0; i < ix.length; i += 3) {
+    const A_ = ix[i], B_ = ix[i + 1], C_ = ix[i + 2];
+    if (sk(A_) || sk(B_) || sk(C_)) continue;
+    const a = A_ * 3, b = B_ * 3, c = C_ * 3, e = Math.max(Math.abs(P[a] - P[b]), Math.abs(P[a + 1] - P[b + 1]), Math.abs(P[a + 2] - P[b + 2]), Math.abs(P[a] - P[c]), Math.abs(P[a + 1] - P[c + 1]), Math.abs(P[a + 2] - P[c + 2])), k = Math.min(16, Math.ceil(e / 0.014) || 1);
+    for (let f = 0; f <= k; f++) for (let g = 0; g <= k - f; g++) {
+      const s = f / k, t = g / k, h = 1 - s - t, x = P[a] * h + P[b] * s + P[c] * t, y = P[a + 1] * h + P[b + 1] * s + P[c + 1] * t, z = P[a + 2] * h + P[b + 2] * s + P[c + 2] * t,
+        u = Math.floor((side ? z : x) / FM_.s) + FM_.u / 2, v = Math.floor((y - FM_.y0) / FM_.s), d = side ? -x * side : -z;
+      if (u >= 0 && u < FM_.u && v >= 0 && v < FM_.v && d > M[v * FM_.u + u]) M[v * FM_.u + u] = d;
+    }
+  }
+  return M;
+}
+function fitMap(r, side) {
+  const g = A[r.k].g, k = "fm" + side;
+  if (g[k]) return g[k];
+  const P = g.attributes.position.array, bi = g.attributes.bi.array, bw = g.attributes.bw.array, T = g.tag || [];
+  return (g[k] = reachMap(P, g.index.array, (i) => { const b = bw[i * 2] >= bw[i * 2 + 1] ? bi[i * 2] : bi[i * 2 + 1]; return T[i] === 2 || b === B.head || (b > 4 && b < 8) || (b > 10 && b < 14); }, side));
+}
+// a few hundred points of a blade or a gun, as it is modelled
+const _fp_ = new Map();
+function fitPts(o) {
+  const L = [];
+  let id = "";
+  o.updateMatrix();
+  const go = (m, M) => { if (m.geometry && m.geometry.attributes.position) { id += m.geometry.uuid; L.push([m.geometry, M]); } for (const c of m.children) if (c.visible) { c.updateMatrix(); go(c, new T3.Matrix4().multiplyMatrices(M, c.matrix)); } };
+  go(o, new T3.Matrix4());
+  if (_fp_.has(id)) return _fp_.get(id);
+  const R = [], v = V3();
+  for (const [g, M] of L) { const p = g.attributes.position.array, n = p.length / 3, st = Math.max(1, Math.floor(n / 700)); for (let i = 0; i < n; i += st) { v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(M); R.push(v.x, v.y, v.z); } }
+  _fp_.set(id, R);
+  return R;
+}
+const _f0_ = { a: 0, l: 0 }, _fv_ = V3(), _fpp_ = V3(), _fqq_ = new T3.Quaternion();
+let _fit_ = null;
+// two: its upper and its lower end move by themselves, so it lies flat. put(r, p, q) is where it would go, with the numbers in _fit_
+function restFit(r, key, o, side, two, scale, put, air = 0.004) {
+  if (_fit_) return _fit_;
+  const g = A[r.k].g, F = g.fit || (g.fit = {});
+  if (F[key]) return F[key];
+  const X = { a: 0, l: 0 };
+  try {
+    const M = fitMap(r, side), Q = fitPts(o), S = r.still || (r.still = Object.assign(Object.create(r), { c: r.h.map(() => new T3.Quaternion()), p: r.h, cmv: 0, sg: null }));
+    for (const k of ["swk", "sw", "gun", "gk", "ab"]) S[k] = r[k];
+    _fit_ = X;
+    for (let t = 0; t < 6; t++) {
+      put(S, _fpp_, _fqq_);
+      let up = 9, dn = 9;
+      for (let i = 0; i < Q.length; i += 3) {
+        _fv_.set(Q[i] * scale[0], Q[i + 1] * scale[1], Q[i + 2] * scale[2]).applyQuaternion(_fqq_).add(_fpp_);
+        const u = Math.floor((side ? _fv_.z : _fv_.x) / FM_.s) + FM_.u / 2, v = Math.floor((_fv_.y - FM_.y0) / FM_.s);
+        if (u < 0 || u >= FM_.u || v < 0 || v >= FM_.v || M[v * FM_.u + u] < -1) continue;
+        const d = (side ? -_fv_.x * side : -_fv_.z) - M[v * FM_.u + u];
+        if (_fv_.y > 1.12) up = Math.min(up, d);
+        else dn = Math.min(dn, d);
+      }
+      if (!two) up = dn = Math.min(up, dn);
+      if (up > 8) up = dn;
+      if (dn > 8) dn = up;
+      if (up > 8) break;
+      // a little air. The two ends pull on each other, so it goes in small steps
+      const w = two ? 0.8 : 1;
+      X.a = clamp(X.a - (up - air) * w, -0.16, 0.22);
+      X.l = clamp(X.l - (dn - air) * w, -0.16, 0.22);
+    }
+  } catch (e) { console.log("fit", e.message); }
+  _fit_ = null;
+  return (F[key] = X);
+}
+const swScale = (r, K, bl) => { const k = (K.s || r.big || 1) * (bl ? 0.82 : 1); return [k * (K.t || 1), k, k]; };
 const hipFwd = (r, K) => {
   if (K.zf === undefined && r.sw) {
     const g = r.sw.geometry || (r.sw.children[0] && r.sw.children[0].geometry);
@@ -71,17 +146,19 @@ function rackOf(r) {
 }
 // where a gun rests, i 0: the one of her right hand
 function gunRest(r, i, p, q) {
-  const R_ = rackOf(r), b = backOf(r), U = r.U, m = i ? -1 : 1, K = CARRY[r.swk] || CARRY0, long = r.sw && !r.ab && !K.hip && !K.sh ? K.o + 0.03 : 0;
+  const R_ = rackOf(r), b = backOf(r), U = r.U, m = i ? -1 : 1,
+    gm = r.gun && r.gun[i], fit = gm ? restFit(r, "g" + r.gk + R_.gu + i, gm, R_.gu === "hip" ? m : 0, 0, [gm.scale.x, gm.scale.y, gm.scale.z], (s, p_, q_) => gunRest(s, i, p_, q_), R_.gu === "hip" ? 0.026 : 0.004) : _f0_,
+    over = i && !_fit_ ? 0.034 : 0; // the blade is in her hand while a gun hangs here, so it lies right on her
   if (R_.gu === "hip") {
-    p.set(-(b.h + 0.03) * m, -0.02 * U, 0.01).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(-(b.h + 0.03 + fit.a) * m, -0.02 * U, 0.01).applyQuaternion(r.c[0]).add(r.p[0]);
     if (q) q.setFromUnitVectors(Z1_, _cD.set(-0.05 * m, -1, -0.12).applyQuaternion(r.c[0]).normalize());
   } else if (R_.gu === "lb") {
     // flat across the small of her back, each grip to its own hand
-    p.set(-0.125 * m * U, 0.085 * U + 0.012 * m, -(b.w + 0.03 + long + (i ? 0.034 : 0))).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(-0.125 * m * U, 0.085 * U + 0.012 * m, -(b.w + 0.03 + fit.a + over)).applyQuaternion(r.c[0]).add(r.p[0]);
     if (q) q.setFromUnitVectors(Z1_, _cD.set(m, -0.3, 0).normalize()).premultiply(r.c[0]);
   } else {
     // a long one slung over her back, the barrel up over the left shoulder
-    p.set(-0.13 * U, 0.02 * U, -(Math.max(b.c, b.w) + 0.055 + long)).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    p.set(-0.13 * U, 0.02 * U, -(Math.max(b.c, b.w) + 0.055 + fit.a + over)).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
     if (q) { _cD.set(0.62, 0.78, 0.04).normalize(); _cX.set(0, 0, 1).addScaledVector(_cD, -_cD.z).normalize(); _cZ.crossVectors(_cD, _cX); q.setFromRotationMatrix(_cM.makeBasis(_cX, _cZ, _cD)).premultiply(r.c[B.chest]); }
   }
   return p;
@@ -94,12 +171,13 @@ const cBasis = (q, y, x) => {
 };
 // m 1: the blade of her right hand, -1 the left one. Fills p and q in her own space, returns how it is carried
 function stowAt(r, m, p, q) {
-  const K = CARRY[r.swk] || CARRY0, b = backOf(r), S = r.sg, U = r.U, mv = r.cmv || 0;
-  if (K.hip && rackOf(r).bl) {
+  const K = CARRY[r.swk] || CARRY0, b = backOf(r), S = r.sg, U = r.U, mv = r.cmv || 0, bl = K.hip && rackOf(r).bl, lb = bl && _rk.gu === "lb",
+    fit = r.sw ? restFit(r, "b" + r.swk + (bl ? (lb ? "x" : "w") : "") + (K.up ? "u" : "") + m, r.sw, K.sh ? -1 : bl || !K.hip ? 0 : m, bl || (!K.hip && !K.sh), swScale(r, K, bl), (s, p_, q_) => stowAt(s, m, p_, q_)) : _f0_;
+  if (bl) {
     // both of them flat over her lower back, crossed: grips low and out where her hands find them, tips up and across
     const up = _rk.gu === "lb" ? 0.13 : 0, y0 = (0.03 + up) * U;
-    p.set(-0.17 * m * U, y0, -(Math.max(b.w, b.b * (up ? 0.8 : 0.96)) + 0.03 + (m < 0 ? 0.03 : 0))).applyQuaternion(r.c[0]).add(r.p[0]);
-    _cL.set(0.16 * m * U, (up ? 0.1 : 0.0) * U, -(Math.max(b.c, b.w) + 0.03 + (m < 0 ? 0.03 : 0))).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+    p.set(-0.17 * m * U, y0, -(Math.max(b.w, b.b * (up ? 0.8 : 0.96)) + 0.03 + fit.l + (m < 0 && !_fit_ ? 0.022 : 0))).applyQuaternion(r.c[0]).add(r.p[0]);
+    _cL.set(0.16 * m * U, (up ? 0.1 : 0.0) * U, -(Math.max(b.c, b.w) + 0.03 + fit.a + (m < 0 && !_fit_ ? 0.022 : 0))).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
     _cD.subVectors(_cL, p).normalize();
     _cN.set(0, 0, -1).applyQuaternion(r.c[B.chest]);
     cBasis(q, _cD, _cN);
@@ -110,7 +188,7 @@ function stowAt(r, m, p, q) {
   if (K.hip) {
     // on the outside of the hip, a little behind the seam, edge to the back. It trails when she runs
     // a curved blade hangs with its curve round the thigh: its middle sits on the seam, not its grip
-    p.set(-(b.h + 0.012 + (K.out || 0)) * m, K.y * U, hipFwd(r, K)).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(-(b.h + 0.012 + (K.out || 0) + fit.a) * m, K.y * U, hipFwd(r, K)).applyQuaternion(r.c[0]).add(r.p[0]);
     _cD.set(-0.06 * m, -1, -0.04 - 0.4 * mv - (S ? clamp(S.a, -0.25, 0.7) * 0.6 : 0)).normalize().applyQuaternion(r.c[0]);
     _cN.set(1, 0, 0).applyQuaternion(r.c[0]);
     cBasis(q, _cD, _cN);
@@ -120,7 +198,7 @@ function stowAt(r, m, p, q) {
   }
   if (K.sh) {
     // through the belt on her left, the grip in front, the tip low behind her
-    p.set(b.h + 0.012, 0.055 * U, 0.1).applyQuaternion(r.c[0]).add(r.p[0]);
+    p.set(b.h + 0.012 + fit.a, 0.055 * U, 0.1).applyQuaternion(r.c[0]).add(r.p[0]);
     _cD.set(0.16, -0.5 + 0.12 * mv, -0.86 + (S ? S.b * 0.1 : 0)).normalize().applyQuaternion(r.c[0]);
     cBasis(q, _cD, _cN.set(1, 0, 0).applyQuaternion(r.c[0]));
     if (_cZ.y < 0) cBasis(q, _cD, _cN.negate());
@@ -128,8 +206,8 @@ function stowAt(r, m, p, q) {
   }
   // flat on her back: one point between the shoulder blades, one behind her hips, and the blade lies on the line through them, turned off the spine
   const o = K.o + 0.012;
-  _cA.set(0, 0.1 * U, -(b.c + o)).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
-  _cL.set(0, -0.03 * U, -(b.b + o)).applyQuaternion(r.c[0]).add(r.p[0]);
+  _cA.set(0, 0.1 * U, -(b.c + o + fit.a)).applyQuaternion(r.c[B.chest]).add(r.p[B.chest]);
+  _cL.set(0, -0.03 * U, -(b.b + o + fit.l)).applyQuaternion(r.c[0]).add(r.p[0]);
   _cS.set(1, 0, 0).applyQuaternion(r.c[B.chest]);
   _cD.subVectors(_cL, _cA);
   // her hips swing under it, the strap does not
