@@ -3630,7 +3630,18 @@ function updP(dt) {
         } else style("Chain swing", 30);
       }
   }
-  if (W.pool !== null && p.pos.y < W.pool + 0.3) {
+  if (W.pool !== null && p.pos.y < W.pool + 0.3 && W.M.left) {
+    // off the train: it does not wait
+    if (p.alive) {
+      p.rail = null;
+      p.inv = 0;
+      p.pos.y = W.pool + 0.3;
+      p.vel.set(p.vel.x * 0.3, 5, -W.M.left);
+      AU.play("thud", 1, 0.8);
+      style("Left behind", 1);
+      hurtP(999, null);
+    } else (p.pos.y = W.pool + 0.3), (p.vel.y = Math.max(p.vel.y, 0)), (p.vel.z = -W.M.left);
+  } else if (W.pool !== null && p.pos.y < W.pool + 0.3) {
     hurtP(20, null);
     p.vel.y = 19;
     p.rail = null;
