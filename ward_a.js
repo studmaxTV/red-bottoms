@@ -2,7 +2,7 @@
 "use strict";
 (cpFiles.more = cpFiles.more || []).push("cp3"); // sewn by w831.py
 wardAdd("top", "opencage:Open rib cage|sternum:Breastbone over black|gasbib:Rubber crop and hoses|asylum:Belted straitjacket|sister:Black habit, white bib");
-wardAdd("outer", "bonekimono:Bone kimono|widowkimono:Web kimono, off the shoulder|smokekimono:Short smoke kimono|splitkimono:Kimono in two halves|keepercoat:Bone keeper coat|mantle:Mantle and long cape|puffer:Quilted puffer|furnace:Burnt half coat|bloodapron:Bloody butcher apron");
+wardAdd("outer", "bonekimono:Bone kimono|widowkimono:Spider lily kimono, off the shoulder|smokekimono:Short smoke kimono|splitkimono:Kimono in two halves|keepercoat:Bone keeper coat|mantle:Mantle and long cape|puffer:Quilted puffer|furnace:Burnt half coat|bloodapron:Bloody butcher apron");
 wardAdd("bottom", "cagehoop:Bare crinoline|ossuary:Trousers, belt of bones|ratshorts:Cargo shorts, thigh rigs|sisterskirt:Habit skirt, split sides");
 wardAdd("extra", "nunveil:Nun veil, bloody linen|nunveilb:Nun veil, all black|deephood:Deep pointed hood");
 wardAdd("mask", "furnaceplate:Welding plate");
@@ -53,7 +53,7 @@ wardFit("ribs", 2, "Bone keeper", { head: "hollow", hair: "side", skin: "porcela
 wardFit("ribs", 5, "Bone kimono", { head: "hollow", hair: "whip", skin: "porcelain", top: "slip", outer: "bonekimono", bottom: "garter", gloves: "none", shoes: "lacehigh", extra: "pins", c1: "soot", c2: "bone", blood: 0 });
 // ---------------------------------------------------------------- Vesper
 wardFit("vesper", 4, "Black hood", { head: "priest", hair: "blunt", skin: "porcelain", top: "navel", outer: "mantle", bottom: "garter", gloves: "opera", shoes: "latexhigh", extra: "deephood", c1: "soot", c2: "openvein", blood: 0 });
-wardFit("vesper", 5, "Web kimono", { head: "priest", hair: "buns", skin: "porcelain", top: "bustier", outer: "widowkimono", bottom: "garter", gloves: "none", shoes: "latexhigh", extra: "pins", extra2: "choker", c1: "bruise", c2: "openvein", blood: 0, shoes_1: "soot" });
+wardFit("vesper", 5, "Spider lily", { head: "priest", hair: "buns", skin: "porcelain", top: "bustier", outer: "widowkimono", bottom: "garter", gloves: "none", shoes: "latexhigh", extra: "pins", extra2: "choker", c1: "bruise", c2: "openvein", blood: 0, shoes_1: "soot" });
 // ---------------------------------------------------------------- Mask
 wardFit("mask", 0, "Gas rat", { head: "gas", hair: "bob", skin: "warm", top: "gasbib", outer: "puffer", bottom: "ratshorts", gloves: "black", shoes: "straps", extra2: "tanks", c1: "soot", c2: "ash", blood: 0, outer_1: "bile", outer_2: "soot", bottom_1: "hide", extra2_1: "coal" });
 wardFit("mask", 1, "Plague doctor", { head: "gas", hair: "bob", skin: "warm", top: "latex", outer: "plague", bottom: "latexmini", gloves: "rubber", shoes: "sixstrap", extra: "widebrim", c1: "coal", c2: "driedblood", blood: 2 });
