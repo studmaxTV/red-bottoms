@@ -80,8 +80,8 @@ function gunDir(r) {
 POSE.grind = (r, t, b = 0) => {
   const s = Math.sin(t * 4.6), c = Math.cos(t * 4.6), e = Math.exp(-t * 5.5);
   railStance(r, t, b, { dn: 0.17 + 0.17 * e + 0.018 * Math.sin(t * 9.7), sx: 14 + 14 * e, cx: 7, hx: -14, bz: 4 * s });
-  r.limb(B.uaL, B.laL, [0.9, 0.05 + 0.32 * s, 0.2 * c], [0.75, 0.35 + 0.35 * s, 0.4 + 0.2 * c]);
-  r.limb(B.uaR, B.laR, [-0.9, 0.05 - 0.32 * s, 0.1 - 0.2 * c], [-0.75, 0.35 - 0.35 * s, 0.4 - 0.2 * c]);
+  r.limb(B.uaL, B.laL, [0.72, -0.2 + 0.36 * s, 0.6 + 0.25 * c], [0.3, 0.5 + 0.35 * s, 0.75 + 0.2 * c]);
+  r.limb(B.uaR, B.laR, [-0.72, -0.3 - 0.36 * s, -0.55 - 0.25 * c], [-0.8, 0.2 - 0.35 * s, -0.2 - 0.25 * c]);
 };
 const RT_ = { bell: (u, a = 0.16, b = 0.84) => ramp(u, 0, a) * (1 - ramp(u, b, 1)) };
 const armR = (r, a, b) => r.limb(B.uaR, B.laR, a, b), armL = (r, a, b) => r.limb(B.uaL, B.laL, a, b);

@@ -461,6 +461,9 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
     rig.lh2 = !relax && (po === "rifle" || po === "pistol");
     handsTick(rig, sl || block);
   }
+  // a hard landing presses her body flat for a moment: what she holds goes down with it, or it floats over her hands
+  const sq = rig.mesh.scale;
+  if (Math.abs(sq.y - 1) > 0.004) for (const m of [...rig.gun, rig.sw, rig.sw2, rig.scb, ...(rig.hn || []).map((h) => h.m), ...(rig.flx ? rig.flx.G : [])]) if (m) m.position.multiply(sq);
 }
 // air tearing off the hands and heels when she is really moving
 const WB = [B.haL, B.haR, B.ftL, B.ftR];
@@ -4281,7 +4284,8 @@ function animP(dt, w, sp) {
     p.lay = 0;
   }
   if (p.upT > 0) {
-    p.upT = p.ground ? p.upT - dt : 0;
+    // a dash out of a slide is thrown off the floor, she does not get up for it first
+    p.upT = p.ground && !DS ? p.upT - dt : 0;
     k = Math.min(k, lerp(20, 9, clamp(p.upT / 0.42, 0, 1)));
   }
   r.solve(dt, r.lk !== undefined && r.stiffA ? 50 : sl || melee ? (r.ff ? 26 : 36) : fp ? 34 : k, gnd);
