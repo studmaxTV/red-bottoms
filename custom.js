@@ -43,6 +43,24 @@ const CP_PAL = {
     ["Drowned", "#8197a8"],
     ["Rot", "#8b9279"],
     ["Blood", "#86201f"],
+    ["Paper white", "#f2efec"],
+    ["Pitch", "#141217"],
+    ["Devil red", "#c4141c"],
+    ["Bubblegum", "#e8709f"],
+    ["Bruise", "#5b3a72"],
+    ["Violet", "#7d3fd0"],
+    ["Midnight", "#22305e"],
+    ["Cobalt", "#2456c8"],
+    ["Ice", "#a4d8ea"],
+    ["Teal", "#1f7f7a"],
+    ["Toxic green", "#6fc42a"],
+    ["Swamp", "#3f5a35"],
+    ["Sulphur", "#d9c93a"],
+    ["Pumpkin", "#d9671c"],
+    ["Gold", "#c99a3a"],
+    ["Silver", "#b4b8c4"],
+    ["Rust", "#8a4526"],
+    ["Mauve", "#a98096"],
   ],
   hair: [
     ["Black", "#1c1a1f"],
@@ -165,17 +183,19 @@ const cpFix = (s) => {
   }
   return o;
 };
+// one letter for each choice: 0-9, a-z, and A-Z for lists longer than 36
+const CP_AZ = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const cpCode = (s) => {
   const f = cpFix(s);
-  const c = CP.slots.map((q) => f[q.k].toString(36)).join("");
+  const c = CP.slots.map((q) => CP_AZ[f[q.k]]).join("");
   return "a" + c.slice(0, CP.n0) + c.slice(CP.n0).replace(/0+$/, "");
 };
 const cpParse = (c) => {
-  if (typeof c !== "string" || c.length > CP.slots.length + 1 || c.length < 16 || !/^a[0-9a-z]+$/.test(c)) return null;
+  if (typeof c !== "string" || c.length > CP.slots.length + 1 || c.length < 16 || !/^a[0-9a-zA-Z]+$/.test(c)) return null;
   const o = {};
   // codes saved before a slot existed are shorter: she wears nothing there
   for (let i = 0; i < CP.slots.length; i++) {
-    const v = i + 1 < c.length ? parseInt(c[i + 1], 36) : 0;
+    const v = i + 1 < c.length ? CP_AZ.indexOf(c[i + 1]) : 0;
     if (!(v < CP.slots[i].opts.length)) return null;
     o[CP.slots[i].k] = v;
   }

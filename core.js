@@ -315,6 +315,7 @@ async function loadAll(prog) {
   A.sky = await loadTex("sky.webp");
   A.sky.wrapS = T3.RepeatWrapping;
   A.outfits = await getJ("outfits.json").catch(() => ({}));
+  wardNames();
   const names = [
     "ribs",
     "vesper",
