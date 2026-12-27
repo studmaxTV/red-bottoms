@@ -158,12 +158,12 @@ function clothTick(r, dt, pos, q) {
     const f = s / n;
     for (let k = 0; k < 2; k++) {
       if (!N.on[k]) continue;
-      const nc = k ? clHN : clCN, nr = k ? clHR : clCR, o = k ? cl0 : 0, L = N.rh[k] * sc, air = k ? 1.5 : 2.3, body = k ? 3.2 : 4.5;
+      const nc = k ? clHN : clCN, nr = k ? clHR : clCR, o = k ? cl0 : 0, L = N.rh[k] * sc, air = k ? 2.4 : 2.3, body = k ? 11 : 4.5; // hair goes with her instead of flying after her
       for (let u = 0; u < nc; u++) { const i = (o + u) * 3; for (let d = 0; d < 3; d++) X[i + d] = G0[i + d] + (G[i + d] - G0[i + d]) * f; }
       for (let v = 1; v < nr; v++) for (let u = 0; u < nc; u++) {
         const j = o + v * nc + u, i = j * 3, gx = G0[i] + (G[i] - G0[i]) * f, gy = G0[i + 1] + (G[i + 1] - G0[i + 1]) * f, gz = G0[i + 2] + (G[i + 2] - G0[i + 2]) * f;
         if (!N.live[j]) { X[i] = gx; X[i + 1] = gy; X[i + 2] = gz; continue; }
-        const w = N.om[j], kk = w * w, fr = v / (nr - 1), wx = Math.sin(t_ + pos.x + u * 0.7) * 0.9 * fr, wz = Math.cos(t_ * 0.8 + u * 0.9) * 0.7 * fr;
+        const w = N.om[j] * (k ? 1.3 : 1), kk = w * w, fr = v / (nr - 1), wx = Math.sin(t_ + pos.x + u * 0.7) * 0.9 * fr, wz = Math.cos(t_ * 0.8 + u * 0.9) * 0.7 * fr;
         const ox = X[i], oy = X[i + 1], oz = X[i + 2];
         // spring to the pose, the weight that is new since she was upright, drag of the air, and a little of her own speed
         V[i] += (kk * (gx - ox) - 9.8 * D[i] + wx) * h; V[i + 1] += (kk * (gy - oy) - 9.8 - 9.8 * D[i + 1]) * h; V[i + 2] += (kk * (gz - oz) - 9.8 * D[i + 2] + wz) * h;
@@ -192,10 +192,10 @@ function clothTick(r, dt, pos, q) {
         if (y < fl) y = Math.max(y, Math.min(fl, gy));
         // and never far from where it belongs
         dx = x - gx; dy = y - gy; dz = z - gz; l = Math.hypot(dx, dy, dz);
-        const far = (k ? 1.15 : 0.8) * v * L;
+        const far = (k ? 0.6 : 0.8) * v * L;
         if (l > far) { const q_ = far / l; x = gx + dx * q_; y = gy + dy * q_; z = gz + dz * q_; }
-        const vv = 1 / h;
-        V[i] = clamp((x - ox) * vv, -30, 30); V[i + 1] = clamp((y - oy) * vv, -30, 30); V[i + 2] = clamp((z - oz) * vv, -30, 30);
+        const vv = 1 / h, vm = 30;
+        V[i] = clamp((x - ox) * vv, -vm, vm); V[i + 1] = clamp((y - oy) * vv, -vm, vm); V[i + 2] = clamp((z - oz) * vv, -vm, vm);
         X[i] = x; X[i + 1] = y; X[i + 2] = z;
       }
       // neighbours hold each other: they share what they are off by, and their speed. Only ever takes energy out

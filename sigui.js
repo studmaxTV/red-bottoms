@@ -171,7 +171,7 @@ const SGO = {
   at: 0,
   // name, saved as, least, most, step, how many times bigger it reads, what follows it, what it falls back to
   P: [
-    ["Aim", ["Left and right speed", "sx", 0.1, 5, 0.01, 1, "", 1], ["Up and down speed", "sy", 0.1, 5, 0.01, 1, "", 1], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
+    ["Aim", ["Left and right speed", "sx", 0.1, 5, 0.01, 1, "", 1], ["Up and down speed", "sy", 0.1, 5, 0.01, 1, "", 1], ["Aiming speed", "sads", 0.1, 3, 0.01, 1, "", 1], ["Scope speed", "sscp", 0.1, 3, 0.01, 1, "", 1, "Turn the mouse wheel while you aim to zoom. Every gun keeps its own."], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
     ["Play", ["Difficulty", "diff", ["Easy", "Normal", "Sinister"]], ["View", "fp", ["Third person", "First person"]], ["Hook key also dashes", "fd", ["Off", "On"]], ["Hit words", "nums", ["Off", "On"]], ["Grab marker", "hint", ["Off", "On"]]],
     ["Sound", ["Music", "mus", 0, 1, 0.05, 100, "%", 0.5], ["Sounds", "sfx", 0, 1, 0.05, 100, "%", 0.8]],
     ["Picture", ["Sharpness", "px3", 180, 600, 20, 1, " lines", 440], ["Screen shake", "shake", 0, 1.5, 0.1, 100, "%", 1]],

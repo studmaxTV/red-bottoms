@@ -13,7 +13,7 @@ function look(dx, dy) {
   }
   if (EMOTE.on) return EMOTE.move(dx, dy);
   // the mouse gets a little heavier while the crosshair is on somebody
-  const k = 0.0023 * (P.zm > 0.5 ? (GN.scope ? 0.36 : 0.72) : 1) * (P.onE > 0 && !TOUCH ? 0.74 : 1);
+  const k = 0.0023 * ZOOM.sens() * (P.onE > 0 && !TOUCH ? 0.74 : 1);
   P.yaw -= dx * k * opt.sx;
   P.pit = clamp(P.pit - dy * k * opt.sy, -1.45, 1.45);
 }
@@ -201,6 +201,8 @@ function bind() {
           if (Math.abs(e.deltaY) > 4) bindKey(e.deltaY < 0 ? "WheelUp" : "WheelDown");
           return;
         }
+        // while she aims the wheel brings things closer instead
+        if (state === "play" && P.zm > 0.4 && Math.abs(e.deltaY) > 4) return ZOOM.turn(e.deltaY);
         if (state === "play" && Math.abs(e.deltaY) > 4 && KMAP[e.deltaY < 0 ? "WheelUp" : "WheelDown"]) {
           const a = KMAP[e.deltaY < 0 ? "WheelUp" : "WheelDown"];
           if (a === "swap" || a === "swapb") {
@@ -452,7 +454,7 @@ function camera(dt) {
   if (full) CAM.rotateX(full);
   const zz = 1 + rnd(-k, k) * 0.05;
   const base = fp ? (pt ? opt.fov - 4 : opt.fov * 0.8) : (pt ? 80 : 66) * (opt.fov / 92),
-    fv = sc ? 17 : base * (P.zm > 0.01 ? lerp(1, 0.7, P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13));
+    fv = sc ? ZOOM.of(P.gk) : base * (P.zm > 0.01 ? lerp(1, GN.scope ? 0.7 : ZOOM.of(P.gk), P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13));
   cs.fov = lerp(cs.fov, fv, 1 - Math.exp(-dt * (P.zm > 0.01 || sc ? 26 : 9)));
   CAM.fov = cs.fov * zz * (1 + 0.05 * (cs.dr || 0) * Math.sin(G.time * 1.3));
   CAM.updateProjectionMatrix();
