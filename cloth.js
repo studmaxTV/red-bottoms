@@ -200,7 +200,7 @@ function clothOn(r) {
   r.mat.uniforms.uC = { value: Array.from({ length: clNN }, () => V3()) };
   r.mat.uniforms.uLg = { value: N.LG };
   r.mat.uniforms.uCh = { value: new T3.Vector2(N.rh[0] || 1, N.rh[1] || 1) };
-  r.cl = { N, X: new Float32Array(clNN * 3), V: new Float32Array(clNN * 3), G: new Float32Array(clNN * 3), G0: new Float32Array(clNN * 3), O: new Float32Array(clNN * 3), D: new Float32Array(clNN * 3), u0: new Float32Array(clNN * 3), u1: new Float32Array(clNN * 3), ok: 0, x: 0, y: 0, z: 0 };
+  r.cl = { N, X: new Float32Array(clNN * 3), V: new Float32Array(clNN * 3), G: new Float32Array(clNN * 3), G0: new Float32Array(clNN * 3), O: new Float32Array(clNN * 3), D: new Float32Array(clNN * 3), u0: new Float32Array(clNN * 3), u1: new Float32Array(clNN * 3), S: new Float32Array(clCN * 6), ok: 0, x: 0, y: 0, z: 0 };
 }
 // what is shown between two steps is a blend, like the skeleton
 function clothMix(r, a) {
@@ -216,7 +216,7 @@ function clTurn(E, o, x, y, z, i, X) {
   const a = -E[o + 2], b = E[o], c = Math.max(-0.8, -E[o + 1]), k = (a * x + b * z) / (1 + c);
   X[i] = x * c - b * y + a * k; X[i + 1] = y * c + b * x - a * z; X[i + 2] = z * c + a * y + b * k;
 }
-function clothHang(r, N, G, O, D) {
+function clothHang(r, N, G, O, D, S_, dt) {
   const m = r.m1, D_ = _clD, E = _clE, h = r.h, H1 = h[B.ulL], K1 = h[B.llL], y0 = H1.y + 0.03, l1 = H1.y - K1.y, l2 = K1.y - h[B.ftL].y;
   // the way each leg goes, seen from her hips: thigh, thigh, shin, shin. Cloth does not stand up by itself, however high she kicks
   [B.ulL, B.ulR, B.llL, B.llR].forEach((b, i) => {
@@ -242,6 +242,13 @@ function clothHang(r, N, G, O, D) {
       if (!s) for (let k = 0; k < 8; k += 4) if (_clH[k + 3]) { const w = _clH[k + 3] * Math.exp(clB * (_clF[4 + k / 2] * ox + (_clF[5 + k / 2] - H1.z) * oz) * ll); x += w * _clH[k]; y += w * _clH[k + 1]; z += w * _clH[k + 2]; }
       const l = 1 / (Math.hypot(x, y, z) || 1);
       E[e] = x * l; E[e + 1] = y * l; E[e + 2] = z * l;
+      // a leg throws it out at once, the air lets it down slowly: between two steps it stays up instead of flapping
+      if (S_) {
+        const j = u * 6 + e, out = (E[e] - S_[j]) * ox + (E[e + 2] - S_[j + 2]) * oz, k = 1 - Math.exp(-dt * (out > 0 ? 38 : 8));
+        for (let d = 0; d < 3; d++) S_[j + d] += (E[e + d] - S_[j + d]) * (S_[j] || S_[j + 1] || S_[j + 2] ? k : 1);
+        const q = 1 / (Math.hypot(S_[j], S_[j + 1], S_[j + 2]) || 1);
+        for (let d = 0; d < 3; d++) E[e + d] = S_[j + d] *= q;
+      }
       ax += E[0] * l1; az += E[2] * l1;
     }
     for (let v = 1; v < clCR; v++) {
@@ -284,7 +291,7 @@ function clothTick(r, dt, pos, q) {
     const o = (j < cl0 ? B.root : j < cl0 + clHN * 2 ? B.head : B.chest) * 16;
     G[i] = px; G[i + 1] = py; G[i + 2] = pz; O[i] = nx; O[i + 1] = ny; O[i + 2] = nz; D[i] = -m1[o + 4]; D[i + 1] = -m1[o + 5]; D[i + 2] = -m1[o + 6];
   }
-  if (!a0) clothHang(r, N, G, O, D);
+  if (!a0) clothHang(r, N, G, O, D, c.S, dt);
   for (let j = a0; j < a1; j++) {
     const i = j * 3, px = G[i], py = G[i + 1], pz = G[i + 2], nx = O[i], ny = O[i + 1], nz = O[i + 2], dx = D[i], dy = D[i + 1], dz = D[i + 2], l = 1 / (Math.hypot(nx, ny, nz) || 1);
     G[i] = (e[0] * px + e[4] * py + e[8] * pz) * sc + pos.x; G[i + 1] = (e[1] * px + e[5] * py + e[9] * pz) * sc + pos.y; G[i + 2] = (e[2] * px + e[6] * py + e[10] * pz) * sc + pos.z;

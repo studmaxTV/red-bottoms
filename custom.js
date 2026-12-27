@@ -853,7 +853,7 @@ function cpEven(p) {
 }
 // trim that is sewn on something loose (fur, buttons, lace, a chain on the hem) swings with it
 function cpTrim1(p, T_, P) {
-  const C_ = 0.045, H = new Map(), key = (x, y, z) => (Math.floor(x / C_) + 64) * 16384 + (Math.floor(y / C_) + 64) * 128 + Math.floor(z / C_) + 64, add = (x, y, z) => { const k = key(x, y, z), q = H.get(k); q ? q.push(x, y, z) : H.set(k, [x, y, z]); };
+  const C_ = 0.075, H = new Map(), key = (x, y, z) => (Math.floor(x / C_) + 64) * 16384 + (Math.floor(y / C_) + 64) * 128 + Math.floor(z / C_) + 64, add = (x, y, z) => { const k = key(x, y, z), q = H.get(k); q ? q.push(x, y, z) : H.set(k, [x, y, z]); };
   let a = 0, any = 0;
   for (const [t, n] of p.tg) {
     if (t === "skt" || t === "tail") for (let i = a * 3; i < (a + n) * 3; i += 3) {
@@ -864,18 +864,26 @@ function cpTrim1(p, T_, P) {
     a += n;
   }
   if (!any) return;
+  // bits that hang together (by place) go together: a strip of fur is not half loose
+  const V_ = [], up = new Map(), at = new Map(), root = (v) => { while (up.get(v) !== v) v = up.get(v); return v; }, C = new Map();
   a = 0;
   for (const [t, n] of p.tg) {
-    if (t === "fr" || t === "cage" || t === "blt") for (let i = a * 3; i < (a + n) * 3; i++) {
-      const v = p.I[i], b = p.b[v * 3 + 2] > 127 ? p.b[v * 3] : p.b[v * 3 + 1];
-      if (T_[v] || P[v * 3 + 1] > 1.02 || b === B.haL || b === B.haR || b === B.laL || b === B.laR || b === B.uaL || b === B.uaR) continue;
-      const X = P[v * 3], Y = P[v * 3 + 1], Z = P[v * 3 + 2];
-      let ok = 0;
-      for (let f = -1; f < 2 && !ok; f++) for (let g = -1; g < 2 && !ok; g++) for (let h = -1; h < 2 && !ok; h++) { const q = H.get(key(X + f * C_, Y + g * C_, Z + h * C_)); if (q) for (let j = 0; j < q.length; j += 3) if ((q[j] - X) ** 2 + (q[j + 1] - Y) ** 2 + (q[j + 2] - Z) ** 2 < 0.0016) { ok = 1; break; } }
-      if (ok) T_[v] = 1;
+    if (t === "fr" || t === "cage" || t === "blt") for (let i = a * 3; i < (a + n) * 3; i += 3) {
+      const q = [0, 1, 2].map((k) => { const v = p.I[i + k], s = Math.round(P[v * 3] * 1000) + "," + Math.round(P[v * 3 + 1] * 1000) + "," + Math.round(P[v * 3 + 2] * 1000); at.has(s) || at.set(s, v); if (!up.has(v)) { up.set(v, v); up.set(v, root(at.get(s))); V_.push(v); } return root(v); });
+      up.set(root(q[1]), root(q[0])); up.set(root(q[2]), root(q[0]));
     }
     a += n;
   }
+  for (const v of V_) {
+    const b = p.b[v * 3 + 2] > 127 ? p.b[v * 3] : p.b[v * 3 + 1], X = P[v * 3], Y = P[v * 3 + 1], Z = P[v * 3 + 2], r = root(v);
+    if (T_[v] || Y > 1.02 || (b > 4 && b < 8) || (b > 10 && b < 14)) continue;
+    let ok = 0, nr = 0;
+    for (let f = -1; f < 2 && !ok; f++) for (let g = -1; g < 2 && !ok; g++) for (let h = -1; h < 2 && !ok; h++) { const q = H.get(key(X + f * C_, Y + g * C_, Z + h * C_)); if (q) for (let j = 0; j < q.length; j += 3) { const d = (q[j] - X) ** 2 + (q[j + 1] - Y) ** 2 + (q[j + 2] - Z) ** 2; if (d < 0.0056) nr = 1; if (d < 0.0016) { ok = 1; break; } } }
+    const c = C.get(r) || C.set(r, { n: 0, k: 0, m: 0, y0: 9, y1: 0, v: [] }).get(r);
+    c.n++; c.k += ok; c.m += nr; c.y0 = Math.min(c.y0, Y); c.y1 = Math.max(c.y1, Y); c.v.push(v);
+    if (ok) T_[v] = 1;
+  }
+  for (const c of C.values()) if (c.k > c.n * 0.25 || (c.m > c.n * 0.4 && c.y1 - c.y0 > 0.35)) for (const v of c.v) T_[v] = 1;
 }
 // only: just the piece in that slot, off the body (tools/items.mjs makes the menu pictures with it)
 async function cpBuild(D, s, only) {
