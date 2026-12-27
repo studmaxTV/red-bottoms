@@ -965,7 +965,7 @@ async function cpBuild(D, s, only) {
     if (p) L.splice(L.findIndex((l) => l.k === "hair") + 1, 0, { k: "hair", id: "lace0", p, t1: rgb("hairc"), t2: m2 });
   }
   if (HOOD && !only) {
-    const n = CP_FALL[kR] ?? 3,
+    const n = typeof CP_HELM !== "undefined" && CP_HELM.has(kE) ? 0 : (CP_FALL[kR] ?? 3), // ward_d.js: no lock hangs out of a helmet
       p = n && cpPart(D, "lace" + n);
     for (let i = L.length - 1; i >= 0; i--) if (L[i].k === "hair" && !/^nun/.test(kR)) L.splice(i, 1);
     if (p) L.push({ k: "hair", id: "lace" + n, p, t1: rgb("hairc"), t2: m2 });
@@ -1174,6 +1174,9 @@ async function cpBuild(D, s, only) {
     ni = 0;
   const skinless = [];
   const low = L.some((l) => l.id === "top29"); // its roll neck ends well under her chin
+  const fMask = typeof CP_FMASK === "undefined" ? 0 : CP_FMASK[cpOpt(s, "mask").k]; // ward_d.js
+  // an eye patch, threads or teeth do not stick out of a mask that covers them
+  const noFace = fMask && cpOpt(s, "mask").k !== "cagemask" && (kH === "patch" || (/^(stitch|grin)$/.test(kH) && cpOpt(s, "mask").k !== "brokendoll"));
   const noBrow = !only && typeof FP_BROW !== "undefined" && FP_BROW.test(cpOpt(s, "paint").k); // facepaint.js
   L.forEach((l, li) => {
     const p = l.p,
@@ -1311,12 +1314,13 @@ async function cpBuild(D, s, only) {
         }
         if (TK && l.k === "top" && P[u * 3 + 1] < TK && P[v * 3 + 1] < TK && P[w * 3 + 1] < TK) continue;
         if (tuck && tuck[u] && tuck[v] && tuck[w]) continue;
-        if (l.k === "hair" && (kH === "gas" || kH === "lace") && t === "hair") {
+        if (l.k === "hair" && (kH === "gas" || kH === "lace" || fMask) && t === "hair") {
           const X = (P[u * 3] + P[v * 3] + P[w * 3]) / 3,
             Y = (P[u * 3 + 1] + P[v * 3 + 1] + P[w * 3 + 1]) / 3,
             Z = (P[u * 3 + 2] + P[v * 3 + 2] + P[w * 3 + 2]) / 3;
-          if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (kH === "gas" ? 0.04 : 0.055)) continue;
+          if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (fMask || (kH === "gas" ? 0.04 : 0.055))) continue;
         }
+        if (noFace && l.k === "head" && p.pal[p.c[u] * 5] > 2) continue;
         if (noBrow && l.k === "head" && p.tk[p.pal[p.c[u] * 5]] === "br") continue;
         if (under && P[u * 3 + 1] > 1.2 && (Math.max(Math.abs(P[u * 3]), Math.abs(P[v * 3]), Math.abs(P[w * 3])) > 0.085 || P[u * 3 + 2] < 0.04)) continue;
         keep.push(u, v, w);

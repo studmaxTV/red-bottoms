@@ -9,7 +9,7 @@ const RACK = {
     shoes: [["Heels", "pumps strappy needle bone cage red"], ["Thigh high", "latexhigh lacehigh straps greave sixstrap slouch"], ["Boots", "laced spiked ankle cuffed fight butcher iron"]],
     gloves: [["", "none"], ["Gloves", "opera latexg lace netg black rubber box wrap"], ["Claws and metal", "clawarm talon gaunt bone razorarm chainarm wirearm"], ["Jewels", "cuffs bangles"]],
     hair: [["Long", "side part partlong hime peek locs drills veil"], ["Tied up", "tail whip twins braids buns bob"], ["Short and shaved", "hawk"]],
-    extra: [["", "none"], ["Horns and crowns", "horns ram oni devilhorns crown bladecrown thorns halo fingers wire crest pins"], ["Hats and hoods", "nunveil nunveilb deephood cowl widebrim peaked tophat fedora cowboy beret ushanka cocktail plumes"], ["Ears and odd things", "catears bunny halfmask royal"]],
+    extra: [["", "none"], ["Horns and crowns", "horns ram oni devilhorns crown warcrown bladecrown thorns halo fingers wire crest pins"], ["Helmets", "knighthelm hornhelm skullhelm trenchhelm"], ["Hats and hoods", "nunveil nunveilb deephood cowl widebrim peaked tophat fedora cowboy beret ushanka cocktail plumes"], ["Ears and odd things", "catears bunny halfmask royal"]],
     extra2: [["", "none"], ["Neck", "choker spikechoker razorcollar iron pearls pearlspike cuban beads cross razors bladechains fan"], ["Back and shoulders", "spikes spine tanks hands chain"], ["All over", "chainrig barbwrap razorarms"]],
   },
   sorted(s, L) {

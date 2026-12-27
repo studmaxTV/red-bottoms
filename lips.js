@@ -21,7 +21,7 @@ const lipOwn = (c, skin) => {
   return [t(0.72, 0.02), t(0.95, 0.01), t(1.2, 0.05), t(0.16), t(1.05, 0.02), t(1.25, 0.16)];
 };
 // masks that sit on the mouth: no lips under them, or only the side that shows
-const LIP_MASK = { muzzle: 0, bonejaw: 0, studhalf: -1 };
+const LIP_MASK = { muzzle: 0, bonejaw: 0, studhalf: -1, gasmask: 0, weeping: 0, chromegrin: 0, zipmask: 0, fencer: 0, fangjaw: 0, beak: 0, ironmaw: 0 };
 function addLips(g, kind, lim, side, bones, up = 0) {
   const T_ = Array.isArray(kind) ? kind : LIP_T[kind];
   if (!T_ || g.lips) return g;

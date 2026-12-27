@@ -266,7 +266,7 @@ const FDYE = {
   },
   pierrot(x, a, b) {
     this.base(a, 0); const r = "#a50f1c";
-    this.two(() => { this.soft(26, 34, 21, 13, b, 0.8); this.eye(b, 2.6, 7); this.line([[25, 92], [26, 70], [25, 46]], [0.2, 2.4, 0.8], b); this.line([[25, 23], [26, 6], [25, -12]], [0.8, 2.4, 0.2], b); });
+    this.two(() => { this.soft(26, 34, 21, 13, b, 0.8); this.eye(b, 2.6, 7); this.line([[25, 67], [26, 58], [25, 44]], [0.2, 2.4, 1], b); this.line([[25, 23], [26, 6], [25, -12]], [0.8, 2.4, 0.2], b); });
     // brows that ask for something, high on her forehead
     this.two(() => this.line([[9, 83], [22, 77], [40, 66]], [3.6, 3, 0.2], b));
     // one big tear, one small
