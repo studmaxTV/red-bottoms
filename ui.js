@@ -362,8 +362,8 @@ function girlWall() {
     ...GP().map((g) => {
       const b = el("button"),
         i = GIRLS.indexOf(g);
-      b.style.backgroundImage = `url(faces/${g.k}.webp)`;
-      SIG.put(b, `faces/${g.k}.webp?v=144`, 56, 56, 0);
+      b.style.backgroundImage = `url(faces/${g.k}.webp?v=144)`;
+      SIG.put(b, `faces/${g.k}.webp?v=144?v=144`, 56, 56, 0);
       b.append(el("b", "", g.n));
       b.classList.toggle("on", !c.c && c.g === i);
       b.setAttribute("aria-label", g.n);
@@ -849,8 +849,8 @@ const ARM = {
               on = i - 1 === UI.slot;
             const p = i ? pic(el("i", "pic"), k) : el("i", "fc");
             if (!i && c.c) MINE.face(c, (u) => (p.style.backgroundImage = `url(${u})`));
-            else if (!i) p.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp?v=144)`;
-            if (SIG.on && !i) SIG.put(p, `faces/${GIRLS[c.g].k}.webp?v=144`, 56, 56, 0);
+            else if (!i) p.style.backgroundImage = `url(faces/${GIRLS[c.g].k}.webp?v=144?v=144)`;
+            if (SIG.on && !i) SIG.put(p, `faces/${GIRLS[c.g].k}.webp?v=144?v=144`, 56, 56, 0);
             e.append(p, el("span", "cap", n), el("b", "", i ? this.name(k) : herName()));
             if (SIG.on && i) e.append(el("i", "claw c" + i));
             e.classList.toggle("on", on);
