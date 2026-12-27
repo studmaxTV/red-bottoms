@@ -897,7 +897,13 @@ class Ghost extends Human {
       kk = EMO[i].st ? 38 : 24;
     } else if (st === 2) {
       if (lz < -0.35 && !sl) POSE.backdash(r, lx);
-      else POSE.dash(r, lx, lz);
+      else {
+        POSE.dash(r, lx, lz);
+        if (!on && !sl && !aim) {
+          if (!(this.dst < DRILL_T) && this.dsw !== 2 && this.pos.y - floorY(this.pos) > 0.95) this.dst = 0;
+          if (this.dst < DRILL_T) POSE.drill(r, lx, lz, this.dst);
+        }
+      }
       if (on) {
         this.gnd = true;
         r.gait = 1;
@@ -955,9 +961,10 @@ class Ghost extends Human {
         this.lead = -(this.lead || 1);
       }
       r.tag = "air";
-      const w = POSE.flight(r, { dt, vy, st: this.as || 0, lead: this.lead || 1, run: sp > 2, ph: vy < -8 ? this.t * 9.5 : 0, n: tk ? clamp(s[17] | 0, 0, 9) : -1, u: clamp(this.tu || 0, 0, 1), mx: lx, mz: lz }),
+      const w = POSE.flight(r, { dt, vy, st: this.as || 0, lead: this.lead || 1, run: sp > 2, ph: vy < -8 ? this.t * 9.5 : 0, n: tk ? clamp(s[17] | 0, 0, TRK.length - 1) : -1, u: clamp(this.tu || 0, 0, 1), mx: lx, mz: lz }),
         rd = tk ? sst((this.tu - 0.8) / 0.18) : 1;
       POSE.airDir(r, dt, lx, lz, sp, vy, 1 - w);
+      if (this.dst < DRILL_T && !tk) POSE.drill(r, lx, lz, this.dst);
       if (sl && !tk && s[10] !== 4) spin = POSE.airCut(r, s[10], clamp(s[11], 0, 1), this.odd || s[10] === 1 ? 1 : -1, !this.cfg.two);
       if (vy < -2.5 && rd > 0) {
         const t = Math.max(0, this.pos.y - floorY(this.pos)) / -vy;
@@ -1010,6 +1017,8 @@ class Ghost extends Human {
       this.gnd = true;
       kk = 11;
     }
+    this.dsw = st;
+    this.dst = !on && (st === 2 || st === 0) && this.dst < DRILL_T ? this.dst + dt : 9;
     if (st !== 5) this.tu = 0;
     if (st !== 14) {
       this.ei = -1;

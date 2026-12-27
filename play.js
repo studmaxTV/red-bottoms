@@ -522,7 +522,7 @@ const GIFTS = {
   skin: { g: "Double style", l: "Pills", m: "skullshot" },
 };
 const has = (k) => P.gifts.includes(k),
-  // one dash and one jump. A full turn in the air is the second jump (spinTick)
+  // one dash and one jump. A full turn in the air is the second jump (airTurn)
   dashMax = () => (has("shadow") ? 2 : 1),
   djMax = () => (has("wings") ? 1 : 0),
   hpMax = () => (has("heart") ? 70 : 100);
@@ -805,11 +805,13 @@ function trick(n, d) {
   const room = P.pos.y - floorY(P.pos),
     left = (P.vel.y + Math.sqrt(P.vel.y * P.vel.y + 56 * Math.max(0, room))) / 28;
   if ((n === 7 || n === 4) && left < 0.85) n = pickT(Math.abs(mx) > 0.6 ? [2, 3, 6] : [0, 8, 5]);
+  // not enough air for a whole one: knees up or a kick, never half a somersault
+  if (left < 0.52) n = pickT([10, 11]);
   d = (d || 0.56) * (TD[n] / 0.6);
   // with the gun up she keeps it on them: a hop and another shape, no somersault
-  P.tr = P.aimT > 0 || left < 0.42 ? null : { n, t: 0, d, mx, mz, u: 0, s: 0, a: 0 };
+  P.tr = P.aimT > 0 || left < 0.3 ? null : { n, t: 0, d, mx, mz, u: 0, s: 0, a: 0 };
   const bk = n === 1 || n === 8;
-  P.ff = { t: 0, d: d * 0.9, k: bk ? -1 : /[2346]/.test(n) ? 0 : 1, s: /[2346]/.test(n) ? Math.sign(mx || rnd(-1, 1)) : 0 };
+  P.ff = { t: 0, d: d * 0.9, k: bk ? -1 : n > 9 || /[2346]/.test(n) ? 0 : 1, s: n < 10 && /[2346]/.test(n) ? Math.sign(mx || rnd(-1, 1)) : 0 };
   AU.play("whoosh", 0.45, rnd(0.9, 1.15));
 }
 function hurtP(d, from, o = {}) {
@@ -983,7 +985,7 @@ function doJump() {
   return false;
 }
 // a full turn in the air lifts her, once until she touches something again. Either way round, and fast enough to mean it
-function spinTick(dt) {
+function airTurn(dt) {
   const p = P,
     d = wrapA(p.yaw - (p.spY ?? p.yaw));
   p.spY = p.yaw;
@@ -3191,7 +3193,7 @@ function updP(dt) {
       p.jb -= dt;
       if (doJump()) p.jb = 0;
     }
-    spinTick(dt);
+    airTurn(dt);
     if (I.dash) {
       I.dash = 0;
       doDash();
@@ -3661,6 +3663,7 @@ const FPH = [0, 1, 2, 3, 4, 8, 9, 10, 14, 15, 16],
   FPL = [8, 9, 10, 14, 15, 16];
 const fpv = () => !P.emo && (opt.fp || (P.zm > 0.5 && GN.scope)) && state === "play" && P.alive && !DU && !(P.sigA && /ash|fang/.test(P.sigA.k));
 const rootQ = new T3.Quaternion();
+P.aq = [0, 1, 2].map(() => new T3.Quaternion());
 function animP(dt, w, sp) {
   const r = RG,
     p = P,
@@ -3866,7 +3869,11 @@ function animP(dt, w, sp) {
     }
   }
   // the air dash goes round once, and finishes the turn after the push is over
-  if (p.dashT > 0 && p.ds && !aiming && !(p.dst < 0.4) && p.dashT > 0.12) p.dst = 0;
+  if (p.dashT > 0 && p.ds && !aiming && !(p.dst < 0.4) && p.dashT > 0.12) {
+    // only with room to finish it, near the floor it stays a plain dash
+    p.ds = 0;
+    if (p.pos.y - floorY(p.pos) > 0.95 - 0.12 * p.vel.y) p.dst = 0;
+  }
   if (p.dst < 0.4 && !on && !p.tr && !p.rail && !gb && !W_) p.dst += dt;
   else p.dst = 9;
   const run = sst(clamp((sp - 8.5) / 5, 0, 1)),
@@ -3907,7 +3914,7 @@ function animP(dt, w, sp) {
         if (q.fl.to) {
           POSE.air(r, lerp(2, -7, u), p.ast);
           r.rot(B.root, 1, 0, 0, 55 * u);
-        } else POSE.trick(r, 0, 0.1 + 0.86 * u, 0, 1);
+        } else POSE.trick(r, 0, 0.1 + 0.9 * u, 0, 1);
         k = 36;
       } else if (q.u > 0.5) {
         r.tag = "hang";
@@ -3971,7 +3978,7 @@ function animP(dt, w, sp) {
         r.off.y = -0.03;
         r.mn = 0.09;
       }
-      if (p.dst < 0.4 && !rev) r.rot(B.root, mx, 0, mz, 360 * sst(p.dst / 0.4));
+      if (p.dst < 0.4 && !rev) POSE.drill(r, mx, mz, p.dst);
       own = true;
       k = 30;
     } else if (W_) {
@@ -4001,7 +4008,7 @@ function animP(dt, w, sp) {
           t = Math.max(0, p.pos.y - f) / -vy;
         if (t < 0.3) POSE.reach(r, sst(1 - t / 0.3) * rd, p.lead, sp, mx, mz);
       }
-      if (p.dst < 0.4) r.rot(B.root, mx, 0, mz, 360 * sst(p.dst / 0.4));
+      if (p.dst < 0.4) POSE.drill(r, mx, mz, p.dst);
       r.rot(B.root, mz, 0, -mx, clamp(sp * 0.5, 0, 7));
       r.rot(B.root, 0, 0, 1, -p.lean);
       if (r.ff === 0 && tk > 0) r.ff = r.fa = 0.55 * tk;
@@ -4188,7 +4195,16 @@ function animP(dt, w, sp) {
         r.tagA = "aim1";
         r.rot(B.chest, 0, 1, 0, 12);
         r.limb(B.uaR, B.laR, [-0.12, y - 0.05 + r.recR * 0.5, az], [0.06, y + r.recR * 0.9, az]);
-      } else POSE[GN.pose](r, y, az, r.recR, r.recL);
+      } else {
+        // shooting in the middle of a flip: the gun stays on them, the other arm goes on hugging her knees
+        const tk = !fp && p.tr && p.tr.n < 10 && p.tr.u > 0.12 && p.tr.u < 0.82 && GN.pose === "pistol";
+        if (tk) for (let i = 0; i < 3; i++) p.aq[i].copy(r.q[B.uaL + i]);
+        POSE[GN.pose](r, y, az, r.recR, r.recL);
+        if (tk) {
+          r.tagA = "aim1";
+          for (let i = 0; i < 3; i++) r.q[B.uaL + i].copy(p.aq[i]);
+        }
+      }
     }
   } else if (p.emo && !fp);
   else if (free && own) r.tagA = r.tagA || (r.tote ? "tote" : pist || !walk ? "" : "carry");
@@ -4250,6 +4266,9 @@ function animP(dt, w, sp) {
   const hl = fp ? -1 : p.bf ? p.bf.t / HEEL_D : sl && sl.n === 6 ? sl.t / sl.d : -1;
   if (hl >= 0) {
     heelPose(r, hl, on);
+    // out of a run there is no time to set both feet down first
+    if (sp > 3) r.pl = 0;
+    r.ff = r.fa = 0.8;
     r.stiffA = 1;
     r.lk = 0;
     if (hl > 0.2) gnd = false;

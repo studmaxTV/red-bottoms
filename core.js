@@ -431,6 +431,72 @@ function soles(k) {
     return { h: V3(0, g.lo - h[1], z0 + 0.012 - h[2]), b: V3(0, g.lo - h[1], zb - h[2]) };
   }));
 }
+// Half way round and something new begins (a dash, a cut, the floor): she never stops there and never turns back. She goes on round the way she was
+// going, pulled in tight, and opens into the new pose. On the floor the same thing is a roll. r.cut: the flight let go of a trick
+const _rF = new Float64Array(192),
+  _tnQ = new T3.Quaternion(),
+  _tnC = new T3.Quaternion(),
+  _tnV = V3();
+function turnOn(r, dt, sw, ground) {
+  const S = r.tn || (r.tn = { on: 0, x: V3(), a: 0, v: 0, t: 0, T: 1, q: [] }),
+    cut = r.cut;
+  r.cut = 0;
+  if (r.stiff || r.fresh === 2) return (S.on = 0), ground;
+  if ((sw || cut) && !/^(emo|fid|duel|heel|sit)/.test(r.tag + "|" + (r.tagB || "")) && !/^(emo|fid|duel)/.test(r.tagB || "") && !r.pin) {
+    S.on = 0;
+    _tnQ.copy(r.q[0]).conjugate().premultiply(r.c[0]);
+    if (_tnQ.w < 0) _tnQ.set(-_tnQ.x, -_tnQ.y, -_tnQ.z, -_tnQ.w);
+    const L = Math.hypot(_tnQ.x, _tnQ.y, _tnQ.z),
+      th = 2 * Math.atan2(L, _tnQ.w);
+    // (a turn on her own axis is no flip: that one just goes on into the next thing)
+    if (th > 1.2 && Math.abs(_tnQ.y / L) < 0.75) {
+      S.x.set(_tnQ.x / L, _tnQ.y / L, _tnQ.z / L);
+      const f = r.f0[0],
+        v = (r.w[0] + f * r.qd[0]) * S.x.x + (r.w[1] + f * r.qd[1]) * S.x.y + (r.w[2] + f * r.qd[2]) * S.x.z;
+      S.a = v > 3 ? th - Math.PI * 2 : th;
+      S.v = v > 3 || v < 0 ? v : 0;
+      S.T = clamp((Math.abs(S.a) * 1.75) / Math.max(Math.abs(S.v), 8), 0.14, ground ? 0.36 : 0.46);
+      S.v = clamp(S.v, (-2.9 * Math.abs(S.a)) / S.T, (2.9 * Math.abs(S.a)) / S.T);
+      S.t = 0;
+      S.on = 1;
+    }
+  }
+  if (!S.on) return ground;
+  S.t += dt;
+  const s = clamp(S.t / S.T, 0, 1),
+    a = S.a * (1 + s * s * (2 * s - 3)) + S.v * S.T * s * (1 - s) * (1 - s);
+  if (s >= 1) return (S.on = 0), ground;
+  _tnQ.setFromAxisAngle(S.x, a);
+  const tip = Math.acos(clamp(_tnV.set(0, 1, 0).applyQuaternion(_tnQ).y, -1, 1)),
+    w = ramp(tip, 0.45, 1.25),
+    free = !r.tagA || /^(carry|rest|tote|sheath)/.test(r.tagA),
+    hold = /^(aim|rel|block|grab)/.test(r.tagA);
+  if (w > 0) {
+    if (S.k !== r.k) {
+      // the tuck of this body, once
+      const Q = r.q, y = r.off.y;
+      r.q = Q.map(() => new T3.Quaternion());
+      lay(r, sample(TUCK_, 0, _tnO));
+      S.q = r.q;
+      S.k = r.k;
+      r.q = Q;
+      r.off.y = y;
+    }
+    for (let i = 1; i < 17; i++) {
+      const ar = (i > 4 && i < 8) || (i > 10 && i < 14);
+      if (ar && !free) continue;
+      r.q[i].slerp(_tnC.copy(r.q[0]).multiply(S.q[i]), w * (ar ? 0.8 : 0.94));
+    }
+  }
+  for (let i = 0; i < 17; i++) if (!hold || !((i > 4 && i < 8) || (i > 10 && i < 14))) r.q[i].premultiply(_tnQ);
+  r.ff = Math.max(r.ff, 0.9);
+  if (free) r.fa = Math.max(r.fa, 0.7);
+  if (ground && w > 0.04) {
+    r.sup = SUP;
+    r.pl = r.gait = 0;
+  }
+  return ground;
+}
 class Rig {
   constructor(k) {
     const a = A[k];
@@ -616,10 +682,12 @@ class Rig {
       D = this.qd,
       sw = this.tag !== this.tag0,
       sA = sw || this.tagA !== this.tagA0;
+    this.tagB = this.tag0;
     this.tag0 = this.tag;
     this.tagA0 = this.tagA;
     this.tsw = sw ? 0 : this.tsw + dt;
     this.tsA = sA ? 0 : this.tsA + dt;
+    ground = turnOn(this, dt, sw, ground);
     const oB = k * 1.12 * (this.stiff ? 1 : lerp(this.soft, 1, clamp(this.tsw / 0.11, 0, 1))),
       oA = k * 1.12 * (this.stiff ? 1 : lerp(this.soft, 1, clamp(this.tsA / 0.11, 0, 1))),
       n = Math.max(1, Math.ceil((k * (this.gait ? 1.7 : 1.12) * dt) / 0.45)),
@@ -632,6 +700,8 @@ class Rig {
         c = this.c[i],
         q = this.q[i],
         z = this.stiff ? 1 : ZT[i],
+        // a limb has weight: however far it has to go, this is how hard it can be thrown. A run has its own beat and is left alone
+        cap = (this.stiff || init ? 1e9 : !i ? 4000 : ar ? 1500 : i < 5 ? 1150 : this.gait ? lerp(1500, 6000, clamp(this.tsw / 0.16, 0, 1)) : 1250) * h,
         o3 = i * 3,
         f = this.stiff ? 0 : ar ? this.fa : this.ff,
         f0 = this.f0[i];
@@ -654,11 +724,18 @@ class Rig {
         _q.copy(this.qp[i]).conjugate().premultiply(q);
         if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
         const L = Math.hypot(_q.x, _q.y, _q.z),
-          g = (L > 1e-6 ? (2 * Math.atan2(L, _q.w)) / L : 2) / dt,
-          x = _q.x * g,
+          g = (L > 1e-6 ? (2 * Math.atan2(L, _q.w)) / L : 2) / dt;
+        let x = _q.x * g,
           y = _q.y * g,
-          v = _q.z * g,
-          dl = Math.hypot(x - D[o3], y - D[o3 + 1], v - D[o3 + 2]);
+          v = _q.z * g;
+        if (i && !this.gait) {
+          // a drawn move may whip a limb from one side to the other in no time. She only follows as fast as a limb goes, the spring does the rest
+          const e = 13 / Math.max(13, Math.hypot(x - D[0], y - D[1], v - D[2]));
+          x = D[0] + (x - D[0]) * e;
+          y = D[1] + (y - D[1]) * e;
+          v = D[2] + (v - D[2]) * e;
+        }
+        const dl = Math.hypot(x - D[o3], y - D[o3 + 1], v - D[o3 + 2]);
         if (ar ? this.freA : this.fresh) {
           if (L * g < 30) {
             W_[o3] -= f * x;
@@ -700,11 +777,24 @@ class Rig {
         }
         const L = Math.hypot(_q.x, _q.y, _q.z),
           g = L > 1e-6 ? (2 * Math.atan2(L, _q.w)) / L : 2;
-        const kk = om * om * h,
-          dd = Math.exp(-2 * z * om * h);
-        W_[o3] = (W_[o3] + _q.x * g * kk) * dd;
-        W_[o3 + 1] = (W_[o3 + 1] + _q.y * g * kk) * dd;
-        W_[o3 + 2] = (W_[o3 + 2] + _q.z * g * kk) * dd;
+        const kk = om * om * h * g,
+          dd = Math.exp(-2 * z * om * h),
+          s3 = s * 3;
+        // measured against what her hips are pulled with, or a whole body going round would lose its legs
+        let bx = i ? _rF[s3] : 0,
+          by = i ? _rF[s3 + 1] : 0,
+          bz = i ? _rF[s3 + 2] : 0,
+          fx = _q.x * kk - bx,
+          fy = _q.y * kk - by,
+          fz = _q.z * kk - bz;
+        const e = Math.min(1, cap / Math.max(1e-6, Math.hypot(fx, fy, fz)));
+        fx = bx + fx * e;
+        fy = by + fy * e;
+        fz = bz + fz * e;
+        if (!i) (_rF[s3] = fx), (_rF[s3 + 1] = fy), (_rF[s3 + 2] = fz);
+        W_[o3] = (W_[o3] + fx) * dd;
+        W_[o3 + 1] = (W_[o3 + 1] + fy) * dd;
+        W_[o3 + 2] = (W_[o3 + 2] + fz) * dd;
         _q.set(W_[o3] * h * 0.5, W_[o3 + 1] * h * 0.5, W_[o3 + 2] * h * 0.5, 1).normalize();
         c.premultiply(_q);
       }
@@ -1066,7 +1156,7 @@ class Rig {
       _f4.copy(A_);
       _fq.copy(Q);
       if (L.on) {
-        if (!L.su) L.y *= Math.exp(-dt * (L.y > 0.06 ? 20 : 40));
+        if (!L.su) L.y *= Math.exp(-dt * (L.y > 0.06 ? 17 : 30));
         const x = (L.x - X.x) / e,
           z = (L.z - X.z) / e,
           lx = x * c - z * s,
@@ -1156,6 +1246,18 @@ class Rig {
         _f4.y += Math.max(L.lf, low < 0 && low > -0.05 ? -low : 0);
         _fq.copy(Q);
         move = 1;
+      }
+      if (move && (this.pl !== 1 || this.tsw < 0.5)) {
+        // the spot is found over a few frames when she comes from somewhere else. Out of the floor always at once
+        const y = _f4.y,
+          d = _f1.subVectors(_f4, A_).length(),
+          m = (this.pl === 1 ? lerp(0.045, 0.4, clamp((this.tsw - 0.14) / 0.36, 0, 1) ** 2) : 0.045) * this.U;
+        if (d > m) {
+          _f4.copy(A_).addScaledVector(_f1, m / d);
+          if (y > _f4.y && low < 0) _f4.y = y;
+          _fq0.copy(_fq);
+          _fq.copy(Q).slerp(_fq0, m / d);
+        }
       }
       if (move) {
         {
@@ -1887,16 +1989,17 @@ const PZ = {
     cx: 16,
     hx: 10,
   },
+  // bent like a bow: hips pushed out, heels coming up behind her
   layout: {
-    lL: [0.08, -1, -0.34, 0.04, -0.95, -0.55],
-    lR: [-0.08, -1, -0.26, -0.04, -0.95, -0.45],
-    fL: 62,
-    fR: 62,
-    aL: [0.95, 0.55, -0.35, 0.65, 0.95, -0.25],
-    aR: [-0.95, 0.55, -0.35, -0.65, 0.95, -0.25],
-    sx: -20,
-    cx: -16,
-    hx: -22,
+    lL: [0.12, -0.86, -0.62, 0.05, -0.42, -1],
+    lR: [-0.14, -0.94, -0.36, -0.05, -0.62, -0.92],
+    fL: 60,
+    fR: 60,
+    aL: [0.72, 0.72, -0.5, 0.35, 1, -0.45],
+    aR: [-0.78, 0.6, -0.55, -0.45, 0.95, -0.5],
+    sx: -27,
+    cx: -22,
+    hx: -30,
   },
   star: {
     lL: [1, -0.72, 0.1, 1, -0.82, -0.02],
@@ -1938,14 +2041,14 @@ const PZ = {
     hx: 4,
   },
   dive: {
-    lL: [0.1, -1, -0.18, 0.06, -1, -0.35],
-    lR: [-0.12, -1, -0.05, -0.06, -0.85, -0.75],
-    fL: 62,
+    lL: [0.12, -0.7, 0.72, 0.06, -0.72, -0.72],
+    lR: [-0.14, -0.96, -0.42, -0.06, -0.38, -1],
+    fL: 54,
     fR: 62,
-    aL: [0.28, 1, 0.2, 0.12, 1, 0.15],
-    aR: [-0.28, 1, 0.2, -0.12, 1, 0.15],
-    sx: -10,
-    cx: -8,
+    aL: [0.34, 0.95, 0.45, 0.1, 1, 0.3],
+    aR: [-0.34, 0.9, 0.5, -0.12, 1, 0.35],
+    sx: 16,
+    cx: -10,
     hx: -26,
   },
   open: {
@@ -1953,10 +2056,11 @@ const PZ = {
     lR: [-0.22, -0.95, -0.1, -0.12, -0.85, -0.55],
     fL: 6,
     fR: 30,
-    aL: [1, 0.35, 0.25, 0.75, 0.75, 0.35],
-    aR: [-1, 0.45, -0.1, -0.75, 0.8, 0.2],
-    sx: 8,
-    cx: 4,
+    aL: [0.62, -0.42, 0.6, 0.22, 0.35, 0.9],
+    aR: [-0.66, -0.38, -0.55, -0.62, 0.25, -0.2],
+    sx: 10,
+    cx: 5,
+    cy: -8,
     hx: 4,
   },
   coil: {
@@ -2080,7 +2184,49 @@ const TRK = [
       [1, PZ.open, { rx: -360 }],
     ]),
   },
+  // no room to go round: these stay upright and are still a real move
+  /*10 knees to her chest*/ {
+    c: clip([
+      [0, PZ.coil],
+      [0.2, PZ.stretch2, { rx: -6 }],
+      [0.5, PZ.tuck, { rx: 14, sx: 18, cx: 8, hx: -4 }],
+      [0.68, PZ.tuck, { rx: 10, sx: 14, cx: 6, hx: 0 }],
+      [1, PZ.open, { rx: 0 }],
+    ]),
+  },
+  /*11 a high kick, the other leg folded under her*/ {
+    m: 1,
+    c: clip([
+      [0, PZ.coil],
+      [0.2, PZ.tuck, { rx: -6, ry: 14, sx: 10, cx: 6, hx: 0 }],
+      [0.46, PZ.kick, { rx: -20, ry: -26, lL: [0.1, 0.5, 1, 0.05, 0.62, 1], lR: [-0.24, -0.35, 0.5, 0.05, -0.9, -0.7] }],
+      [0.62, PZ.kick, { rx: -16, ry: -30, lL: [0.1, 0.3, 1, 0.05, 0.3, 1], lR: [-0.24, -0.4, 0.45, 0.05, -0.9, -0.7] }],
+      [1, PZ.open, { rx: 0, ry: 0 }],
+    ]),
+  },
 ];
+// a dash in the air: laid out along the way she flies, everything pulled in, once round like a bullet. t: seconds since it began
+const DRILL_T = 0.4;
+POSE.drill = (r, mx, mz, t) => {
+  const k = ramp(t, 0, 0.09) * (1 - ramp(t, 0.25, DRILL_T));
+  r.blend(k, (z) => {
+    z.limb(B.ulL, B.llL, [0.12, -0.35, 0.8], [0.04, -0.75, -0.72]);
+    z.limb(B.ulR, B.llR, [-0.12, -0.95, 0.12], [-0.05, -0.55, -0.9]);
+    z.foot(B.ftL, 52);
+    z.foot(B.ftR, 60);
+    z.limb(B.uaL, B.laL, [0.4, -0.62, 0.5], [-0.72, 0.25, 0.5]);
+    z.limb(B.uaR, B.laR, [-0.4, -0.62, 0.5], [0.72, 0.1, 0.5]);
+    z.rot(B.spine, 1, 0, 0, 10);
+    z.rot(B.head, 1, 0, 0, -24);
+    z.rot(B.root, mz, 0, -mx, 78);
+  });
+  r.rot(B.root, mx, 0, mz, 360 * ramp(t, 0.03, DRILL_T - 0.03));
+};
+const TUCK_ = clip([
+    [0, PZ.tuck],
+    [1, PZ.tuck],
+  ]),
+  _tnO = new Float64Array(CK.length + 24);
 POSE.trick = (r, n, u, mx = 0, mz = 1) => {
   const t = TRK[n] || TRK[0];
   lay(r, sample(t.c, u), { mir: t.m ? (mx < 0 ? -1 : 1) : mx < -0.5 ? -1 : 1 });
@@ -2161,7 +2307,7 @@ const AIRS = [
     ],
   ]),
 ];
-const TD = [0.56, 0.66, 0.6, 0.62, 0.62, 0.72, 0.62, 0.74, 0.72, 0.62];
+const TD = [0.56, 0.66, 0.6, 0.62, 0.62, 0.72, 0.62, 0.74, 0.72, 0.62, 0.42, 0.42];
 const _a = new Float64Array(CK.length + 24),
   vU = (vy) => (vy > 0 ? lerp(0.34, 0, clamp(vy / 10, 0, 1)) : vy > -5 ? lerp(0.34, 0.56, -vy / 5) : lerp(0.56, 1, clamp((-vy - 5) / 11, 0, 1)));
 POSE.air = (r, vy, st = 0, ph = 0) => {
@@ -3275,8 +3421,8 @@ const LP = {
     lR: [-0.16, -0.72, -0.8, -0.06, -0.1, -1],
     fL: 36,
     fR: 58,
-    aL: [0.95, 0.18, -0.45, 0.8, 0.42, -0.05],
-    aR: [-0.85, 0.42, 0.45, -0.55, 0.75, 0.45],
+    aL: [0.76, -0.2, -0.62, 0.7, 0.15, -0.4],
+    aR: [-0.6, 0.3, 0.72, -0.15, 0.85, 0.5],
   },
   op: {
     rx: 4,
@@ -3289,8 +3435,8 @@ const LP = {
     lR: [-0.18, -0.95, -0.42, -0.06, -0.62, -0.8],
     fL: 14,
     fR: 44,
-    aL: [1, 0.3, -0.05, 0.78, 0.62, 0.25],
-    aR: [-1, 0.36, 0.15, -0.75, 0.66, 0.3],
+    aL: [0.68, -0.42, -0.58, 0.62, 0.32, -0.2],
+    aR: [-0.6, -0.35, 0.7, -0.15, 0.6, 0.75],
   },
   far: {
     rx: -8,
@@ -3315,12 +3461,12 @@ LP.dn = {
   lR: [-0.18, -0.97, -0.3, -0.07, -0.7, -0.72],
   fL: 12,
   fR: 40,
-  aL: [1, 0.04, 0.22, 0.8, 0.16, 0.58],
-  aR: [-1, 0.1, 0.05, -0.8, 0.24, 0.52],
+  aL: [0.64, -0.62, -0.45, 0.66, 0.05, 0.15],
+  aR: [-0.58, -0.5, 0.62, -0.15, 0.3, 0.92],
 };
 const LEAP = [
   LP.stag,
-  { ...PZ.tuck, rx: 8, sx: 14, cx: 6, hx: 4, aL: [0.95, -0.05, 0.1, 0.75, 0.25, 0.4], aR: [-0.95, 0.1, 0.1, -0.75, 0.35, 0.35] },
+  { ...PZ.tuck, rx: 8, sx: 14, cx: 6, hx: 4, aL: [0.72, -0.45, 0.3, 0.2, 0.1, 0.95], aR: [-0.85, -0.05, -0.45, -0.7, 0.45, -0.3] },
   { ...PZ.split, rx: 6, ry: -6 },
   { ...LP.stag, lL: [0.16, -0.3, 0.95, 0.06, -1, -0.3], lR: [-0.14, -0.8, -0.7, -0.05, -0.55, -0.95], sx: -12, cx: -10 },
 ].map((a) =>
@@ -3438,6 +3584,8 @@ POSE.flight = (r, x) => {
         d = wrapD(d);
         // half way round already: she goes on round, never back
         if (S.sg && S.half && S.sg[i] && d * S.sg[i] > 50) d -= 360 * S.sg[i];
+        // cut off half way with nothing new to turn into: turnOn takes her round the rest of it, tucked
+        if (Math.abs(d) > 60 && !tk) (d = 0), (r.cut = 1);
         if (Math.abs(d) > 90) S.T = 0.38;
       }
       S.d[i] = d;
@@ -3467,8 +3615,8 @@ const DOWN = clip([
       lR: [-0.18, -0.98, 0.18, -0.07, -1, -0.24],
       fL: 16,
       fR: 22,
-      aL: [0.92, 0.12, 0.05, 0.75, 0.1, 0.5],
-      aR: [-0.92, 0.16, 0.0, -0.75, 0.14, 0.46],
+      aL: [0.76, -0.35, -0.42, 0.72, 0.2, 0.35],
+      aR: [-0.7, -0.3, 0.6, -0.3, 0.3, 0.88],
     },
   ],
   [1, {}],

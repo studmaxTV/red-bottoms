@@ -31,7 +31,9 @@ function railStance(r, t, b, m) {
 // runs at the end of solve, when every bone has its place: both ankles to their spots on the rail, knees where the hips look
 function railFeet(r) {
   const F = r.rf;
-  if (!F || r.stiff) return;
+  if (!F || r.stiff) return void (r.rw = 0);
+  // her feet reach for the rail, they are not on it from one moment to the next
+  const w_ = sst((r.rw = r.tn && r.tn.on ? 0 : Math.min(1, (r.rw || 0) + 0.11)));
   r.lSv = r.lSv || [0, 1, 2, 3, 4, 5].map(() => new T3.Quaternion());
   for (let i = 0; i < 6; i++) r.lSv[i].copy(r.c[(i < 3 ? B.ulL : B.ulR) + (i % 3)]);
   r.lOn = 1;
@@ -41,21 +43,27 @@ function railFeet(r) {
     if (!F.w[i]) continue;
     const u = i ? B.ulR : B.ulL, l = u + 1, f = u + 2, q = F.one >= 0 ? 0 : (i ? -1 : 1) * lead * 0.27 * r.U;
     _kA.set(dx * q, r.h[f].y - r.lo + sl * q + 0.012, dz * q);
+    if (w_ < 1) _kA.lerpVectors(r.p[f], _kF.copy(_kA), w_);
     const o = r.p[u], a = r.len[u], b = r.len[l], sd = i ? -1 : 1;
+    if (w_ < 1) _kE.subVectors(r.p[l], o);
     // too far down for her knees or too far away for her legs: the hips give way, not the feet
-    twoBone(o, _kA, a, b, s * 1 + c * sd * 0.55, 0.15, c * 1 - s * sd * 0.55, _kB, _kC);
+    twoBone(o, _kA, a, b, lerp(w_ < 1 ? _kE.x : 0, s * 1 + c * sd * 0.55, w_), lerp(w_ < 1 ? _kE.y : 0, 0.15, w_), lerp(w_ < 1 ? _kE.z : 0, c * 1 - s * sd * 0.55, w_), _kB, _kC);
     for (const [j, v] of [[u, _kB], [l, _kC]]) {
       _kD.copy(r.rd[j]).applyQuaternion(r.c[j]);
       r.c[j].premultiply(_kQ.setFromUnitVectors(_kD, v)).normalize();
     }
     r.p[l].copy(o).addScaledVector(_kB, a);
     r.p[f].copy(r.p[l]).addScaledVector(_kC, b);
+    if (w_ < 1) r.fQ = (r.fQ || new T3.Quaternion()).copy(r.c[f]);
     r.c[f].setFromAxisAngle(_kY, (F.y + sd * 14) * D2R);
     if (sl) r.c[f].premultiply(_kQ.setFromAxisAngle(_kE.set(-dz, 0, dx), Math.atan(sl)));
+    if (w_ < 1) r.c[f].slerp(r.fQ, 1 - w_);
   }
 }
 function railUndo(r) {
   if (!r.lOn) return;
+  // off the rail: she goes on from where her legs are
+  if (!r.rf) return void (r.lOn = 0);
   for (let i = 0; i < 6; i++) r.c[(i < 3 ? B.ulL : B.ulR) + (i % 3)].copy(r.lSv[i]);
   r.lOn = 0;
 }
