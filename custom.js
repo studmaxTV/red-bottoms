@@ -1142,7 +1142,7 @@ async function cpBuild(D, s, only) {
         // a leg is never cut away under something that swings open
         sw = u.p.tg.some((t) => t[0] === "skt" || t[0] === "tail");
       for (let i = 0; i < n; i++) {
-        if (a && bit(a, i) && !(sw && p.P[i * 3 + 1] < 0.86)) hide[i] = 1;
+        if (a && bit(a, i) && !(sw && p.P[i * 3 + 1] < 0.86) && !(u.k === "top" && l.k === "body" && p.P[i * 3 + 1] > 1.415)) hide[i] = 1;
         if (c && bit(c, i)) near[i] = 1;
       }
     }
@@ -1163,6 +1163,21 @@ async function cpBuild(D, s, only) {
         P[i * 3 + 2] += (Z / r) * dy * 0.45;
       }
     }
+    // a catsuit was cut from her whole skin, up to under her chin: it ends half way up her neck, close to it
+    const chin = new Uint8Array(l.k === "top" ? n : 0);
+    if (l.k === "top")
+      tagR(p, (t, a, b) => {
+        if (t !== "sh" && t !== "fr") return;
+        for (let i = a * 3; i < b * 3; i++) {
+          const j = p.I[i], X = P[j * 3], Y = P[j * 3 + 1], Z = P[j * 3 + 2] - 0.025, r = Math.hypot(X, Z), m = t === "fr" ? 0.069 : 0.063;
+          // in front of her throat nothing stands out like a shelf
+          if (Y > 1.4 && Y < 1.45 && Z > 0 && r > m && r < (t === "fr" ? 0.1 : 0.14) && !chin[j]) (P[j * 3] = (X / r) * m), (P[j * 3 + 2] = (Z / r) * m + 0.025);
+          if (t === "fr" || chin[j] || Y < 1.428 || r > 0.14) continue;
+          chin[j] = 1;
+          P[j * 3 + 1] = 1.428;
+          if (r > 0.061) (P[j * 3] = (X / r) * 0.061), (P[j * 3 + 2] = (Z / r) * 0.061 + 0.025);
+        }
+      });
     // skirts stay inside a coat
     if (tail && l.k === "bottom")
       tagR(p, (t, a, b) => {
@@ -1230,6 +1245,7 @@ async function cpBuild(D, s, only) {
           v = p.I[i + 1],
           w = p.I[i + 2];
         if (hide[u] && hide[v] && hide[w]) continue;
+        if (chin.length && chin[u] && chin[v] && chin[w]) continue;
         if (t === "kn" && !only) {
           kn.push(u, v, w); // what sits on the hand itself goes with the real hand (hands.js), not with the fist that is sculpted on the body
           continue;
