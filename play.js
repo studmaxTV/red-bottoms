@@ -916,7 +916,7 @@ function doJump() {
       t = railT(q.r, q.s, V3()).multiplyScalar(q.dir);
     const sw = (q.u > 0.5 || P.hk) && (I.grabH || G.time - (P.flipT || -9) < 0.6);
     P.vel.copy(t.multiplyScalar(q.v * (sw ? 1.3 : 1) + (q.r.cv || 0) * q.dir)).addScaledVector(w, 4);
-    P.vel.y = sw ? 16.5 : q.u > 0.5 ? 8 : 11;
+    P.vel.y = sw ? (RG.swk === "gscythe" && hangM() === 4 ? 18.5 : 16.5) : q.u > 0.5 ? 8 : 11;
     if (sw) {
       FXV.ab = 1.4;
       ring(chest(), 2, [1, 0.2, 0.25], 0.3, 0);
@@ -1083,7 +1083,21 @@ function findRail(go) {
 }
 // how she hangs: by her hands, by two hooks, from a bar, or by her heels
 const hangM = () => hangHow(RG, ME.two, P.brk > 0 ? 0 : RG.bl, P.rail && P.rail.ft);
-const hookL = () => (hangM() !== 1 || P.brk > 0 ? 0.0 : Math.min(0.95, RG.bl * 0.8));
+const hookL = () => {
+  const m = hangM();
+  if (P.brk > 0 || (m !== 1 && m !== 4)) return 0;
+  if (m === 1) return Math.min(0.95, RG.bl * 0.8);
+  // close to the ground she takes the handle further up
+  const q = P.rail;
+  let l = clawL(RG) * BIG;
+  if (q) for (const o of [0, 3]) {
+    railP(q.r, clamp(q.s + q.dir * o, 0, q.r.len), hv);
+    let f = 0;
+    for (const c of near(hv.x, hv.z)) if (!c.edge && c.y1 < hv.y - 0.4 && c.y1 > f && hv.x > c.x0 - 0.3 && hv.x < c.x1 + 0.3 && hv.z > c.z0 - 0.3 && hv.z < c.z1 + 0.3) f = c.y1;
+    l = Math.min(l, hv.y - f - HG - 0.12);
+  }
+  return Math.max(l, 0.24);
+};
 function hookOn(q, t4) {
   const D = HG + hookL();
   q.ph = 70;
@@ -1467,7 +1481,8 @@ function railTick(dt) {
   } else if (!q.t) q.u = wu;
   // the swing: she is a weight on a string
   if (q.u > 0.5) {
-    q.pw += (-24 * (q.ph + 13) - 1.9 * q.pw + T.y * 60) * dt;
+    const lg = RG.swk === "gscythe" && hangM() === 4;
+    q.pw += (-(lg ? 13 : 24) * (q.ph + 13) - (lg ? 0.75 : 1.9) * q.pw + T.y * 60) * dt;
     q.ph += q.pw * dt;
   }
   if (q.r.top) q.v = Math.min(q.v, q.r.top);
@@ -3963,6 +3978,7 @@ function animP(dt, w, sp) {
       } else if (q.u > 0.5) {
         const m = hangM(), am = aiming && !melee && !p.block;
         r.tag = "hang" + (m === 3 ? 3 : "");
+        r.hgl = m === 4 ? Math.max(0.2, q.hl || 0) / BIG : 0;
         hangPose(r, m, G.time, q.ph, q.b, am || melee || p.block, BIG);
         if (am && m !== 3) {
           r.limb(B.uaL, B.laL, [0.2, ay - 0.05, az], [-0.02, ay + r.recR, az]);
