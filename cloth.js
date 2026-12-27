@@ -124,6 +124,72 @@ function clothSit(a, T, on, AT, R) {
   for (const [k, v, w] of [["clo", O, 4], ["cla", S_, 3], ["cln", M_, 3]]) g.setAttribute(k, new T3.BufferAttribute(v, w));
   return lg;
 }
+// ---------------------------------------------------------------- wide sleeves
+// Every point of the bag is hung from the line of her forearm: a point on the line (t, elbow 0, wrist 1), straight down from there (h), to the side of the arm (s), and what is left over along it (e)
+const clSV = (bones, x, y, z, o) => {
+  const E = bones[B.laL].h, W = bones[B.haL].h, fx = W[0] - E[0], fy = W[1] - E[1], fz = W[2] - E[2], l = Math.hypot(fx, fz), t = clamp(((x - E[0]) * fx + (z - E[2]) * fz) / (l * l), -0.7, 1.35);
+  const dx = x - E[0] - fx * t, dz = z - E[2] - fz * t;
+  o[0] = t; o[1] = E[1] + fy * t - y; o[2] = (dx * fz - dz * fx) / -l; o[3] = (dx * fx + dz * fz) / l;
+  return o;
+};
+// which points of a piece are a hanging sleeve: only where it is wide, a tight one stays on the arm
+function clBag(p, P, bones) {
+  const o = [0, 0, 0, 0], R = new Uint8Array(p.n), arm = (b) => b === B.uaL || b === B.laL || b === B.haL ? 1 : b === B.uaR || b === B.laR || b === B.haR ? 2 : 0;
+  let mx = 0;
+  for (let i = 0; i < p.n; i++) {
+    const a = arm(p.b[i * 3 + 2] > 127 ? p.b[i * 3] : p.b[i * 3 + 1]);
+    if (!a || P[i * 3 + 1] > 1.2) continue;
+    clSV(bones, a === 2 ? -P[i * 3] : P[i * 3], P[i * 3 + 1], P[i * 3 + 2], o);
+    if (o[0] < -0.65) continue;
+    mx = Math.max(mx, o[1]);
+    if (o[1] > 0.055) R[i] = a;
+  }
+  return mx > 0.15 ? R : null;
+}
+function clSleeves(a, AT) {
+  const g = a.g, V = g.slv;
+  if (!V) return 0;
+  const P = g.attributes.position.array, N_ = g.attributes.normal.array, O = g.attributes.clo.array, A_ = g.attributes.cla.array, M_ = g.attributes.cln.array, o = [0, 0, 0, 0], E = a.bones[B.laL].h, W = a.bones[B.haL].h, l = Math.hypot(W[0] - E[0], W[2] - E[2]), hx = (W[0] - E[0]) / l, hz = (W[2] - E[2]) / l;
+  for (let i = 0; i < V.length; i++) {
+    if (!V[i]) continue;
+    const k = V[i] === 2 ? -1 : 1, j = i * 3, nx = N_[j] * k / 127, nz = N_[j + 2] / 127;
+    clSV(a.bones, P[j] * k, P[j + 1], P[j + 2], o);
+    AT[j] = AT[j + 1] = 0; AT[j + 2] = V[i] + 2;
+    // on the right arm the side of the arm looks the other way
+    A_[j] = o[0]; A_[j + 1] = o[1]; A_[j + 2] = o[2] * k;
+    O[i * 4] = sst(clamp((o[1] - 0.055) / 0.06, 0, 1)); O[i * 4 + 1] = o[3]; O[i * 4 + 2] = 0;
+    M_[j] = nx * hx + nz * hz; M_[j + 1] = -N_[j + 1] / 127; M_[j + 2] = -(nx * hz - nz * hx) * k;
+  }
+  return 1;
+}
+// the swing: a weight on a string of 24 cm under the middle of each forearm
+function sleeveTick(r, c, dt, e, pos, sc, first) {
+  const m = r.m1, b = c.b, L = 0.24 * sc;
+  c.g0.set(c.g1);
+  for (let k = 0; k < 2; k++) {
+    const o = (k ? B.laR : B.laL) * 16, x = k ? -0.3824 : 0.3824, i = k * 6, px = m[o] * x + m[o + 4] * 1.066 + m[o + 8] * 0.1157 + m[o + 12], py = m[o + 1] * x + m[o + 5] * 1.066 + m[o + 9] * 0.1157 + m[o + 13], pz = m[o + 2] * x + m[o + 6] * 1.066 + m[o + 10] * 0.1157 + m[o + 14];
+    const ax = (e[0] * px + e[8] * pz) * sc + pos.x, ay = py * sc + pos.y, az = (e[2] * px + e[10] * pz) * sc + pos.z;
+    if (first || Math.hypot(ax - b[i], ay - L - b[i + 1], az - b[i + 2]) > 1.2) { b[i] = ax; b[i + 1] = ay - L; b[i + 2] = az; b[i + 3] = b[i + 4] = b[i + 5] = 0; }
+    const n = Math.min(4, Math.ceil(dt * 90)), h = dt / n;
+    let dx = 0, dy = -1, dz = 0;
+    for (let s = 0; s < n; s++) {
+      const d = Math.exp(-5.5 * h), X = b[i], Y = b[i + 1], Z = b[i + 2];
+      b[i + 4] -= 16 * h;
+      b[i + 3] *= d; b[i + 4] *= d; b[i + 5] *= d;
+      dx = X + b[i + 3] * h - ax; dy = Y + b[i + 4] * h - ay; dz = Z + b[i + 5] * h - az;
+      // it swings, it never stands up
+      const w = Math.hypot(dx, dz), y = Math.min(dy, -w * 1.1 - 0.01), q = L / Math.hypot(dx, y, dz);
+      dx *= q; dy = y * q; dz *= q;
+      b[i] = ax + dx; b[i + 1] = ay + dy; b[i + 2] = az + dz;
+      b[i + 3] = clamp((b[i] - X) / h, -9, 9); b[i + 4] = clamp((b[i + 1] - Y) / h, -9, 9); b[i + 5] = clamp((b[i + 2] - Z) / h, -9, 9);
+    }
+    dx /= L; dy /= L; dz /= L;
+    c.g1[k * 3] = e[0] * dx + e[2] * dz; c.g1[k * 3 + 1] = dy; c.g1[k * 3 + 2] = e[8] * dx + e[10] * dz;
+  }
+  if (first) c.g0.set(c.g1);
+  const U = r.mat.uniforms.uSl.value;
+  for (let k = 0; k < 2; k++) U[k].set(c.g1[k * 3], c.g1[k * 3 + 1], c.g1[k * 3 + 2]);
+}
 // the net at rest, once for each body
 function clothNet(a) {
   if (a.cl !== undefined) return a.cl;
@@ -161,7 +227,7 @@ function clothNet(a) {
       L.forEach((b, i) => { BB[j * 3 + i] = b; BV[j * 3 + i] = t ? W_[s * 17 + b] / t : i ? 0 : 1; });
     }
   }
-  const LG = clothSit(a, T, on, AT, R);
+  const LG = clothSit(a, T, on, AT, R), slv = clSleeves(a, AT);
   // how thick each leg is with what she wears on it: big boots push a skirt further out
   const LR = [0.094, 0.068, 0.066, 0.05];
   if (on[0]) {
@@ -189,7 +255,7 @@ function clothNet(a) {
   if (on[1]) for (let v = 0; v < clHR; v++) for (let u = 0; u < clHN; u++) om[cl0 + v * clHN + u] = lerp(26, 6.2, v / (clHR - 1));
   const e = new Float32Array(cl0), LL = clLegs(LG);
   for (let j = 0; j < cl0; j++) e[j] = clamp(clothNeed(LL, R[j * 3], R[j * 3 + 1], R[j * 3 + 2], O[j * 3], 0, O[j * 3 + 2], 0.012, LG[0].y - R[j * 3 + 1]), 0, clTight);
-  return (a.cl = { LG, e, on, rh, R, O, BB, BV, live, clr, dl, om, len: [top[0] - lo[0], top[1] - lo[1]] });
+  return (a.cl = { LG, e, slv, on, rh, R, O, BB, BV, live, clr, dl, om, len: [top[0] - lo[0], top[1] - lo[1]] });
 }
 function clothOn(r) {
   const a = A[r.k];
@@ -198,13 +264,15 @@ function clothOn(r) {
   if (!N) return;
   r.mat.defines.CLOTH = 1;
   r.mat.uniforms.uC = { value: Array.from({ length: clNN }, () => V3()) };
+  r.mat.uniforms.uSl = { value: [V3(0, -1, 0), V3(0, -1, 0)] };
   r.mat.uniforms.uLg = { value: N.LG };
   r.mat.uniforms.uCh = { value: new T3.Vector2(N.rh[0] || 1, N.rh[1] || 1) };
-  r.cl = { N, X: new Float32Array(clNN * 3), V: new Float32Array(clNN * 3), G: new Float32Array(clNN * 3), G0: new Float32Array(clNN * 3), O: new Float32Array(clNN * 3), D: new Float32Array(clNN * 3), u0: new Float32Array(clNN * 3), u1: new Float32Array(clNN * 3), S: new Float32Array(clCN * 6), ok: 0, x: 0, y: 0, z: 0 };
+  r.cl = { N, X: new Float32Array(clNN * 3), V: new Float32Array(clNN * 3), G: new Float32Array(clNN * 3), G0: new Float32Array(clNN * 3), O: new Float32Array(clNN * 3), D: new Float32Array(clNN * 3), u0: new Float32Array(clNN * 3), u1: new Float32Array(clNN * 3), S: new Float32Array(clCN * 6), b: new Float32Array(12), g0: new Float32Array(6), g1: new Float32Array(6), ok: 0, x: 0, y: 0, z: 0 };
 }
 // what is shown between two steps is a blend, like the skeleton
 function clothMix(r, a) {
   const c = r.cl, U = r.mat.uniforms.uC.value;
+  if (c.N.slv) for (let k = 0; k < 2; k++) { const S_ = r.mat.uniforms.uSl.value[k], o = k * 3; S_.set(c.g0[o] + (c.g1[o] - c.g0[o]) * a, c.g0[o + 1] + (c.g1[o + 1] - c.g0[o + 1]) * a, c.g0[o + 2] + (c.g1[o + 2] - c.g0[o + 2]) * a); }
   for (let i = 0, j = 0; i < clNN; i++, j += 3) U[i].set(c.u0[j] + (c.u1[j] - c.u0[j]) * a, c.u0[j + 1] + (c.u1[j + 1] - c.u0[j + 1]) * a, c.u0[j + 2] + (c.u1[j + 2] - c.u0[j + 2]) * a);
 }
 // ---------------------------------------------------------------- how a skirt hangs
@@ -298,6 +366,7 @@ function clothTick(r, dt, pos, q) {
     O[i] = (e[0] * nx + e[4] * ny + e[8] * nz) * l; O[i + 1] = (e[1] * nx + e[5] * ny + e[9] * nz) * l; O[i + 2] = (e[2] * nx + e[6] * ny + e[10] * nz) * l;
     D[i] = e[0] * dx + e[4] * dy + e[8] * dz; D[i + 1] = e[1] * dx + e[5] * dy + e[9] * dz; D[i + 2] = e[2] * dx + e[6] * dy + e[10] * dz;
   }
+  if (N.slv) sleeveTick(r, c, dt, e, pos, sc, first);
   const jx = pos.x - c.x, jy = pos.y - c.y, jz = pos.z - c.z;
   c.x = pos.x; c.y = pos.y; c.z = pos.z;
   if (first || jx !== jx) { X.set(G); V.fill(0); G0.set(G); c.ok = 1; }

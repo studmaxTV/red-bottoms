@@ -798,6 +798,14 @@ function cpEven(p) {
   let a = 0;
   for (const [t, n] of p.tg) { if (t === "skt" || t === "tail") for (let i = a * 3; i < (a + n) * 3; i++) T.push(p.I[i]); a += n; }
   if (!T.length) return;
+  {
+    // only the sheets that go round behind her from one side to the other: a strip of fur down one edge says nothing
+    const up = new Map(T.map((v) => [v, v])), root = (v) => { while (up.get(v) !== v) v = up.get(v); return v; }, X = new Map();
+    for (let i = 0; i < T.length; i += 3) { up.set(root(T[i + 1]), root(T[i])); up.set(root(T[i + 2]), root(T[i])); }
+    for (const v of up.keys()) { const q = X.get(root(v)) || X.set(root(v), [0, 0]).get(root(v)); q[0] = Math.max(q[0], P[v * 3]); q[1] = Math.max(q[1], -P[v * 3]); }
+    const K = T.filter((v) => { const q = X.get(root(v)); return q[0] > 0.1 && q[1] > 0.03; });
+    if (K.length) (T.length = 0), K.forEach((v) => T.push(v));
+  }
   const mL = new Float32Array(NY), mR = new Float32Array(NY), lo = new Float32Array(NY * NA).fill(9), hi = new Float32Array(NY * NA), M = 5;
   for (let i = 0; i < T.length; i += 3) for (let f = 0; f <= M; f++) for (let g = 0; g <= M - f; g++) {
     const s = f / M, r = g / M, h = 1 - s - r, [A_, B_, C_] = [T[i] * 3, T[i + 1] * 3, T[i + 2] * 3], x = P[A_] * h + P[B_] * s + P[C_] * r, y = P[A_ + 1] * h + P[B_ + 1] * s + P[C_ + 1] * r, z = P[A_ + 2] * h + P[B_ + 2] * s + P[C_ + 2] * r - cz, j = clamp(Math.floor(y / DY), 0, NY - 1);
@@ -1287,6 +1295,7 @@ async function cpBuild(D, s, only) {
     BW = new Uint8Array(nv * 2),
     TG = new Uint8Array(nv), // what hangs loose: 1 skirts and coat tails, 2 hair
     LY = new Uint8Array(nv), // how much room (mm) it keeps from her legs: a coat lies over the skirt
+    SV = new Uint8Array(nv), // a wide sleeve that hangs from her arm: 1 the left one, 2 the right one
     IX = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
   let o = 0,
     q = 0;
@@ -1301,6 +1310,7 @@ async function cpBuild(D, s, only) {
           if (z) for (let i = a * 3; i < b * 3; i++) T_[p.I[i]] = z;
         });
         if (e.l.k === "bottom" || e.l.k === "outer") cpTrim1(p, T_, e.P);
+        if ((e.l.k === "top" || e.l.k === "outer") && typeof clBag === "function") e.bag = clBag(p, e.P, D.g.parts.body0.bones);
       }
       for (let i = 0; i < p.n; i++) {
         const j = e.mp[i];
@@ -1308,6 +1318,7 @@ async function cpBuild(D, s, only) {
         const v = o + j,
           c = p.c[i] * 5 + 1;
         TG[v] = e.loose[i];
+        if (e.bag) SV[v] = e.bag[i];
         LY[v] = e.l.k === "outer" ? 20 : 11;
         VP[v * 3] = e.P[i * 3] * sg;
         VP[v * 3 + 1] = e.P[i * 3 + 1];
@@ -1392,6 +1403,7 @@ async function cpBuild(D, s, only) {
   g.lo = lo;
   g.tag = TG;
   g.lay = LY;
+  g.slv = SV.some((v) => v) ? SV : null;
   g.computeBoundingSphere();
   if (!only && typeof addLips === "function") {
     const q = LIP_MASK[cpOpt(s, "mask").k];

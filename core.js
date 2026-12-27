@@ -31,7 +31,7 @@ const G = {
   },
 };
 // the net over skirts, coat tails and long hair (cloth.js). Hair: it moves the point and leans the normal with it. Cloth: the net is a cage, every point of the cloth sits at its own place over it
-const CLVS = `attribute vec3 cl; attribute vec4 clo; attribute vec3 cla,cln; uniform vec3 uC[141]; uniform vec2 uCh; uniform vec4 uLg[7];
+const CLVS = `attribute vec3 cl; attribute vec4 clo; attribute vec3 cla,cln; uniform vec3 uC[141]; uniform vec2 uCh; uniform vec4 uLg[7]; uniform vec3 uSl[2];
 vec3 cloth(vec3 dn,inout vec3 n){
  float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0,o=96.+v0*9.+u0+.5;
  vec3 a=mix(uC[int(o)],uC[int(o+1.)],fu),b=mix(uC[int(o+9.)],uC[int(o+10.)],fu);
@@ -50,6 +50,12 @@ float legs(vec3 p,vec3 o,float g){
   float k=clo.w+.12,pb=3.*max(0.,length(b-a)-k),pc=3.*max(0.,length(c-a)-k),pd=3.*max(0.,length(d-a)-k),pe=3.*max(0.,length(e-a)-k),pt=3.*max(0.,length(t-a)-k),ph=3.*max(0.,length(h-a)-k);
   m=max(m,max(max(over(a,b,uLg[0].w+g,uLg[1].w+g,o,0.,pb),over(b,c,uLg[1].w+g,uLg[2].w+g,o,pb,pc)),max(max(over(c,d,uLg[2].w+g,uLg[3].w+g,o,pc,pd),over(d,e,uLg[3].w+g,uLg[4].w+g,o,pd,pe)),max(over(t,e,uLg[5].w+g,uLg[4].w+g,o,pt,pe),over(h,t,uLg[6].w+g,uLg[5].w+g,o,ph,pt)))));}
  return m;}
+// a wide sleeve: what is away from the arm hangs straight down from it (uSl: where down is for each arm, with its swing), whatever the arm does
+vec3 sleeve(vec3 p,mat4 m,inout vec3 n){
+ float r=step(3.5,cl.z); vec3 k=vec3(1.-2.*r,1.,1.),E=vec3(.3247,1.1276,.0423)*k,f0=vec3(.1154,-.1233,.1469)*k,s0=normalize(cross(vec3(0.,-1.,0.),f0)),g=r<.5?uSl[0]:uSl[1];
+ mat3 M=mat3(m); vec3 q=(m*vec4(E+f0*cla.x,1.)).xyz,f=normalize(M*f0),S=normalize(cross(g,f)+.3*(M*s0)),u=g-f*dot(g,f)+.12*(M*vec3(0.,-1.,0.)),h=f-g*dot(g,f)+.05*(M*f0);
+ float a=length(u); vec3 v=q+g*cla.y+S*cla.z+normalize(h)*clo.y; v+=u/max(a,.01)*max(0.,.052-cla.y*a)*clo.x;
+ n=normalize(mix(n,S*cln.z+g*cln.y+normalize(h)*cln.x,clo.x)); return mix(p,v,clo.x);}
 vec3 cage(vec3 p,inout vec3 n){
  float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0;
  vec3 a=cg(u0,v0),b=cg(u0+1.,v0),c=cg(u0,v0+1.),d=cg(u0+1.,v0+1.),q=mix(mix(a,b,fu),mix(c,d,fu),fv);
@@ -73,7 +79,7 @@ void main(){
  #endif
  #ifdef CLOTH
  vCl=cl.z>.5&&cl.z<1.5?clamp(cl.y*.7,0.,1.):0.;
- if(cl.z>1.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n); else if(clo.z>0.)p.xyz=cage(p.xyz,n);
+ if(cl.z>2.5)p.xyz=sleeve(p.xyz,m,n); else if(cl.z>1.5)p.xyz+=cloth(mat3(m)*vec3(0.,-1.,0.),n); else if(clo.z>0.)p.xyz=cage(p.xyz,n);
  #endif
  vec4 w=modelMatrix*p; vec3 N=normalize(mat3(modelMatrix)*n);
  vec3 l; vC=acol;
