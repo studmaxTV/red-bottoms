@@ -244,7 +244,7 @@ const SIG = {
     this.rot(x, w, h, 0.55);
     const S = h * (F ? 0.98 : 0.8);
     let hx = 0.5, hy = 0.5;
-    if (F) [hx, hy] = [F[0], F[1] - 0.18]; else if (G_) { [hx, hy] = G_; if (u === "classes") hx = this.mid || 0.5; if (u === "gal") { const b = $("g3d").getBoundingClientRect(); hx = (b.left + b.width / 2) / innerWidth; hy = (b.top + b.height / 2) / innerHeight; } }
+    if (F) [hx, hy] = [F[0], F[1] - 0.18]; else if (G_) { [hx, hy] = G_; if (u === "classes" || u === "mine") hx = this.mid || 0.5; if (u === "gal") { const b = $("g3d").getBoundingClientRect(); hx = (b.left + b.width / 2) / innerWidth; hy = (b.top + b.height / 2) / innerHeight; } }
     if (!dim) this.halo(x, hx * w + mx * 9, hy * h + my * 6, u === "gal" ? S * 0.72 : S, t, G_ ? 0.42 : 0.7, !!G_);
     this.rot(x, w, h, G_ ? 0.35 : 0.9);
     // cold sparks, the only thing here that is not red
