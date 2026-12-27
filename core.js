@@ -79,7 +79,13 @@ varying float vCl;
 #ifdef HPRINT
 attribute float hp; varying vec4 vHp;
 #endif
+#ifdef FPAINT
+attribute vec4 fp; varying vec4 vFp;
+#endif
 void main(){
+ #ifdef FPAINT
+ vFp=fp;
+ #endif
  #ifdef HPRINT
  vHp=vec4(position,hp);
  #endif
@@ -115,6 +121,9 @@ varying float vCl;
 #ifdef HPRINT
 varying vec4 vHp; uniform sampler2D uHp; uniform float uHl;
 #endif
+#ifdef FPAINT
+varying vec4 vFp; uniform sampler2D uFp;
+#endif
 float bay(vec2 p){p=mod(floor(p),4.);float a=mod(p.x+p.y*2.,4.);float x=p.x,y=p.y;return fract((x*.5+y*.75+mod(x*y,3.)*.25)*1.+.0625);}
 void main(){
  vec4 t=texture2D(map,vUv); if(t.a<.42)discard; if(uDis>0.&&bay(gl_FragCoord.xy)<uDis)discard;
@@ -122,6 +131,9 @@ void main(){
  float s=vC.a*uShine;
  #ifdef HPRINT
  if(vHp.w>.5){vec4 h=texture2D(uHp,vec2(-(vHp.x+sign(vHp.x)*max(0.,vHp.z+.06))/.7+.5,(1.70-vHp.y)/.9)); c=mix(c,h.rgb*clamp(dot(c,vec3(.3,.59,.11))/uHl,.45,1.5),h.a);}
+ #endif
+ #ifdef FPAINT
+ if(vFp.z>.01){vec4 h=texture2D(uFp,vec2(vFp.x/.23+.5,(1.635-vFp.y)/.23))*min(vFp.z,1.); c=c*(1.-h.a)+h.rgb*vFp.w*uTint;}
  #endif
  #ifdef CLOTH
  // the inside of a skirt is dark, the inside of long hair is hair
@@ -667,6 +679,7 @@ class Rig {
     this.oxp = this.oyp = 0;
     if (typeof clothOn === "function") clothOn(this);
     if (typeof hairPrint === "function") hairPrint(this);
+    if (typeof facePaint === "function") facePaint(this);
     if (typeof handsOn === "function") handsOn(this);
     if (typeof wingsOn === "function") wingsOn(this);
   }

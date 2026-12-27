@@ -1054,7 +1054,6 @@ async function cpBuild(D, s, only) {
         ["hair", s.hair],
         ["head", s.head],
         ["extra", s.extra],
-        ["paint", s.paint],
       ]) {
         if (only && k !== only) continue;
         const p = cpPart(D, cpId(k, i));
@@ -1175,6 +1174,7 @@ async function cpBuild(D, s, only) {
     ni = 0;
   const skinless = [];
   const low = L.some((l) => l.id === "top29"); // its roll neck ends well under her chin
+  const noBrow = !only && typeof FP_BROW !== "undefined" && FP_BROW.test(cpOpt(s, "paint").k); // facepaint.js
   L.forEach((l, li) => {
     const p = l.p,
       n = p.n,
@@ -1317,6 +1317,7 @@ async function cpBuild(D, s, only) {
             Z = (P[u * 3 + 2] + P[v * 3 + 2] + P[w * 3 + 2]) / 3;
           if (Math.abs(X) < 0.088 && Z > CP_EYE[1] && Y < CP_EYE[0] + (kH === "gas" ? 0.04 : 0.055)) continue;
         }
+        if (noBrow && l.k === "head" && p.tk[p.pal[p.c[u] * 5]] === "br") continue;
         if (under && P[u * 3 + 1] > 1.2 && (Math.max(Math.abs(P[u * 3]), Math.abs(P[v * 3]), Math.abs(P[w * 3])) > 0.085 || P[u * 3 + 2] < 0.04)) continue;
         keep.push(u, v, w);
         if (t !== "one") both.push(u, v, w);
@@ -1473,9 +1474,10 @@ async function cpBuild(D, s, only) {
     const lo_ = LIP_HEAD[kH] && cpOwn(s, "lips", 1);
     if (q !== 0) addLips(g, lo_ ? lipOwn(lo_, rgb("skin")) : LIP_HEAD[kH], out[0].c, q);
   }
+  const fp = !only && s.paint && typeof faceMap === "function" ? faceMap(g, s, out[0]) : null; // facepaint.js
   if (!only) fixHands(g, D.g.parts.body0.bones, "~");
   const hp = s.hprint ? cpOpt(s, "hprint").k : "", hl = rgb("hairc");
-  return { tex, g, bones: D.g.parts.body0.bones, hp, hl: Math.max(0.03, ((hl[0] * 0.3 + hl[1] * 0.59 + hl[2] * 0.11) / 255) * 0.8) };
+  return { tex, g, bones: D.g.parts.body0.bones, fp, hp, hl: Math.max(0.03, ((hl[0] * 0.3 + hl[1] * 0.59 + hl[2] * 0.11) / 255) * 0.8) };
 }
 const CP_EYE = [1.536, 0.083],
   cpWait = {},
