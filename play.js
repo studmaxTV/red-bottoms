@@ -2913,6 +2913,7 @@ function shoot() {
       }
     }
     if (!use.length && hit) {
+      for (const y of W.eyes) if (y.mad && y.g.position.distanceTo(end) < y.r * 2) y.mad(end.clone(), d);
       sparks(end, GN.pel ? 2 : 4, d.clone().negate());
       spray(end, 3, { v: 2, l: 0.5, s: 0.06, c: [0.1, 0.08, 0.13], g: 2 });
     }

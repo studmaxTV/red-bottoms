@@ -1167,13 +1167,13 @@ const MAPS = {
     build() {
       const Lp = [
         [4.2, -12, -1],
-        [-4.2, 12, 1],
+        [-7.4, 21.6, 1],
         [4.2, 26, -1],
         [-3.6, -27, 1],
         [-14.6, -3.2, -1],
-        [29, -27.4, -1],
-        [-31.6, 14, 1],
-        [31.6, 14, -1],
+        [35.3, -27.4, -1],
+        [-35.3, 14, 1],
+        [35.3, 14, -1],
         [18, -33, 1],
         [-20, -33, 1],
       ];
@@ -1200,9 +1200,9 @@ const MAPS = {
         WARP = null;
         parapet(x, h, z, w, d);
       };
-      court(-26, 5, 15, 20, 0.5);
-      court(11, 5, 15, 20, -0.6);
-      court(11, -24.5, 15, 19, 0.4);
+      court(-31, 5, 20, 20, 0.5);
+      court(11, 5, 20, 20, -0.6);
+      court(11, -24.5, 20, 19, 0.4);
       const tower = (x, z, w, d, fl, sd, l, b = "brick2") => {
         const h = fl * 3 + 0.6;
         WARP = (p) => {
@@ -1211,9 +1211,7 @@ const MAPS = {
         box(x, 0, z, w, h, d, b, { top: "tar", mt: 4, m: 3, cell: 3 });
         windows(x, z, w, d, h, 1.1, 3, sd);
         WARP = null;
-        const r = Math.min(w, d) * 0.5;
-        W.col.push({ x0: x + w / 2 - r * 0.5, y0: h, z0: z + d / 2 - r * 0.5, x1: x + w / 2 + r * 0.5, y1: h + 3, z1: z + d / 2 + r * 0.5, rd: 1 });
-        cone(x + w / 2 + l, h - 0.3, z + d / 2, r * 1.3, 9 + sr(6), 5, "tile", { lx: l * 2.6, uw: 3, vh: 5 });
+        parapet(x, h, z, w, d);
       };
       tower(-17, 33.5, 34, 12, 6, "sew", 0.5);
       face("door", "s", 33.5, 0, 0.1, 4.2, 3);
@@ -1237,11 +1235,9 @@ const MAPS = {
       box(36.4, 0, -58, 14, 8, 11, "brick", { top: "tar" });
       for (const [x, w, h, s] of sh) {
         box(x, 0, -58, w, h, 11, sp(["brick", "brickB"]), { top: "tar", mt: 4 });
-        face("shut", "n", -47, x + w * 0.28, 0.1, w * 0.38, 2.7);
+        face(s === "s3" || s === "s1" ? "door" : "shut", "n", -47, x + w * 0.28, 0.1, w * (s === "s3" || s === "s1" ? 0.2 : 0.38), 2.7);
         face("winL", "n", -47, x + w * 0.74, 0.6, w * 0.34, 2.1);
         face(s, "n", -46.9, x + w / 2, 3.2, 6.6, 1.5, { em: 1.4 });
-        box(x + 0.5, 2.95, -47, w - 1, 0.14, 1.5, "metal", { cell: 9 });
-        cone(x + w / 2, h, -52, 3, 3.4, 4, "tile", { lx: sr(-1, 1) });
       }
       box(-23, 0, -9.2, 8.4, 4.2, 0.5, "conc", { m: 2 });
       face("graf", "s", -9.2, -18.8, 0.7, 7.4, 2.8);
@@ -1257,8 +1253,9 @@ const MAPS = {
       esc(-11, 14.5, 1);
       esc(11, 10, -1);
       esc(11, -17, -1);
-      esc(26, -12, 1);
-      esc(-26, 18, -1);
+      esc(31, -12, 1);
+      esc(31, 17, 1);
+      esc(-31, 11, -1);
       for (const [x, z] of [
         [-21, 10],
         [17, 18],
@@ -1266,6 +1263,7 @@ const MAPS = {
       ]) {
         box(x, 9.6, z, 3, 2.6, 3, "brick", { top: "tar" });
         cone(x + 1.5, 12.1, z + 1.5, 2.3, 2.6, 4, "tile", { lx: 0.6 });
+        face("door", "s", z, x + 1.5, 9.65, 1.3, 2.2);
         box(x + 4.4, 9.6, z + 3.4, 1.4, 1.1, 1.4, "metal", { m: 1 });
       }
       const px = -27,
@@ -1302,7 +1300,7 @@ const MAPS = {
       box(-13.5, 0, -32.6, 9, 1.15, 1.1, "hedge", { m: 1.4 });
       box(5, 0, -32.6, 14, 1.15, 1.1, "hedge", { m: 1.4 });
       box(5.6, 0, -3.6, 2.6, 1.45, 1.5, "metal", { m: 1.2 });
-      box(28.5, 0, -6, 1.6, 1.45, 2.8, "metal", { m: 1.2 });
+      box(31.6, 0, 1.4, 1.6, 1.45, 2.8, "metal", { m: 1.2 });
       for (const [x, z] of [
         [-6.5, 20.5],
         [5.8, 17.5],
@@ -1313,29 +1311,25 @@ const MAPS = {
         box(x, 0, z, 2.4, 0.95, 0.6, "conc", { m: 1.4 });
       Lp.forEach((l) => lamp(...l));
       for (const [x, z, h] of [
-        [-7, 8.5, 9],
-        [7.3, 11, 10],
         [-6.6, 24, 8.5],
         [6.8, -9, 9],
         [7, -26, 9.5],
         [-6, -21.5, 8.5],
-        [-32, 20, 9],
-        [30.8, -18, 9.5],
+        [-33.6, 20, 9],
+        [33.6, -18, 9.5],
         [-33, 4.5, 8.5],
       ])
         tree(x, z, h, (x * 131 + z * 977 + 99999) | 0 || 5);
       for (const [x, y, z, t] of [
-        [0, 6.2, 15, 19],
+        [8.2, 7.4, 13, 19],
+        [-8.2, 7.4, 13, 19],
         [-13, 7, -14, 19],
         [20, 12.4, 0, 24],
         [-20, 12.4, 0, 24],
       ])
         chain(x, y, z, t);
-      carAt("blue", -9, -36.2, Math.PI / 2, 0.55);
-      carAt("purple", 4.5, -43.4, -Math.PI / 2);
-      carAt("green", 14.5, -36.3, Math.PI / 2);
-      carAt("green", -25, -43.4, -Math.PI / 2);
-      carAt("blue", 30.5, -36.4, -Math.PI / 2);
+      carAt("blue", -9, -36.6, Math.PI / 2, 0.55);
+      carAt("green", 11, -36.6, Math.PI / 2);
       // no gaps to lose somebody in behind the towers: low houses between them, and the map ends at their backs
       for (const [x, w, L] of [[-48, 10, [[-15, 2], [1, 2], [21, 2], [43, 2.6]]], [38, 10.6, [[-16, 2], [2, 2], [22, 2], [44, 1.6]]]])
         for (const [z, d] of L) (box(x, 0, z, w, 4.6, d, "brick", { m: 3, top: "tar", mt: 4 }), box(x < 0 ? x : x + 2, 4.6, z, w - 2, 5, d, "brick2", { m: 3 }));
@@ -1358,16 +1352,11 @@ const MAPS = {
         box(X(23, 4), 0, -2.6, 4, 1.05, 0.9, "conc", { m: 1.4 });
         box(X(15, 0.9), 0, -1.6, 0.9, 1.1, 3.2, "hedge", { m: 1.4 });
         box(X(31.6, 0.9), 0, -3.4, 0.9, 1.1, 3.6, "hedge", { m: 1.4 });
-        // the ends of the road are closed
-        box(X(44.4, 1.1), 0, -44.4, 1.1, 1.3, 10, "conc", { m: 1.6 });
-        box(X(38.6, 3), 0, -39.8, 3, 1.05, 1, "conc", { m: 1.4 });
         box(X(38, 4.6), 0, -33.2, 4.6, 1.15, 0.9, "hedge", { m: 1.4 });
       }
-      box(29.6, 0, -24, 1.5, 1.45, 2.8, "metal", { m: 1.2 });
-      box(32.4, 0, -14.6, 0.9, 1.05, 4, "conc", { m: 1.4 });
-      box(-3.6, 0, -44.6, 3.2, 1.05, 0.9, "conc", { m: 1.4 });
-      for (const [x, y, z] of [[25, 6.4, 33.4], [-25, 6.4, 33.4], [31.6, 6.4, 12], [-31.6, 6.4, 9.6], [31, 6.4, -9.6], [-36, 6.2, -35], [38.6, 6.2, -36], [-27.6, 6.6, -21.6], [6, 6.2, -40.2], [-14, 6.2, -40.2]]) chain(x, y, z, 19);
-      bound(-47.9, 47.9, -47.2, 45.4);
+      box(31.3, 0, -23, 1.5, 1.45, 2.8, "metal", { m: 1.2 });
+      for (const [x, y, z] of [[25, 6.4, 33.4], [-25, 6.4, 33.4], [31.6, 6.4, 12], [-31.6, 6.4, 9.6], [31, 6.4, -9.6], [-36, 6.2, -35], [38.6, 6.2, -36], [-27.6, 6.6, -21.6], [6, 6.2, -34.8], [-14, 6.2, -34.8]]) chain(x, y, z, 19);
+      bound(-45.2, 45.2, -52.4, 42.4);
     },
     sp: [
       [0, -30],
@@ -1787,7 +1776,7 @@ function spread(M, k) {
   for (const r of R) {
     rail(r.p.map((v) => [v.x * K, v.y * Y, v.z * K]));
     if (r.edge) W.rails[W.rails.length - 1].edge = 1;
-    if (r.legs) W.rails[W.rails.length - 1].legs = 1;
+    for (const f of ["legs", "held", "ck"]) if (r[f]) W.rails[W.rails.length - 1][f] = 1;
   }
   for (const c of W.rnd || []) for (let j = 0; j < 3; j++) c[j] *= K;
   for (const l of [...W.lamps, ...W.chains]) {
@@ -1834,6 +1823,7 @@ function loadMap(scene, k) {
   M.build();
   RAILS[k] && RAILS[k]();
   spread(M, k);
+  M.after && M.after();
   finish(M);
   lampHooks();
   for (const q of W.cars) if (q.b1) q.b1.car = q;

@@ -144,21 +144,6 @@ more("roofs", () => circuit([[-4.5, 8, -26.5], [3, 7, -27.5], [14, 8, -25], [17,
 more("hollow", () => circuit([[-7, 7, -24], [1, 6, -21], [16, 7, -24], [21, 6.6, -8], [20, 6.6, 9], [13, 7, 20], [0, 6, 22], [-13, 7, 21], [-11, 7, 10], [-13, 7, -8]], { t: IRON, r: 0.08, held: 1 }));
 more("yard", () => circuit([[-15, 6, -20], [0, 5, -20.6], [15, 6, -20], [23.4, 6, -8], [22, 5.4, 4], [14, 6, 12], [0, 5, 13], [-14, 6, 12], [-22, 5.4, 4], [-23.4, 6, -8]], { t: IRON, r: 0.08, held: 1 }));
 more("lowride", () => { for (const z of [-30, 31]) cable([-10.6, 9.6, z], [10.6, 9.6, z], 1.2, 1); });
-// ================================================================ The Block: a dead radio mast in the middle, and every roof hangs off it
-more("block", () => {
-  const H = 17, w = (y) => lerp(1.5, 0.35, y / H), X = 0, Z = 4;
-  if (free(X, 0.4, Z, W.col, 1.6)) {
-    for (const a of [1, -1]) for (const b of [1, -1]) tubeq([[X + a * 1.5, 0, Z + b * 1.5], [X + a * 0.35, H, Z + b * 0.35]], 0.11, "_w", { tint: RED }, 4);
-    for (let i = 0; i < 9; i++) { const y = (i * H) / 9, u = ((i + 1) * H) / 9, p = w(y), q = w(u); for (const g of [1, -1]) { tubeq([[X - p, y, Z + g * p], [X + q, u, Z + g * q]], 0.05, "_w", { tint: IRON }, 3); tubeq([[X + g * p, y, Z - p], [X + g * q, u, Z + q]], 0.05, "_w", { tint: IRON }, 3); } }
-    col(X - 1.1, 0, Z - 1.1, X + 1.1, 6, Z + 1.1, { nog: 1 }); col(X - 0.7, 6, Z - 0.7, X + 0.7, H, Z + 0.7, { nog: 1, thin: 1 });
-    cone(X, H, Z, 0.3, 3.4, 5, "_w", { tint: RED }); W.halo.push([X, H + 3.4, Z, [1.8, 0.1, 0.12]]);
-  }
-  for (const g of [1, -1]) coil({ x: X, z: Z, rx: 5.2, y0: g > 0 ? 1 : 2.4, y1: 13.4, n: 2.1, g });
-  crown(X, 13.6, Z, 2.8, 0);
-  for (const [a, b, y] of [[20, -14, 9.8], [-18, 13, 9.8], [20, 13, 9.8], [-22, -14, 7]]) links([X + Math.sign(a) * 2.4, 13.8, Z + Math.sign(b) * 1.4], [a, y + 1.4, b], 1.6, 0.46);
-  hooks(6, 11, 11, 7.4);
-}, () => glow(0, 9, 4, 14, [1.5, 0.1, 0.14]));
-
 // ================================================================ DEAD CARGO. A yard the size of a grudge: four stacks turned round one crane, and a box that never got put down
 SKY.cargo = { top: [0.012, 0.0, 0.006], hor: [0.55, 0.015, 0.035], sky: [0.4, 0.3, 0.38], gnd: [0.16, 0.05, 0.07], sun: [0.95, 0.66, 0.6], fog: [0.17, 0.008, 0.02], fd: 0.0088 };
 const texs = () => {
@@ -194,6 +179,147 @@ const cont = (x, y, z, ax, t, o = {}) => {
   // corner posts
   if (!o.nc) for (const [a1, b1] of [[0, 0], [1, 0], [0, 1], [1, 1]]) box(x0 + a1 * (w - 0.18) - 0.01, y, z0 + b1 * (d - 0.18) - 0.01, 0.2, H_ + 0.015, 0.2, "_w", { tint: T.map((v) => v * 0.45), nc: 1, cell: 9 });
 };
+// ================================================================ The Block: roofs you can live on, streets with something in them, and a city that does not stop at the last house
+// a water tower on four legs. coil: an iron spiral round it, the only place on this map that gets one
+const tank = (x, y, z, r = 1.7, o = {}) => {
+  const L = o.leg || 2.6, h = o.h || 2.9, W0 = [0.5, 0.33, 0.27];
+  for (const a of [1, -1]) for (const b of [1, -1]) tubeq([[x + a * r * 0.9, y, z + b * r * 0.9], [x + a * r * 0.62, y + L, z + b * r * 0.62]], 0.1, "_w", { tint: IRON }, 4);
+  for (const g of [1, -1]) { tubeq([[x - r * 0.88, y + 0.3, z + g * r * 0.88], [x + r * 0.64, y + L - 0.2, z + g * r * 0.64]], 0.05, "_w", { tint: IRON }, 3); tubeq([[x + g * r * 0.88, y + 0.3, z + r * 0.88], [x + g * r * 0.64, y + L - 0.2, z - r * 0.64]], 0.05, "_w", { tint: IRON }, 3); }
+  cyl(x, y + L - 0.16, z, r * 1.1, 0.16, 12, "metal", { uw: 0.6 });
+  cyl(x, y + L, z, r, h, 12, "wood", { uw: 0.8, vh: 1.6, tint: [1.15, 0.8, 0.75] });
+  for (const f of [0.12, 0.5, 0.88]) cyl(x, y + L + h * f, z, r * 1.03, 0.09, 12, "_w", { tint: IRON });
+  cone(x, y + L + h, z, r * 1.14, r * 0.95, 12, "tile", { uw: 2, vh: 1.4 });
+  for (const [a, b] of [[0.92, 0.38], [0.7, 0.7], [0.38, 0.92]]) col(x - r * a, y + L - 0.16, z - r * b, x + r * a, y + L + h, z + r * b);
+  for (const a of [1, -1]) for (const b of [1, -1]) col(x + a * r * 0.76 - 0.12, y, z + b * r * 0.76 - 0.12, x + a * r * 0.76 + 0.12, y + L, z + b * r * 0.76 + 0.12, { nog: 1, thin: 1 });
+  if (o.coil) { const g = coil({ x, z, rx: r * 1.55, y0: y + 0.9, y1: y + L + h + 0.5, n: o.coil, a: o.a || 0 }); for (const q of g) for (let i = 3; i < q.length; i += 7) tubeq([[lerp(x, q[i][0], 0.64), q[i][1], lerp(z, q[i][2], 0.64)], q[i]], 0.04, "_w", { tint: IRON }, 3); }
+};
+const mast = (x, y, z, h, n = 3) => {
+  tubeq([[x, y, z], [x, y + h, z]], [0.07, 0.03], "_w", { tint: IRON }, 4);
+  for (let i = 0; i < n; i++) { const Y = y + h * (0.55 + (0.4 * i) / n), w = 0.95 - i * 0.22; tubeq([[x - w, Y, z], [x + w, Y, z]], 0.035, "_w", { tint: IRON }, 3); for (const g of [-1, -0.5, 0.5, 1]) tubeq([[x + g * w, Y - 0.22, z], [x + g * w, Y + 0.22, z]], 0.025, "_w", { tint: IRON }, 3); }
+  cone(x, y + h, z, 0.09, 0.2, 5, "_w", { tint: [2.2, 0.1, 0.12], em: 1.7 }); W.halo.push([x, y + h + 0.1, z, [1.3, 0.06, 0.08]]);
+};
+// the way up from inside: a brick hut, a door, a slanted lid, a lamp
+const exit = (x, y, z, f) => {
+  box(x - 1.2, y, z - 1.3, 2.4, 2.4, 2.6, "brickB", { m: 3, top: "tar" });
+  box(x - 1.35, y + 2.4, z - 1.45, 2.7, 0.18, 2.9, "metal", { m: 1, u: 1 });
+  const w = f === "n" ? z + 1.3 : f === "s" ? z - 1.3 : f === "e" ? x + 1.2 : x - 1.2, d = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] }[f];
+  face("door", f, w, f === "n" || f === "s" ? x : z, y + 0.03, 1.2, 2.05);
+  W.halo.push([x + d[0] * 1.4, y + 2.25, z + d[1] * 1.5, [1.4, 0.7, 0.2]]);
+};
+const vent = (x, y, z) => { box(x - 0.8, y, z - 0.6, 1.6, 0.95, 1.2, "metal", { m: 1 }); cyl(x, y + 0.95, z, 0.42, 0.14, 10, "grate", { uw: 0.4 }); };
+const pipe = (x, y, z, h = 1.5) => { cyl(x, y, z, 0.16, h, 7, "metal", { uw: 0.3 }); cone(x, y + h, z, 0.34, 0.22, 7, "metal", {}); };
+// lines of light on a scaffold
+const neon = (x, y, z, S, c, k = 1) => { for (const s of S) tubeq(s.map((p) => [x + p[0] * k, y + p[1] * k, z]), 0.075, "_w", { tint: c, em: 1.7 }, 4); W.halo.push([x, y + 1.6 * k, z + 0.3, c.map((v) => v * 0.8)]); for (const g of [1, -1]) tubeq([[x + g * 0.9 * k, y - 0.7, z - 0.1], [x + g * 0.9 * k, y + 3 * k, z - 0.1]], 0.05, "_w", { tint: IRON }, 3); };
+const arc = (cx, cy, r, a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = lerp(a, b, i / n); return [cx + cos(t) * r, cy + sin(t) * r]; });
+// a fire escape that goes all the way: landings, rails, a ladder between them
+const fire = (x, z, f, y0, n, st = 3.1) => {
+  const d = { e: [1, 0], w: [-1, 0], n: [0, 1], s: [0, -1] }[f], X = f === "e" || f === "w", at = (o, l) => (X ? [x + d[0] * o, z + l] : [x + l, z + d[1] * o]);
+  for (let i = 0; i < n; i++) {
+    const y = y0 + i * st, [a, b] = at(0, -1.8), [c, e] = at(1.5, 1.8);
+    box(Math.min(a, c), y, Math.min(b, e), Math.abs(c - a), 0.12, Math.abs(e - b), "grate", { m: 0.8, cell: 9, u: 1 });
+    const p = (o, l, h) => { const q = at(o, l); return [q[0], y + h, q[1]]; };
+    for (const h of [0.55, 1.0]) tubeq([p(0.05, -1.8, h), p(1.5, -1.8, h), p(1.5, 1.8, h), p(0.05, 1.8, h)], 0.035, "_w", { tint: IRON }, 3);
+    for (const l of [-1.8, -0.6, 0.6, 1.8]) tubeq([p(1.5, l, 0), p(1.5, l, 1.0)], 0.03, "_w", { tint: IRON }, 3);
+    const u = i % 2 ? 1 : -1, t = i < n - 1 ? st : 1.6;
+    for (const o of [0.45, 0.95]) tubeq([p(o, u * 1.3, 0.1), p(o, u * -0.9, t)], 0.04, "_w", { tint: IRON }, 3);
+    for (let k = 1; k < 9; k++) { const g = k / 9; tubeq([p(0.45, lerp(u * 1.3, u * -0.9, g), lerp(0.1, t, g)), p(0.95, lerp(u * 1.3, u * -0.9, g), lerp(0.1, t, g))], 0.03, "_w", { tint: IRON }, 3); }
+  }
+};
+// a roof that fits the house under it
+const hip = (x, z, w, d, y, h) => {
+  const o = 0.35, a = [x - o, y, z - o], b = [x + w + o, y, z - o], c = [x + w + o, y, z + d + o], e = [x - o, y, z + d + o], m = Math.min(w, d) / 2, p = w > d ? [x + m, y + h, z + d / 2] : [x + w / 2, y + h, z + m], q = w > d ? [x + w - m, y + h, z + d / 2] : [x + w / 2, y + h, z + d - m];
+  const T = (...v) => q4("tile", ...v, 3, 4);
+  if (w > d) { T(b, a, p, q); T(e, c, q, p); T(a, e, p, p); T(c, b, q, q); } else { T(a, e, q, p); T(c, b, p, q); T(b, a, p, p); T(e, c, q, q); }
+};
+const truck = (x, z, dir, t, open) => {
+  cont(x, 1.05, z, "x", t, { l: 10, open });
+  for (const g of [-3.9, -2.7, 3.2]) for (const s of [1, -1]) { const X = x + g * dir; tubeq([[X, 0.48, z + s * 0.75], [X, 0.48, z + s * 1.2]], 0.48, "_w", { tint: [0.06, 0.05, 0.08] }, 10); tubeq([[X, 0.48, z + s * 1.2], [X, 0.48, z + s * 1.23]], 0.24, "_w", { tint: [0.6, 0.55, 0.62] }, 8); }
+  box(x - 4.9, 0.75, z - 0.9, 9.8, 0.3, 1.8, "metal", { m: 1, u: 1 });
+  const c = x + dir * 6.6, T = CT[t].map((v) => v * 0.9);
+  box(c - 1.2, 0.5, z - 1.2, 2.4, 2.5, 2.4, "_w", { tint: T, cell: 3 }); box(c + (dir > 0 ? 1.2 : -2.3), 0.5, z - 1.05, 1.1, 1.25, 2.1, "_w", { tint: T.map((v) => v * 0.8), cell: 3 });
+  face("winB", dir > 0 ? "e" : "w", c + dir * 1.2, z, 1.85, 2, 0.95, { str: 1 }); for (const f of ["n", "s"]) face("winB", f, f === "n" ? z + 1.2 : z - 1.2, c, 1.8, 1.4, 0.9, { str: 1 });
+  for (const s of [1, -1]) { box(c + dir * 2.3 - 0.04, 0.8, z + s * 0.75 - 0.2, 0.08, 0.28, 0.4, "_w", { tint: [2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9 }); W.halo.push([c + dir * 2.45, 0.95, z + s * 0.75, [1.2, 0.8, 0.3]]); for (const g of [0.1, 1.6]) tubeq([[c + dir * g, 0.48, z + s * 0.8], [c + dir * g, 0.48, z + s * 1.22]], 0.48, "_w", { tint: [0.06, 0.05, 0.08] }, 10); cyl(c - dir * 1.35, 0.6, z + s * 0.95, 0.09, 3.3, 6, "metal", { uw: 0.3 }); }
+};
+more("block", () => {
+  // ---- the gatehouse: it closes the hole in the middle, the path goes through it, and both its sides are for running along
+  {
+    const o = { m: 3, top: "tar", mt: 4 };
+    box(-5.5, 0, 7, 3.5, 4.1, 12, "brickB", o); box(2, 0, 7, 3.5, 4.1, 12, "brickB", o); box(-5.5, 4.1, 7, 11, 7.9, 12, "brickB", { ...o, u: 1 });
+    windows(-5.5, 7, 11, 12, 12, 4.9, 3.1); parapet(-5.5, 12, 7, 11, 12);
+    for (const f of ["n", "s"]) { const z = f === "n" ? 19.06 : 6.94; tubeq([[-2, 0, z], [-2, 2.7, z], ...arc(0, 2.7, 2, PI, 0, 8).map((p) => [p[0], p[1] - 0.55 * (p[1] - 2.7), z]), [2, 2.7, z], [2, 0, z]], 0.16, "conc", { uw: 0.5 }, 5); }
+    for (const z of [9, 13, 17]) W.halo.push([0, 3.7, z, [1.3, 0.55, 0.15]]);
+    tank(0, 12, 13.6, 2.1, { leg: 3.2, h: 3.6, coil: 1.75 }); exit(-3.6, 12, 9, "e"); vent(3.6, 12, 16.6); vent(3.6, 12, 9.4); mast(-4.4, 12, 17.6, 6);
+    fire(5.5, 11, "e", 4.6, 3, 2.7); fire(-5.5, 15.4, "w", 4.6, 3, 2.7);
+  }
+  // ---- the roofs
+  tank(-28, 9.6, 21.6, 1.7, { coil: 1.4 }); mast(-13.4, 9.6, 7.4, 5.5); vent(-27.4, 9.6, 14); vent(-14, 9.6, 21); pipe(-24, 9.6, 8); pipe(-23.2, 9.6, 8.6, 1.1);
+  tank(26.6, 9.6, 9, 1.7); mast(28.6, 9.6, 21.6, 6); mast(13, 9.6, 14, 4.5, 2); vent(24, 9.6, 21); pipe(13.4, 9.6, 21.8);
+  tank(26.4, 9.6, -9, 1.7, { coil: 1.4, a: PI }); mast(13, 9.6, -22, 6); vent(26, 9.6, -19.4); vent(13.6, 9.6, -9); pipe(21.6, 9.6, -21.8);
+  // the towers: what stands on them, and the iron stairs down their fronts
+  for (const [x, z, h, k] of [[-41.6, -22.5, 15.6, 0], [-41.6, -6, 12.6, 1], [-40.6, 12, 18.6, 2], [-40.6, 33, 15.6, 1], [40.6, -24, 12.6, 2], [40.6, -6, 18.6, 1], [40.6, 13, 15.6, 0], [40.6, 34, 18.6, 2]]) {
+    const f = x < 0 ? "e" : "w", s = -Math.sign(x);
+    if (k === 0) { tank(x, h, z + 3, 1.7); exit(x + s, h, z - 4, f); mast(x - s * 2, h, z - 1, 6); }
+    if (k === 1) { exit(x, h, z + 3, f); vent(x, h, z - 3); mast(x + s, h, z - 5, 7); pipe(x - s * 2, h, z); }
+    if (k === 2) { exit(x - s, h, z + 4, f); tank(x, h, z - 4, 1.5); vent(x + s, h, z + 0.6); }
+    fire(x < 0 ? (z > 0 ? -36 : -38) : 36, z + (z > 30 ? -2 : z < -20 ? (x < 0 ? -5.2 : 4.6) : -3.4), f, 3.7, Math.floor((h - 1.6) / 3.1));
+  }
+  exit(-9, 18.6, 38, "s"); tank(0, 18.6, 38.6, 1.9); exit(9.6, 18.6, 38, "s"); mast(-13.6, 18.6, 36, 6); mast(13.6, 18.6, 36, 7); vent(5, 18.6, 36.4); vent(-4.6, 18.6, 36); fire(-11.5, 33.5, "s", 3.7, 5); fire(11.5, 33.5, "s", 3.7, 5);
+  // ---- the shops: pillars, a ledge with teeth, an awning you can stand on, and what they sell in lights on the roof
+  const R1 = [2.0, 0.1, 0.16], V1 = [0.9, 0.55, 2.1], B1 = [1.9, 1.6, 1.25], Y1 = [2.0, 1.3, 0.2];
+  for (const [x, w, h, k, c] of [[-34, 16, 5.6, 0, [[1.15, 0.05, 0.09], [0.1, 0.05, 0.08]]], [-17, 16, 4.8, 1, [[0.42, 0.25, 0.85], [0.95, 0.88, 1.0]]], [0, 17, 6.2, 2, [[1.1, 0.08, 0.12], [1.15, 1.05, 0.95]]], [18, 18, 5.2, 3, [[1.15, 0.75, 0.1], [0.1, 0.07, 0.1]]]]) {
+    for (const f of [0, 1]) { const X = x + f * (w - 0.7); box(X, 0, -47, 0.7, h, 0.32, "conc", { m: 1.6 }); box(X - 0.12, h - 0.5, -47, 0.94, 0.5, 0.5, "conc", { nc: 1, cell: 9 }); cone(X + 0.35, h + 0.42, -46.9, 0.3, 0.75, 4, "bone", {}); }
+    box(x, h, -47.4, w, 0.42, 0.75, "conc", { m: 1.6 }); for (let i = 0; i < w - 1; i++) box(x + 0.35 + i, h - 0.26, -47, 0.42, 0.26, 0.24, "conc", { nc: 1, cell: 9 });
+    const n = 12, a0 = x + w * 0.54, aw = w * 0.4;
+    for (let i = 0; i < n; i++) { const A = a0 + (aw * i) / n, B = a0 + (aw * (i + 1)) / n, t = { tint: c[i % 2] }; q4("_w", [A, 2.55, -45.4], [B, 2.55, -45.4], [B, 3.15, -47], [A, 3.15, -47], 1, 1, t); q4("_w", [B, 2.54, -45.4], [A, 2.54, -45.4], [A, 3.14, -47], [B, 3.14, -47], 1, 1, { tint: c[i % 2].map((v) => v * 0.4) }); q4("_w", [A, 2.2, -45.4], [B, 2.2, -45.4], [B, 2.55, -45.4], [A, 2.55, -45.4], 1, 1, t); }
+    W.ramps.push({ x0: a0, x1: a0 + aw, z0: -47, z1: -45.4, a: "z", y0: 3.15, y1: 2.55, b: 2.45, nr: 1 });
+    box(a0 + 0.2, 0, -47, aw - 0.4, 0.55, 0.3, "conc", { m: 1.4 });
+    vent(x + 2.6, h, -50.6); pipe(x + w - 2, h, -50.8, 1.8); exit(x + w * 0.36, h, -50.8, "n"); if (k % 2) mast(x + 4.6, h, -51.4, 5, 2);
+    const N = x + w * 0.72, y = h + 1.3, z = -48.6;
+    // a cleaver / a bottle / an open razor and scissors / a clock that has stopped
+    if (k === 0) neon(N, y, z, [[[-1.7, 0], [-1.7, 1.9], [0.7, 1.9], [0.7, 0.3], [-1.7, 0]], [[0.7, 1.5], [2.5, 1.6], [2.5, 1.2], [0.7, 1.1]], [...arc(-1.2, 1.5, 0.2, 0, 6.3, 8)], [[-1.4, 0], [-1.4, -0.4]], [[-0.6, 0.12], [-0.6, -0.6]], [[0.1, 0.2], [0.1, -0.2]]], R1, 1.15);
+    if (k === 1) neon(N, y - 0.4, z, [[[-0.7, 0], [-0.7, 1.7], [-0.25, 2.4], [-0.25, 3.3], [0.25, 3.3], [0.25, 2.4], [0.7, 1.7], [0.7, 0], [-0.7, 0]], [[-0.7, 0.5], [0.7, 0.5]], [[-0.7, 1.3], [0.7, 1.3]], [...arc(0, 0.92, 0.22, 0, 6.3, 8)], [[1.3, 0], [1.9, 0]], [[1.6, 0], [1.6, 0.8]], [[1.2, 1.6], [1.6, 0.8], [2.0, 1.6], [1.2, 1.6]]], V1);
+    if (k === 2) { neon(N, y, z, [[[-2, 2.2], [0.4, 0.9], ...arc(1.0, 0.5, 0.45, 2.4, 8.6, 10)], [[-2, 0.4], [0.4, 1.5], ...arc(1.0, 1.9, 0.45, 3.9, 10.1, 10)]], B1); for (const X of [x + w * 0.28 - 2.4, x + w * 0.28 + 2.4]) { cyl(X, 1.0, -46.6, 0.2, 1.7, 10, "_w", { tint: [1.5, 1.45, 1.4] }); for (let j = 0; j < 2; j++) tubeq(Array.from({ length: 13 }, (_, i) => [X + cos(i * 0.8 + j * PI) * 0.2, 1.05 + i * 0.133, -46.6 + sin(i * 0.8 + j * PI) * 0.2]), 0.055, "_w", { tint: j ? [0.3, 0.2, 1.5] : [1.8, 0.06, 0.1], em: 1.2 }, 4); for (const q of [0.9, 2.7]) cyl(X, q, -46.6, 0.26, 0.14, 10, "metal", { uw: 0.3 }); W.halo.push([X, 1.9, -46.4, [0.9, 0.5, 0.6]]); } }
+    if (k === 3) neon(N, y, z, [arc(0, 1.4, 1.5, 0, TAU, 20), [[0, 1.4], [0, 2.5]], [[0, 1.4], [-0.7, 0.9]], [[0, 2.75], [0, 2.9]], [[1.35, 1.4], [1.5, 1.4]], [[-1.5, 1.4], [-1.35, 1.4]], [[0, -0.1], [0, 0.05]]], Y1);
+  }
+  // hooks with something wrapped over the butcher's door, empties by the liquor store
+  for (const X of [-31.6, -30.6, -28.4]) { tubeq([[X, 3.1, -46.3], [X, 2.5, -46.3]], 0.03, "_w", { tint: CH }, 3); tubeq([[X, 2.55, -46.3], [X, 2.2, -46.3], [X, 1.6, -46.3], [X, 1.3, -46.3]], [0.05, 0.2, 0.24, 0.06], "flesh", { tint: [1.1, 0.6, 0.6] }, 7); }
+  for (const [X, y, w] of [[-15.6, 0, 0.9], [-14.6, 0, 0.9], [-15.2, 0.9, 0.8]]) box(X, y, -46.8, w, 0.9, 0.9, "plank", { m: 1.2 });
+  windows(-50, -58, 16, 11, 8, 1, 3.1, "ne"); windows(36.4, -58, 14, 11, 8, 1, 3.1, "nw"); parapet(-50, 8, -58, 16, 11); parapet(36.4, 8, -58, 14, 11); fire(-39.5, -47, "n", 3.4, 2); fire(41, -47, "n", 3.4, 2); exit(-40, 8, -50.6, "n"); vent(41, 8, -50.6);
+  // ---- trucks at the curb. One is open: run through it, or over it
+  truck(-27, -37, 1, 0, 1); truck(27, -37, -1, 3, 0); for (const [X, y] of [[-33.6, 0], [33.7, 0], [-15.4, 0]]) box(X - 0.65, y, -37.6, 1.3, 1.3, 1.3, "plank", { m: 1.3 });
+  // ---- the rest of the city. It starts right behind the line you cannot cross, and it is taller than you can jump
+  const RB = (x, z, w, d, h, f, y = -1) => { const t = sp(["brick", "brickB", "brick2"]); box(x, y, z, w, h - y, d, t, { m: 3, nc: 1, cell: 9, top: "tar", tint: [0.85, 0.8, 0.95], u: y > 0 }); windows(x, z, w, d, h, Math.max(1, y + 1), 3.1, f); if (sr() < 0.62) hip(x, z, w, d, h, sr(4, 7)); else { parapet(x, h, z, w, d); W.col.length -= 4; const L = W.col.length, r = W.ramps.length; tank(x + w / 2, h, z + d / 2, 2); W.col.length = L; W.ramps.length = r; } };
+  for (const s of [1, -1]) {
+    let z = -35.2;
+    for (const [d, h] of s > 0 ? [[15, 25], [13, 30], [16, 24], [14, 29], [13, 24], [8, 27]] : [[13, 28], [16, 24], [14, 31], [13, 25], [15, 28], [8, 23]]) { RB(s > 0 ? 45.2 : -57.2, z, 12, d - 0.12, h, s > 0 ? "w" : "e"); z += d; }
+    // where the road goes on: a black mouth under the house, and headlights come out of it
+    RB(s > 0 ? 45.2 : -57.2, -47, 12, 11.7, 25, s > 0 ? "w" : "e", 5.4); RB(s > 0 ? 45.2 : -57.2, -58, 12, 11, 23, s > 0 ? "w" : "e");
+    const X = s * 45.2, k = { tint: [0.012, 0.006, 0.02], cell: 9, nc: 1 }; quad("_w", s > 0 ? [X + 7, 0, -47] : [X - 7, 0, -35.3], [0, 0, s > 0 ? 11.7 : -11.7], [0, 5.4, 0], [-s, 0, 0], 1, 1, k);
+    for (const q of [-47, -35.4]) box(s > 0 ? X : X - 7, 0, q, 7, 5.4, 0.1, "_w", k);
+    quad("_w", [s > 0 ? X : X - 7, 0.01, -35.3], [7, 0, 0], [0, 0, -11.7], [0, 1, 0], 1, 1, k);
+    tubeq([[X, 0, -46.9], [X, 5.3, -46.9], [X, 5.3, -35.4], [X, 0, -35.4]], 0.3, "conc", { uw: 1 }, 5); for (const q of [-44, -38.4]) W.halo.push([X - s * 0.3, 4.7, q, [1.5, 0.15, 0.15]]);
+  }
+  { let x = -45.2; for (const [w, h] of [[13, 25], [12, 22], [15, 20.5], [14, 19.6], [13, 19.6], [12, 21], [12, 24]]) { RB(x, 42.4, w - 0.12, 12, h, "s"); x += w; } }
+  { let x = -45.2; for (const [w, h] of [[11.2, 19], [16, 16], [17, 20], [18, 17], [17.4, 21], [11, 18]]) { RB(x, -64.5, w - 0.12, 12, h, "n"); x += w; } }
+  // ---- one line round all the roofs that never ends, on iron posts where there is no house under it
+  const C = [[-29.8, 10.9, 6], [-29.8, 10.9, 15], [-29.8, 10.9, 23], [-25, 11.2, 28.4], [-14, 11.8, 30], [0, 12.2, 30.2], [14, 11.8, 30], [25, 11.2, 28.4], [29.9, 10.9, 23], [29.9, 10.9, 14], [29.9, 10.9, 4], [29.9, 10.9, -8], [29.9, 10.9, -20], [25.6, 10.6, -27.6], [13, 9.6, -29.4], [0, 8.8, -29.6], [-14, 8.8, -29.4], [-27, 9.2, -27.4], [-32.6, 9.8, -19], [-32.8, 10.4, -5]];
+  const Q = circuit(C, { held: 1, drape: 0, n: 300 });
+  for (const [x, , z] of C) if (!(z > 5 && z < 25) && !(x > 11 && z > -24 && z < -6)) { let q = Q[0]; for (const p of Q) if (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(q[0] - x, q[2] - z)) q = p; tubeq([[q[0], 0, q[2]], [q[0], q[1] - 0.08, q[2]]], [0.14, 0.09], "_w", { tint: IRON }, 5); col(q[0] - 0.12, 0, q[2] - 0.12, q[0] + 0.12, q[1] - 0.3, q[2] + 0.12, { nog: 1, thin: 1 }); }
+}, () => { texs(); glow(0, 15, 13, 13, [1.2, 0.5, 0.25]); glow(-22, 6.5, -45, 11, [1.4, 0.12, 0.2]); glow(-6, 6, -45, 11, [0.7, 0.45, 1.5]); glow(24, 6, -45, 11, [1.4, 0.95, 0.2]); });
+// traffic. Stand on it and it takes you along, stand in front of it and it does not stop. Same clock for everybody online
+MAPS.block.after = () => {
+  K4.start("block");
+  const E = 68, per = 13, lane = (k, z, dir, off) => {
+    carAt(k, 0, 0, (dir * PI) / 2); W.col.length -= 2;
+    const g = W.cars[W.cars.length - 1].g; g.c0 = [0, 0, z];
+    const o = { nog: 1, bn: 1, t: "car" }; let honk = -9;
+    K4.mover({ g, b: [K4.bx(-2.7, 0, z - 1, 5.4, 0.98, 2, o), K4.bx(-1.05, 0.98, z - 0.74, 2.1, 0.47, 1.48, o)], per, kick: 15, dm: 45, ek: 14, ns: 90,
+      f: (t) => [dir * (((((t / per + off) % 1) + 1) % 1) * 2 * E - E), 0, 0],
+      on(t) { const d = (P.pos.x - this.o[0]) * dir; if (P.alive && d > 0 && d < 17 && abs(P.pos.z - z) < 2 && P.pos.y < 1 && t - honk > 2) { honk = t; AU.play("growl", 0.8, 1.5, V3(this.o[0], 1, z)); } } });
+  };
+  lane("purple", -40.6 * 1.32, 1, 0); lane("green", -40.6 * 1.32, 1, 0.42); lane("blue", -44 * 1.32, -1, 0.2); lane("purple", -44 * 1.32, -1, 0.7);
+};
+
 MAPS.freeway = {
   n: "Dead Cargo", top: 22, sky: "cargo", spawn: [0, -18.4, 0], moon: [0.3, 0.3, 1],
   build() {

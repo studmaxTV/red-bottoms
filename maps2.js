@@ -280,6 +280,30 @@ function eye3(f, wall, c, y, r, tex = "stone") {
   back.position.z = 0.05;
   W.obj.add(g);
   const e = {
+    g,
+    r,
+    an: 0,
+    hits: 0,
+    fl: 0,
+    // somebody shot it. It flinches, then it is wide open, red, and only looks at you. Again and again: it screams
+    mad(p, d) {
+      const first = this.an <= 0;
+      this.an = 7;
+      this.fl = 0.22;
+      this.s = this.c = 0;
+      this.hits = first ? 1 : this.hits + 1;
+      spray(p, 12, { v: 5, l: 0.8, s: 0.12, c: [0.7, 0.01, 0.03], g: 12 });
+      if (first) AU.play("growl", 1, 0.55, p);
+      else AU.play("gore", 0.6, 0.8, p);
+      if (this.hits % 6 === 0) {
+        AU.play("scream", 1, 0.5, p);
+        FXV.shake += 0.5;
+        ring(p.clone(), 7, [1.6, 0.05, 0.08], 0.5);
+        const n = V3(P.pos.x - g.position.x, P.pos.y + 1 - g.position.y, P.pos.z - g.position.z).normalize();
+        spray(p, 40, { v: 14, l: 1.2, s: 0.2, c: [0.75, 0.01, 0.03], g: 9, d: n });
+        style("It noticed you", 40);
+      }
+    },
     t: 5 + sr(16),
     c: 0,
     s: 0,
@@ -289,6 +313,12 @@ function eye3(f, wall, c, y, r, tex = "stone") {
     tp: 0,
     lk: 0,
     tick(dt) {
+      this.an -= dt;
+      this.fl -= dt;
+      const m = (this.mk = lerp(this.mk || 0, this.an > 0 ? 1 : 0, 1 - Math.exp(-dt * (this.an > 0 ? 14 : 1.2))));
+      b.material.uniforms.uTint.value.setRGB(1 + 0.9 * m, 1 - 0.62 * m, 1 - 0.62 * m);
+      b.position.set(m * rnd(-0.03, 0.03) * r, m * rnd(-0.03, 0.03) * r, -r * (0.34 - 0.16 * m));
+      if (this.an > 0) (this.t = Math.max(this.t, 3)), (this.lk = Math.min(this.lk, 0.03));
       this.t -= dt;
       if (this.t < 0 && !this.s) {
         this.s = 1;
@@ -308,13 +338,13 @@ function eye3(f, wall, c, y, r, tex = "stone") {
         this.ty = clamp(Math.atan2(v.x, Math.max(0.5, v.z)), -0.62, 0.62);
         this.tp = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.3, 0.42);
       }
-      const k = 1 - Math.exp(-dt * 7);
+      const k = 1 - Math.exp(-dt * (7 + 14 * m));
       this.yaw += (this.ty - this.yaw) * k;
       this.pit += (this.tp - this.pit) * k;
       b.rotation.set(this.pit, this.yaw, 0, "YXZ");
-      const c = sst(Math.min(1, this.c));
-      U.rotation.x = lerp(-0.62 + this.pit * 0.35, 0.16, c);
-      D.rotation.x = lerp(0.42 + this.pit * 0.25, 0.14, c);
+      const c = this.fl > 0 ? 1 : sst(Math.min(1, this.c));
+      U.rotation.x = lerp(-0.62 - 0.3 * m + this.pit * 0.35, 0.16, c);
+      D.rotation.x = lerp(0.42 + 0.24 * m + this.pit * 0.25, 0.14, c);
     },
   };
   e.tick(0);
