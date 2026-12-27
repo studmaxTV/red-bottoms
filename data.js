@@ -33,6 +33,8 @@ const opt = {
   blur: SAVE.get("blur", 1),
   hint: SAVE.get("hint", 1),
   fd: SAVE.get("fd", 1),
+  sads: SAVE.get("sads", 1),
+  sscp: SAVE.get("sscp", 1),
 };
 // ---------------------------------------------------------------- keys: every action can be moved
 // name, key, small words under it, fixed: shooting and aiming never move

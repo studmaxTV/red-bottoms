@@ -464,3 +464,24 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #gl button.pkd { box-shadow: inset 0 0 0 3px var(--rd) !important; background-color: #4a060d !important; }
 @media (max-height: 560px) { #gpn.dr #gsk { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sig #gsk .sk1 { min-height: 0; } .sig #gsk .fm button { font-size: 20px !important; min-height: 40px; padding: 0 9px 3px; } .sig #gsh.sk #gdt { min-height: 0; } }
 @media (max-aspect-ratio: 1/1) { #gpn.dr #gsk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sig #gsk .fm button { font-size: 21px !important; padding: 0 9px 3px; } }
+
+/* the armory: a whole kind at once, and the selected weapons taking turns */
+.sig #gl h3.pick { display: flex !important; align-items: center; justify-content: space-between; cursor: pointer; padding: 0.15em 0.4em; }
+.sig #gl h3.pick em { font: 400 16px/1 T5, monospace; color: var(--mut); padding: 0.4em 0.7em; box-shadow: inset 0 0 0 2px var(--rd); }
+.sig #gl h3.pick:is(:hover, :focus-visible) { background: #2a0406; outline: none; } .sig #gl h3.pick:is(:hover, :focus-visible) em { color: var(--bone); }
+.sig #gl h3.pick.on { background: #4a060d; } .sig #gl h3.pick.on em { background: var(--rd); color: #fff; }
+#gcy { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; padding: 0.2em 0.3em 0.4em; }
+#gcy b { font: 400 1.5em/1 Jq, serif; color: var(--bone); text-align: center; flex: 1; }
+.sig #gcy button { font: 400 2.2em/0.8 Jq, serif; min-width: 1.6em; min-height: 44px; padding: 0 0.3em 0.15em; color: var(--bone); background: none; box-shadow: inset 0 0 0 2px var(--rd); }
+.sig #gcy button:is(:hover, :focus-visible) { background: #7c0a12; }
+
+/* the class page: a small up and down beside each weapon goes through its skins */
+.sig #classes #gld .wsl { position: relative; display: grid; min-height: 0; min-width: 0; }
+.sig #classes #gst #gld .wsl > button { display: grid !important; padding-right: 2.6em !important; }
+.sig #classes #gld .skc { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; gap: 4px; }
+.sig #classes #gst #gld .skc button { display: grid !important; place-items: center; width: 40px; height: 36px !important; min-height: 0 !important; padding: 0 !important; grid-template: none; }
+.sig #classes #gld .skc button::after { content: ""; width: 18px; height: 12px; background: var(--rd); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sig #classes #gld .skc .sdn::after { transform: scaleY(-1); }
+.sig #classes #gld .skc button:is(:hover, :focus-visible)::after { background: var(--bone); }
+.sig #classes #gld .wsl > span { position: absolute; left: 0.5em; top: 0; font: 400 16px/1.2 T5, monospace; color: #fff; background: var(--rd); padding: 0.1em 0.45em; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 2; }
+.sig #classes #gld .wsl.sh > span { opacity: 1; }

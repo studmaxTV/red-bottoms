@@ -873,6 +873,7 @@ class Rig {
     for (let i = 1; i < 17; i++) {
       const a = this.par[i];
       this.p[i].copy(this.h[i]).sub(this.h[a]).applyQuaternion(this.c[a]).add(this.p[a]);
+      if (i === B.uaL && this.shL) this.p[i].add(this.shL);
     }
     // where does the body rest? On its feet, on whatever is lowest, or hanging from a fixed point
     const fy = (f) => {
@@ -1405,10 +1406,13 @@ class Rig {
         t.v = t.p.map(() => V3());
       }
       const p = t.p;
+      // most of her own movement is simply carried along. Only the rest whips, so a step to the side does not throw it all over
+      const mvx = (_t2.x - p[0].x) * 0.87, mvy = (_t2.y - p[0].y) * 0.7, mvz = (_t2.z - p[0].z) * 0.87;
       p[0].copy(_t2);
       for (let i = 1; i <= t.n; i++) {
         const v = t.v[i];
-        v.multiplyScalar(Math.exp(-dt * (t.dr || 3.2)));
+        p[i].x += mvx; p[i].y += mvy; p[i].z += mvz;
+        v.multiplyScalar(Math.exp(-dt * (t.dr || 4.6)));
         if (v.y > 0) v.y *= Math.exp(-dt * 9);
         v.y -= (t.g ?? 11) * dt;
         v.x += wind * dt * (i / t.n) * 2;
@@ -1435,7 +1439,7 @@ class Rig {
         }
         v.subVectors(p[i], _t4)
           .multiplyScalar(1 / Math.max(dt, 0.004))
-          .clampLength(0, 26);
+          .clampLength(0, 7);
       }
       // a smooth line through the joints, one side vector per point, so the pieces meet with no notches
       const M = t.ro,

@@ -13,6 +13,8 @@
     for (let i = n; i < PR.length; i++) if (PR[i].m) PR[i].m.visible = false;
     const o = chest();
     for (let i = 0; i < 4; i++) later(i * 0.07, () => ring(o, 5 + i * 4.5, i % 2 ? [0.95, 0.9, 0.8] : [1, 0.08, 0.16], 0.45, i % 2));
+    // whoever hears it can be seen through walls for a while
+    for (const e of EN) if (!e.dead && (e.c().distanceTo(o) < 5 || (e.c().distanceTo(o) < 22 && los(o, e.c())))) RUNG.mark(e);
     AU.play("bell", 0.9, 2.1);
     AU.play("bell", 0.6, 0.5);
     FXV.gl = 1;

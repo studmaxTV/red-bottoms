@@ -67,6 +67,8 @@ function armGuard(r) {
   O[3].subVectors(h[B.neck], h[B.chest]).applyQuaternion(c[B.chest]);
   O[3].add(GU.a.subVectors(h[B.head], h[B.neck]).applyQuaternion(c[B.neck]));
   for (const u of [B.uaL, B.uaR]) {
+    // a hand that holds something in the menu was placed with her body in mind (poses.js)
+    if (r.glam && r.glam.x && r.glam.x[u === B.uaR ? 1 : 0]) continue;
     const l = u + 1, w = u + 2, { S, E, W, M, N } = GU;
     S.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]);
     E.subVectors(h[l], h[u]).applyQuaternion(c[u]).add(S);

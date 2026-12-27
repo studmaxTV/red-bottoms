@@ -31,7 +31,7 @@ const MPICK = {
       ...this.L.map((q, i) => {
         const b = el("button"), p = el("i");
         // the picture as it is: squeezing it into big pixels made it look cheap
-        p.style.cssText = `background:#1c0206 url(mpc_${q.k || "any"}.webp?v=127) center/cover no-repeat;image-rendering:auto`;
+        p.style.cssText = `background:#1c0206 url(mpc_${q.k || "any"}.webp?v=141) center/cover no-repeat;image-rendering:auto`;
         b.append(p, el("b", "", (q.s === undefined ? "" : q.s + 1 + ". ") + q.n));
         b.setAttribute("aria-label", q.n);
         b.onfocus = () => this.sel(i);
@@ -53,7 +53,7 @@ const MPICK = {
     $("sg-mtx").textContent = q.t || "";
     const p = $("sg-mpic");
     // straight to the real map. Only "any map" has nothing to fly through
-    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp?v=127)";
+    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp?v=141)";
     p.classList.toggle("gone", !!q.k && this.ok2 === 1);
     this.ok2 = q.k ? 1 : 0;
     this.want = q.k;
@@ -171,7 +171,7 @@ const SGO = {
   at: 0,
   // name, saved as, least, most, step, how many times bigger it reads, what follows it, what it falls back to
   P: [
-    ["Aim", ["Left and right speed", "sx", 0.1, 5, 0.01, 1, "", 1], ["Up and down speed", "sy", 0.1, 5, 0.01, 1, "", 1], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
+    ["Aim", ["Left and right speed", "sx", 0.1, 5, 0.01, 1, "", 1], ["Up and down speed", "sy", 0.1, 5, 0.01, 1, "", 1], ["Aiming speed", "sads", 0.1, 3, 0.01, 1, "", 1], ["Scope speed", "sscp", 0.1, 3, 0.01, 1, "", 1, "Turn the mouse wheel while you aim to zoom. Every gun keeps its own."], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
     ["Play", ["Difficulty", "diff", ["Easy", "Normal", "Sinister"]], ["View", "fp", ["Third person", "First person"]], ["Hook key also dashes", "fd", ["Off", "On"]], ["Hit words", "nums", ["Off", "On"]], ["Grab marker", "hint", ["Off", "On"]]],
     ["Sound", ["Music", "mus", 0, 1, 0.05, 100, "%", 0.5], ["Sounds", "sfx", 0, 1, 0.05, 100, "%", 0.8]],
     ["Picture", ["Sharpness", "px3", 180, 600, 20, 1, " lines", 440], ["Screen shake", "shake", 0, 1.5, 0.1, 100, "%", 1]],

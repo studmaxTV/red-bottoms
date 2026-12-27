@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 35,
+const VER = 36,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -1082,6 +1082,8 @@ class Ghost extends Human {
     if (hl) heelTrail(r, this.hu);
     placeWeapons(r, ay, az, (sl && !hl) || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || !!rtb || this.bkT > 0, bk, free);
     if (st === 12) railWep(r, clamp(s[17] | 0, 0, RTK.length - 1), clamp(u, 0, 1));
+    // iron on iron: you see from far away that she grinds
+    if ((st === 6 || st === 12) && !this.off && Math.random() < dt * 30) sparks(t2.set(this.pos.x, this.pos.y + 0.04, this.pos.z), 1, t1.set(-vx, 4, -vz).normalize(), [1, 0.75, 0.35]);
     if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
     trail(r, r.swk !== "flail" && (sl || st === 9), [1, 0.1, 0.2]);
