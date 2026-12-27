@@ -474,3 +474,14 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 #gcy b { font: 400 1.5em/1 Jq, serif; color: var(--bone); text-align: center; flex: 1; }
 .sig #gcy button { font: 400 2.2em/0.8 Jq, serif; min-width: 1.6em; min-height: 44px; padding: 0 0.3em 0.15em; color: var(--bone); background: none; box-shadow: inset 0 0 0 2px var(--rd); }
 .sig #gcy button:is(:hover, :focus-visible) { background: #7c0a12; }
+
+/* the class page: a small up and down beside each weapon goes through its skins */
+.sig #classes #gld .wsl { position: relative; display: grid; min-height: 0; min-width: 0; }
+.sig #classes #gst #gld .wsl > button { display: grid !important; padding-right: 2.6em !important; }
+.sig #classes #gld .skc { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; gap: 4px; }
+.sig #classes #gst #gld .skc button { display: grid !important; place-items: center; width: 40px; height: 36px !important; min-height: 0 !important; padding: 0 !important; grid-template: none; }
+.sig #classes #gld .skc button::after { content: ""; width: 18px; height: 12px; background: var(--rd); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sig #classes #gld .skc .sdn::after { transform: scaleY(-1); }
+.sig #classes #gld .skc button:is(:hover, :focus-visible)::after { background: var(--bone); }
+.sig #classes #gld .wsl > span { position: absolute; left: 0.5em; top: 0; font: 400 16px/1.2 T5, monospace; color: #fff; background: var(--rd); padding: 0.1em 0.45em; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 2; }
+.sig #classes #gld .wsl.sh > span { opacity: 1; }

@@ -233,7 +233,7 @@ const SIG = {
     if (r() < 0.12) { const q = this.L[r(4) | 0]; q.unshift(q.pop()); }
     x.font = "8px T5, monospace"; x.textBaseline = "top"; x.fillStyle = "#ff1016";
     const X0 = [4, w * 0.13, w - 4, w * 0.86], n0 = Math.floor((w * 0.06 - 6) / 4.6), ka = dim ? 0.3 : over ? 0.35 : G_ ? 0.32 : 0.62, mx = this.mx || 0, my = this.my || 0;
-    this.L.forEach((q, i) => { if (((dim || over || G_) && i % 2) || (u === "gal" && i < 2) || (F && (i === 1 || i === 3)) || (u === "mine" && i < 2)) return; x.textAlign = i > 1 ? "right" : "left"; q.forEach((s, j) => { if (!s) return; x.globalAlpha = ka * (0.6 + 0.4 * Math.abs(Math.sin(j * 1.7 + i))); x.fillText(s.slice(0, i === 0 && F ? n0 : i % 2 ? 14 : 16), X0[i] - mx * 3, j * lh - my * 2); }); });
+    this.L.forEach((q, i) => { if (((dim || over || G_) && i % 2) || (u === "gal" && i < 2) || u === "classes" || (F && (i === 1 || i === 3)) || (u === "mine" && i < 2)) return; x.textAlign = i > 1 ? "right" : "left"; q.forEach((s, j) => { if (!s) return; x.globalAlpha = ka * (0.6 + 0.4 * Math.abs(Math.sin(j * 1.7 + i))); x.fillText(s.slice(0, i === 0 && F ? n0 : i % 2 ? 14 : 16), X0[i] - mx * 3, j * lh - my * 2); }); });
     x.globalAlpha = 1;
     // nothing behind words you have to read
     if (!this.bx || (this.bn = (this.bn || 0) + 1) % 5 === 0 || this.bu !== u) { this.bu = u; this.bx = [...document.querySelectorAll(".scr.on .ls, .scr.on .hd2 > *, .scr.on .ttl, #cpn, #gst, #gpn, #gsh p, #gsh h2, #gds, .scr.on .bk, .scr.on p, #ob, #kbl, #mbr, #mac, #mwh, #mgr, .sg-box, #hls")].filter((e) => e.offsetParent && e.closest(".scr.on")).map((e) => e.getBoundingClientRect()); }

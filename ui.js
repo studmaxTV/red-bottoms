@@ -796,9 +796,36 @@ const ARM = {
     s < 2 ? gunFire(k, 0.6) : bladeSwing(k, "slash1", 0.6);
   },
   // ---- top: whose class it is and everything she carries
+  // beside a weapon on the class page: up and down through the skins you have
+  skw(e, k) {
+    const w = el("div", "wsl"),
+      q = el("div", "skc"),
+      nm = el("span"),
+      go = (d) => {
+        const L = SKINS.filter((s) => typeof BOX === "undefined" || BOX.has(k, s.id)),
+          s = L[(Math.max(0, L.findIndex((x) => x.id === skinOn(k))) + d + L.length) % L.length];
+        setSkin(k, s.id);
+        AU.play("tick", 0.35, d > 0 ? 1.4 : 1.1);
+        pic(e.querySelector(".pic"), k);
+        nm.textContent = s.id === "none" ? "Factory" : s.n;
+        w.classList.add("sh");
+        clearTimeout(w._t);
+        w._t = setTimeout(() => w.classList.remove("sh"), 1600);
+      },
+      b = (l, c, d) => {
+        const x = el("button", c);
+        x.setAttribute("aria-label", l + " skin for " + this.name(k));
+        x.onclick = () => go(d);
+        return x;
+      };
+    q.append(b("Previous", "", -1), b("Next", "sdn", 1));
+    w.append(q, e, nm);
+    return w;
+  },
   strip() {
     const c = CLS[CI],
       b = this.brw;
+    this.strip.cl = !b && $("gst").parentNode === $("classes");
     $("gst").classList.toggle("brw", !!b);
     $("gtt").textContent = b ? "Armory" : c.n;
     $("gcp").style.display = $("gcx").style.display = b ? "none" : "";
@@ -827,7 +854,7 @@ const ARM = {
             e.classList.toggle("on", on);
             if (on) e.setAttribute("aria-current", "true");
             e.onclick = () => (UI.cur === "classes" ? i && gallery(i - 1) : i ? this.slot(i - 1) : leaveGallery(0));
-            return e;
+            return i && this.strip.cl ? this.skw(e, k) : e;
           })),
     );
   },
