@@ -453,6 +453,9 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   if (rig.sw) scabTick(rig);
   flailTick(rig);
   rackBelt(rig);
+  if (rig.glH) girlHold(rig);
+  else if (!sl) rig.glam = null;
+  if (rig.gx) gunDir(rig);
   if (rig.hn) {
     const po = rig.gk && GUNS[rig.gk].pose;
     rig.lh2 = !relax && (po === "rifle" || po === "pistol");
@@ -601,6 +604,7 @@ function wear(i) {
 }
 function settle(r, k, gnd) {
   r.warm = 0;
+  r.fOn = r.lOn = 0;
   const x = r.off.x,
     y = r.off.y,
     z = r.off.z;
@@ -1475,8 +1479,7 @@ function railTick(dt) {
       q.nx = q.t + rnd(1, 2.2);
     }
   } else if (q.u < 0.1 && !q.fl && p.aimT <= 0 && !p.slash && !fpv() && q.t > q.nx && (q.dir > 0 ? q.r.len - q.s : q.s) > q.v * 1.35) {
-    let n = pick([0, 1, 2, 3, 4]);
-    if (n === p.lr) n = (n + 1) % 5;
+    const n = railPick(RG, poseOf(CLS[CI]), p.lr);
     p.lr = n;
     q.tk = { n, t: 0, d: RTK[n].d };
     AU.play("whoosh", 0.35);
@@ -3666,6 +3669,7 @@ function animP(dt, w, sp) {
     if (Math.hypot(gb.at.x - p.pos.x, gb.at.z - p.pos.z) > 0.6) want = Math.atan2(gb.at.x - p.pos.x, gb.at.z - p.pos.z);
   } else if (fp || melee || DU || p.block) want = p.yaw;
   else if (p.emo && p.emo.fa !== undefined) want = p.emo.fa;
+  else if (p.rail && p.rail.u < 0.5 && !p.rail.fl) want = p.yaw; // on a rail she looks where you look, only her feet follow the line
   else if (mv > 1) {
     const a = wrapA(va - p.yaw);
     // knocked back: she backs off facing whoever did it instead of turning round
@@ -3751,6 +3755,7 @@ function animP(dt, w, sp) {
   const bsh = !!p.bsh && !fp && !melee;
   let free = !aiming && !p.rel,
     own = false,
+    rtb = 0,
     arms = 1,
     spin = 0;
   const accF = p.pvs === undefined ? 0 : (sp - p.pvs) / dt;
@@ -3895,9 +3900,10 @@ function animP(dt, w, sp) {
         }
       } else if (q.tk) {
         r.tag = "rt" + q.tk.n;
-        POSE.railTrick(r, q.tk.n, q.tk.t / q.tk.d);
-        k = 30;
-      } else POSE.grind(r, q.t, q.b);
+        railDir(r, p.vel, p.byaw);
+        rtb = POSE.railTrick(r, q.tk.n, q.tk.t / q.tk.d, q.t, q.b);
+        k = 26;
+      } else railDir(r, p.vel, p.byaw), POSE.grind(r, q.t, q.b);
     } else if (p.emo) {
       const e = EMO[p.emo.i];
       // whatever she was toying with is put away first. This was why her arms did not follow and why a blade was in the way
@@ -4185,7 +4191,7 @@ function animP(dt, w, sp) {
     if (L.t >= L.d || !p.ground || p.slide > 0 || p.roll > 0) p.land = null;
   }
   let bkn = false,
-    idb = 0;
+    idb = rtb;
   if (p.fid && !fp && free) {
     idb = idleArms(r, p.fid, ME.two);
     r.tagA = "fid" + p.fid.n;
@@ -4246,6 +4252,7 @@ function animP(dt, w, sp) {
   if (fp) r.drop = -r.lo;
   placeWeapons(r, ay, az, (melee && !(sl && (sl.n === 6 || sl.t < (GRIP[r.swk] ? -0.1 : -0.02)))) || bkn || !!idb || !!stl || bsh || (!!gb && !fp), p.block, free && p.rel <= 0 && !fp);
   if (p.fid && !fp && free) idleWep(r, p.fid);
+  if (p.rail && p.rail.tk && !fp) railWep(r, p.rail.tk.n, clamp(p.rail.tk.t / p.rail.tk.d, 0, 1));
   if (!fp) {
     const v = Math.hypot(sp, p.vel.y);
     wind(

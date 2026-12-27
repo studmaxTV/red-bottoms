@@ -5,16 +5,20 @@
 // L, R: thigh and shin directions, f: feet [pitch, turn] left and right
 // p one pistol, d two pistols, l long gun, b blade, a empty hands on the class cards: the name of a way to hold it (GLH)
 const GLAM = {
-  ribs: { h: [8, 14], s: [-9, -3], c: [-5, 5], n: [-6, 5, 13], L: [0.24, -1, 0.14, 0.22, -1, 0.06], R: [-0.05, -1, 0, -0.04, -1, -0.03], f: [0, 28, 0, -10], p: "temple", d: "temples", l: "across", b: "throat", B: "over", a: "hair" },
-  vesper: { h: [-4, -14], s: [5, -7], c: [6, -3], n: [8, -17, -5], L: [0.12, -1, 0.02, 0.1, -1, -0.02], R: [-0.12, -1, 0.12, -0.12, -1, 0.05], f: [0, 20, 0, -18], p: "chin", d: "cross", l: "chinlong", b: "pray", B: "pray", a: "hips" },
-  mask: { h: [3, 10], s: [-3, 4], c: [-4, -2], n: [0, 6, -7], L: [0.3, -1, 0.06, 0.28, -1, 0], R: [-0.3, -1, 0.02, -0.28, -1, -0.03], f: [0, 28, 0, -30], p: "barrel", d: "barrels", l: "yoke", b: "over", B: "yoke", a: "behind" },
-  riot: { h: [-6, 8], s: [6, 3], c: [3, -2], n: [0, 12, -4], L: [0.05, -1, 0.05, 0.04, -1, 0.02], R: [-0.06, -1, -0.02, -0.05, -1, -0.04], f: [0, 14, 0, -12], p: "pray", d: "cross", l: "chinlong", b: "pray", B: "pray", a: "prayer" },
-  knox: { h: [10, -12], s: [-12, -5], c: [8, 6], n: [8, -5, 14], L: [0.4, -1, 0.16, 0.38, -1, 0.1], R: [-0.03, -1, 0, -0.02, -1, -0.03], f: [0, 34, 0, -14], p: "lips", d: "crown", l: "hip", b: "lick", B: "over", a: "hips" },
-  spine: { h: [-9, 16], s: [10, -6], c: [-6, -5], n: [-10, -6, -14], L: [0.03, -1, 0, 0.02, -1, -0.03], R: [-0.3, -1, 0.16, -0.28, -1, 0.1], f: [0, 14, 0, -30], p: "temple", d: "temples", l: "shoulder", b: "throat", B: "hip", a: "hair" },
-  fang: { h: [9, 10], s: [-11, 5], c: [-3, 5], n: [-4, 9, 16], L: [0.34, -1, 0.1, 0.32, -1, 0.04], R: [-0.08, -1, 0, -0.07, -1, -0.03], f: [0, 30, 0, -14], p: "barrel1", d: "crown", l: "yoke", b: "lick", B: "yoke", a: "behind" },
+  // points it straight at you, one hip out
+  ribs: { h: [11, 16], s: [-13, -5], c: [-8, 7], n: [-4, 8, 15], L: [0.3, -1, 0.2, 0.28, -1, 0.08], R: [-0.05, -1, -0.04, -0.04, -1, -0.08], f: [0, 32, 0, -10], p: "you", d: "wings", l: "across", b: "edge", B: "over", a: "hair" },
+  // off the ground, the thing pressed to her heart
+  vesper: { h: [-5, -14], s: [6, -12], c: [6, -5], n: [10, -14, -9], L: [0.05, -1, -0.1, 0.03, -1, -0.42], R: [-0.05, -1, 0.1, -0.03, -1, -0.12], f: [46, 6, 52, -6], fl: 0.17, p: "heart", d: "cross", l: "guard", b: "pray", B: "pray", a: "hips" },
+  mask: { h: [4, 12], s: [-4, 6], c: [-6, -3], n: [0, 8, -10], L: [0.42, -1, 0.1, 0.34, -1, 0], R: [-0.42, -1, 0.02, -0.34, -1, -0.05], f: [0, 32, 0, -34], p: "barrel", d: "barrels", l: "yoke", b: "over", B: "yoke", a: "behind" },
+  riot: { h: [-7, 10], s: [8, 4], c: [4, -3], n: [4, 13, -9], L: [0.05, -1, 0.16, 0.04, -1, 0.06], R: [-0.08, -1, -0.08, -0.06, -1, -0.1], f: [0, 16, 0, -14], p: "salute", d: "cross", l: "guard", b: "pray", B: "pray", a: "prayer" },
+  // somebody lies at her feet, and she looks at them
+  knox: { h: [13, -14], s: [-15, 5], c: [10, 7], n: [-16, 17, 12], L: [0.46, -1, 0.24, 0.42, -1, 0.1], R: [-0.03, -1, 0, -0.02, -1, -0.04], f: [0, 36, 0, -14], p: "under", d: "crown", l: "hip", b: "lick", B: "over", a: "hips" },
+  spine: { h: [-12, 18], s: [13, -9], c: [-8, -7], n: [-12, -12, -16], L: [0.03, -1, 0, 0.02, -1, -0.04], R: [-0.38, -1, 0.2, -0.34, -1, 0.1], f: [0, 14, 0, -32], p: "sky", d: "wings", l: "shoulder", b: "edge", B: "hip", a: "hair" },
+  fang: { h: [12, 12], s: [-14, 7], c: [-5, 6], n: [-4, 11, 19], L: [0.42, -1, 0.14, 0.38, -1, 0.04], R: [-0.1, -1, 0, -0.08, -1, -0.04], f: [0, 32, 0, -14], p: "barrel1", d: "crown", l: "yoke", b: "lick", B: "yoke", a: "behind" },
   // chin up, hip out, looking down on everybody
-  ash: { h: [7, -10], s: [-9, -7], c: [6, -4], n: [6, -9, -9], L: [0.3, -1, 0.16, 0.27, -1, 0.07], R: [-0.08, -1, 0, -0.07, -1, -0.04], f: [0, 30, 0, -22], p: "temple", d: "cross", l: "hip", b: "throat", B: "over", a: "hips" },
-  encore: { h: [-7, 12], s: [9, -5], c: [-6, 4], n: [-6, -4, -12], L: [-0.06, -1, 0.16, -0.08, -1, 0.1], R: [0.02, -1, -0.02, 0.03, -1, -0.05], f: [0, 16, 0, -12], p: "mic", d: "temples", l: "shoulder", b: "throat", B: "hip", a: "hair" },
+  ash: { h: [9, -12], s: [-11, -9], c: [8, -5], n: [8, -11, -11], L: [0.36, -1, 0.22, 0.32, -1, 0.08], R: [-0.08, -1, 0, -0.07, -1, -0.05], f: [0, 32, 0, -22], p: "cheek", d: "cross", l: "hip", b: "edge", B: "over", a: "hips" },
+  // arms wide open: they came to see her do it
+  encore: { h: [-9, 14], s: [11, -9], c: [-8, 5], n: [-8, -9, -15], L: [-0.08, -1, 0.22, -0.1, -1, 0.12], R: [0.03, -1, -0.04, 0.04, -1, -0.08], f: [0, 18, 0, -12], p: "wide", d: "wings", l: "shoulder", b: "edge", B: "hip", a: "hair" },
 };
 // where things go. in: "h" seen from the middle of her head, "c" from her chest, nothing: from the floor.
 // m: where the muzzle is, or g: where the grip is. d: where it points, u: which way its top looks, e: which way the elbow goes
@@ -33,35 +37,39 @@ const GLH = {
 const GLW = {
   hips: { R: "hipR", L: "hipL" }, hair: { R: "hipR", L: "hairL" }, behind: { R: "napeR", L: "napeL" }, prayer: { R: "prayR", L: "prayL" },
   // one pistol
-  temple: { R: { in: "h", m: [-0.115, 0.012, 0.03], d: [1, 0.28, -0.14], u: [-0.28, 1, 0], e: [-0.7, -0.6, 0.1] }, L: "hipL" },
-  chin: { R: { in: "h", m: [-0.015, -0.115, 0.07], d: [0.12, 1, -0.22], u: [0, 0.2, 1], e: [-0.8, -0.6, 0] }, L: "hipL" },
-  barrel: { R: { in: "h", m: [0, 0.03, 0.27], d: [0.02, 0.08, -1], u: [0, 1, 0.1], e: [-1, -0.45, 0] }, L: { cup: 1, e: [1, -0.45, 0] } },
-  barrel1: { R: { in: "h", m: [-0.03, 0.02, 0.24], d: [0.35, 0.12, -1], u: [0.5, 1, 0], e: [-1, -0.3, 0] }, L: "hairL" },
-  pray: { R: { in: "h", m: [0, -0.085, 0.14], d: [0, 1, -0.16], u: [0, 0, 1], e: [-0.9, -0.8, 0] }, L: { cup: 1, e: [0.9, -0.8, 0] } },
-  lips: { R: { in: "h", m: [-0.02, -0.105, 0.12], d: [0.35, 0.75, -0.55], u: [0, 0.45, 0.9], e: [-0.8, -0.7, 0] }, L: "hipL" },
-  mic: { R: { in: "h", m: [-0.02, -0.065, 0.15], d: [0.35, 0.45, -0.75], u: [0.1, 0.9, 0.4], e: [-0.9, -0.5, 0] }, L: "hipL" },
+  you: { R: { g: [-0.27, 1.31, 0.42], d: [0.16, 0.04, 1], u: [0.75, 0.8, 0], e: [-0.9, -0.5, 0] }, L: "hipL" },
+  sky: { R: { g: [-0.32, 1.88, 0.06], d: [-0.12, 1, 0.12], u: [0, -0.12, 1], e: [-1, 0, -0.2] }, L: "hipL" },
+  cheek: { R: { in: "h", g: [-0.17, -0.12, 0.13], d: [-0.12, 1, 0.1], u: [0.3, 0, 1], e: [-0.8, -0.8, 0] }, L: "hipL" },
+  under: { R: { g: [-0.42, 1.05, 0.3], d: [-0.28, -0.8, 0.62], u: [-0.1, 0.6, 0.8], e: [-1, 0.1, -0.4] }, L: "hipL" },
+  wide: { R: { g: [-0.62, 1.45, 0.06], d: [-1, 0.24, 0.1], u: [0.2, 1, 0], e: [-0.3, -1, -0.2] }, L: { g: [0.63, 1.38, 0.12], e: [0.3, -1, -0.2], w: [0.9, 0.25, 0.35], f: "open" } },
+  heart: { R: { g: [-0.13, 1.27, 0.24], d: [0.9, 0.42, 0.1], u: [-0.42, 0.9, 0], e: [-1, -0.7, 0] }, L: { g: [0.05, 1.3, 0.29], e: [1, -0.7, 0], w: [-0.85, 0.35, 0.05], f: "flat" } },
+  barrel: { R: { g: [-0.03, 1.37, 0.4], d: [0.03, 0.03, 1], u: [0, 1, 0], e: [-1, -0.6, 0] }, L: { cup: 1, e: [1, -0.6, 0] } },
+  barrel1: { R: { g: [-0.2, 1.36, 0.42], d: [0.22, 0.02, 1], u: [0.9, 0.5, 0], e: [-1, -0.2, 0] }, L: "hairL" },
+  salute: { R: { in: "h", m: [0.0, 0.2, 0.25], d: [0, 1, 0.05], u: [0, 0, 1], e: [-0.9, -0.8, 0] }, L: { cup: 1, e: [0.9, -0.8, 0] } },
+
   // two of them
-  temples: { R: { in: "h", m: [-0.115, 0.012, 0.03], d: [1, 0.28, -0.14], u: [-0.28, 1, 0], e: [-0.8, -0.5, 0.1] }, L: { in: "h", m: [0.115, 0.012, 0.03], d: [-1, 0.28, -0.14], u: [0.28, 1, 0], e: [0.8, -0.5, 0.1] } },
-  crown: { R: { in: "h", m: [-0.1, 0.12, 0.0], d: [0.85, -0.55, 0], u: [0.5, 0.85, 0], e: [-1, 0.3, 0] }, L: { g: [0.37, 0.97, 0.1], d: [0.1, -1, 0.25], u: [0, 0.25, 1], e: [1, 0, -0.5] } },
+  wings: { R: { g: [-0.58, 1.2, 0.16], d: [-0.75, -0.5, 0.42], u: [-0.4, 0.85, 0.3], e: [-0.7, 0.3, -0.7] }, L: { g: [0.58, 1.2, 0.16], d: [0.75, -0.5, 0.42], u: [0.4, 0.85, 0.3], e: [0.7, 0.3, -0.7] } },
+  crown: { R: { g: [-0.34, 1.84, 0.08], d: [-0.2, 1, 0.15], u: [0, -0.15, 1], e: [-1, 0, -0.2] }, L: { g: [0.37, 0.97, 0.1], d: [0.1, -1, 0.25], u: [0, 0.25, 1], e: [1, 0, -0.5] } },
   cross: { R: { g: [0.08, 1.33, 0.25], d: [0.42, 1, 0.04], u: [0, 0, 1], e: [-0.9, -0.8, 0.2] }, L: { g: [-0.08, 1.31, 0.29], d: [-0.42, 1, 0.04], u: [0, 0, 1], e: [0.9, -0.8, 0.2] } },
-  barrels: { R: { in: "h", m: [-0.045, 0.05, 0.25], d: [0.05, 0.02, -1], u: [0, 1, 0], e: [-1, -0.45, 0] }, L: { in: "h", m: [0.045, 0.05, 0.25], d: [-0.05, 0.02, -1], u: [0, 1, 0], e: [1, -0.45, 0] } },
+  barrels: { R: { g: [-0.2, 1.33, 0.42], d: [0.14, 0.03, 1], u: [0.2, 1, 0], e: [-1, -0.45, 0] }, L: { g: [0.2, 1.33, 0.42], d: [-0.14, 0.03, 1], u: [-0.2, 1, 0], e: [1, -0.45, 0] } },
   // long ones: always a hand where the weight is
-  across: { R: { g: [-0.13, 1.12, 0.25], d: [0.62, 0.72, 0.12], u: [-0.7, 0.6, 0.3], e: [-1, -0.4, -0.3] }, L: { fore: 0.3, e: [1, -0.6, 0.1] } },
+  across: { R: { g: [-0.24, 1.0, 0.24], d: [0.84, 0.52, 0.12], u: [-0.52, 0.8, 0.3], e: [-1, -0.3, -0.4] }, L: { fore: 0.3, e: [1, -0.6, 0.1] } },
   shoulder: { R: { g: [-0.2, 1.21, 0.27], d: [-0.05, 0.62, -0.78], u: [0, 0.78, 0.62], e: [-0.7, -1, 0] }, L: "hipL" },
   hip: { R: { g: [-0.31, 1.06, 0.14], d: [-0.3, 0.95, 0.16], u: [-0.1, -0.16, 1], e: [-1, 0, -0.6] }, L: "hipL" },
-  chinlong: { R: { in: "h", m: [0, -0.125, 0.1], d: [0, 1, -0.14], u: [0, 0.14, 1], e: [-0.9, -0.3, -0.3] }, L: { fore: 0.22, e: [0.9, -0.5, 0] } },
+  guard: { R: { g: [0.07, 1.0, 0.25], d: [-0.32, 1, 0.08], u: [0.1, 0, 1], e: [-1, -0.2, -0.4] }, L: { fore: 0.22, e: [0.9, -0.5, 0] } },
   yoke: { R: { in: "h", g: [-0.3, -0.1, -0.1], d: [1, 0.05, 0], u: [0, 1, 0.1], e: [-0.7, -0.9, 0.2] }, L: { in: "h", g: [0.3, -0.07, -0.05], e: [0.7, -0.9, 0.2], w: [0.3, 0.1, 1], f: "soft" } },
 };
 // a blade in her hand. d: where it points
 const GLB_ = {
-  throat: { R: { in: "h", g: [-0.24, -0.215, 0.13], d: [1, 0.12, 0.0], e: [-0.8, -0.8, 0] }, L: "hairL" },
+  // two fingers along the edge
+  edge: { R: { g: [-0.3, 1.14, 0.24], d: [0.88, 0.46, 0.1], e: [-1, -0.4, -0.2] }, L: { g: [0.1, 1.36, 0.31], e: [1, -0.5, 0], w: [-0.35, 0.8, 0.1], f: "flat" } },
   // the flat of it in front of her mouth
   lick: { R: { in: "h", g: [-0.2, -0.2, 0.17], d: [0.8, 0.62, 0], e: [-0.8, -0.8, 0] }, L: "hipL" },
   over: { R: { g: [-0.2, 1.24, 0.25], d: [-0.12, 0.62, -0.78], e: [-0.7, -1, 0] }, L: "hipL" },
   hip: { R: { g: [-0.32, 1.02, 0.12], d: [-0.34, 0.94, 0.1], e: [-1, 0, -0.6] }, L: "hairL" },
   yoke: { R: { in: "h", g: [-0.27, -0.12, -0.17], d: [1, 0.06, 0], e: [-0.7, -0.9, 0.2] }, L: { in: "h", g: [0.3, -0.08, -0.05], e: [0.7, -0.9, 0.2], w: [0.3, 0.1, 1], f: "soft" } },
   pray: { R: { g: [-0.01, 1.14, 0.27], d: [0, 1, 0.02], e: [-1, -0.7, 0] }, L: { g: [0.03, 1.08, 0.27], e: [1, -0.7, 0], w: [-0.6, 0.3, 0.2], f: "grip" } },
-  two: { R: { in: "h", g: [-0.2, -0.22, 0.15], d: [1, 0.35, 0.02], e: [-0.8, -0.8, 0] }, L: { in: "h", g: [0.2, -0.22, 0.18], d: [-1, 0.35, 0.02], e: [0.8, -0.8, 0] } },
+  two: { R: { g: [-0.17, 1.06, 0.3], d: [0.62, 0.8, 0.02], e: [-1, -0.5, 0] }, L: { g: [0.17, 1.06, 0.33], d: [-0.62, 0.8, 0.02], e: [1, -0.5, 0] } },
 };
 const _gA = V3(), _gD = V3(), _gU = V3(), _gX = V3(), _gE = V3(), _gW = V3(), _gM = new T3.Matrix4(), _glF = [null, null], _gFR = { f: "soft" }, _gFL = { f: "soft" };
 const glBasis = (q, d, u) => (_gX.crossVectors(u, d).normalize(), q.setFromRotationMatrix(_gM.makeBasis(_gX, _gW.crossVectors(d, _gX), d)));
@@ -74,7 +82,6 @@ function glamHow(r, p, hold, bl) {
   let w = k === "dual" ? p.d : k === "pistol" ? p.p : p.l;
   const mz = GUNS[r.gk].mz;
   if (w === "yoke" && mz < 0.5) w = "shoulder";
-  if (w === "chinlong" && mz > 0.62) w = "across";
   return GLW[w];
 }
 // a point or a direction, wherever it was written down
@@ -111,14 +118,16 @@ function glamArm(r, right, T, D, s) {
 // hold: something is in her hand. bl: it is the blade
 function girlPose(r, k, t, hold, bl) {
   const p = GLAM[k] || GLAM.ribs, q = Math.sin(t * 1.5), w = Math.sin(t * 0.8);
+  // now and then she can not help it and looks at the thing in her hand
+  const lk = hold ? sst(clamp(Math.sin(t * 0.7 - 1.2) * 2.2 - 1, 0, 1)) : 0;
   r.rot(B.root, 0, 0, 1, p.h[0] + w * 0.6);
   r.rot(B.root, 0, 1, 0, p.h[1]);
   r.rot(B.spine, 0, 0, 1, p.s[0] - w * 0.8);
   r.rot(B.spine, 1, 0, 0, p.s[1] + q * 0.9);
   r.rot(B.chest, 0, 1, 0, p.c[0] + w);
   r.rot(B.chest, 0, 0, 1, p.c[1]);
-  r.rot(B.head, 0, 1, 0, p.n[0] + w * 1.4);
-  r.rot(B.head, 1, 0, 0, p.n[1]);
+  r.rot(B.head, 0, 1, 0, lerp(p.n[0], -30, lk) + w * 1.4);
+  r.rot(B.head, 1, 0, 0, lerp(p.n[1], 7, lk));
   r.rot(B.head, 0, 0, 1, p.n[2]);
   r.limb(B.ulL, B.llL, p.L.slice(0, 3), p.L.slice(3));
   r.limb(B.ulR, B.llR, p.R.slice(0, 3), p.R.slice(3));
@@ -127,6 +136,8 @@ function girlPose(r, k, t, hold, bl) {
   // she stands on the leg that reaches lowest: no sagging, no floating
   const down = (v) => { const a = Math.hypot(v[0], v[1], v[2]), b = Math.hypot(v[3], v[4], v[5]); return (r.len[B.ulL] * -v[1]) / a + (r.len[B.llL] * -v[4]) / b; }, sd = Math.sin(p.h[0] * D2R) * Math.abs(r.h[B.ulL].x - r.h[B.ulR].x) * 0.5;
   r.off.y = Math.max(down(p.L) - sd, down(p.R) + sd) - r.len[B.ulL] - r.len[B.llL] - 0.004 * q;
+  r.abs = p.fl ? 1 : 0;
+  if (p.fl) r.off.y += p.fl + 0.035 * Math.sin(t * 1.1);
   const H = glamHow(r, p, hold, bl), G2 = (r.glam = { R: null, L: null, bl });
   let gunR = null;
   for (const right of [1, 0]) {
@@ -135,6 +146,7 @@ function girlPose(r, k, t, hold, bl) {
     // two pistols, but this way of holding has a free left hand: the second one hangs low
     const T = V3(), D = V3(0, 0, 1);
     let g = null;
+    if (s.cup || s.fore) G2.f = 1;
     if (s.cup) {
       T.copy(gunR.T).add(_gA.set(0.035, -0.035, 0).multiplyScalar(r.U));
       D.copy(gunR.D).add(_gA.set(-0.5, 0.2, 0)).normalize();

@@ -508,6 +508,8 @@ class Rig {
     this.push = -1;
     this.soft = 0.5;
     this.mn = this.rt = this.abs = 0;
+    this.gx = this.rl = this.rf = null;
+    this.nofore = 0;
   }
   place(x, z, yaw, sc = 1) {
     const a = this.at;
@@ -569,6 +571,8 @@ class Rig {
     this.fresh = 2;
   }
   solve(dt, k = 18, ground = true) {
+    foreUndo(this);
+    railUndo(this);
     if (!(dt > 1e-4)) dt = 1 / 60; // speeds are measured by dividing by this
     this.heal();
     this.keep();
@@ -694,6 +698,7 @@ class Rig {
       }
     armGuard(this);
     gripLock(this);
+    foreLock(this);
     this.fresh = sw || init ? 1 : 0;
     this.freA = sA || init ? 1 : 0;
     const ey = this.off.y - this.oyp,
@@ -785,6 +790,7 @@ class Rig {
       this.fl[0].on = this.fl[1].on = 0;
       this.py *= Math.exp(-dt * 18);
     }
+    railFeet(this);
     for (let f = 0; f < 2; f++) {
       const p = this.p[f ? 16 : 10],
         L = this.fl[f];

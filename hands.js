@@ -188,8 +188,104 @@ const HP = {
   pinch: [44, 46, 50, 52, 26, 30, 10, 16, 1, 26, 22, 42],
   claw: [4, 58, 4, 60, 6, 60, 8, 58, 2, 4, 40, 10],
   ring: [48, 52, 8, 14, 4, 10, 0, 8, 1.8, 22, 26, 36],
+  fore: [46, 58, 48, 60, 50, 62, 52, 64, 0.3, 6, 10, 10],
+  over: [52, 62, 54, 64, 56, 66, 58, 66, 0, 10, 16, 20],
   cup: [26, 34, 28, 36, 30, 38, 32, 40, 0.3, 12, 18, 30],
 };
+// ---------------------------------------------------------------- where a hand belongs on every gun. Seen from the gun: z along the barrel, y up.
+// g: the middle of the grip, l: how far the bottom of the grip leans back, f: the place under the barrel for the other hand (none: that hand goes round the first one)
+const GHOLD = {
+  revolver: { g: [-0.071, -0.024], l: 0.45 }, blick: { g: [-0.058, -0.04], l: 0.24 }, drumblick: { g: [-0.05, -0.032], l: 0.24 }, smg: { g: [-0.015, -0.03], l: 0 },
+  rifle: { g: [-0.026, -0.042], l: 0.08, f: [0.28, 0.02] }, dmr: { g: [-0.046, -0.026], l: 0.25, f: [0.26, 0.05] }, lmg: { g: [-0.03, -0.042], l: 0.08, f: [0.36, 0.035] },
+  shotgun: { g: [-0.122, -0.022], l: 0.4, f: [0.2, 0.045] }, sweeper: { g: [-0.063, -0.034], l: 0.08, f: [0.31, 0.03] }, cannon: { g: [-0.052, -0.04], l: 0.24, f: [0.24, 0.0] },
+  sniper: { g: [-0.067, -0.02], l: 0.12, f: [0.2, 0.04] }, stake: { g: [-0.06, -0.038], l: 0.1, f: [0.215, 0.03] }, jackgun: { g: [-0.035, -0.04], l: 0.12, f: [0.22, 0.02] },
+  handcannon: { g: [-0.075, -0.034], l: 0.16 }, coachgun: { g: [-0.115, -0.024], l: 0.28, f: [0.14, 0.045] }, lever: { g: [-0.075, 0.02], l: 0.5, f: [0.3, 0.045] },
+  bonebow: { g: [-0.048, -0.042], l: 0.18, f: [0.2, 0.035] }, nailer: { g: [-0.042, -0.026], l: 0.12 }, gatling: { g: [-0.06, -0.068], l: 0.1, f: [0.33, 0.02] },
+  eyegun: { g: [-0.054, -0.048], l: 0.1, f: [0.2, 0.035] }, bellgun: { g: [-0.054, -0.046], l: 0.1, f: [0.12, 0.0] }, organ: { g: [-0.056, -0.085], l: 0.15, f: [0.22, -0.02] },
+  flare: { g: [-0.067, -0.032], l: 0.28 }, harpoon: { g: [-0.048, -0.038], l: 0.25, f: [0.34, 0.05] },
+};
+const gholdOf = (k) => GHOLD[k] || (/blick/.test(k) ? GHOLD.blick : GHOLD.rifle);
+const _gvA = V3(), _gvB = V3(), _gvC = V3(), _gvD = V3(), _gvQ = new T3.Quaternion(), _gvN = V3(), _gvY = V3();
+// the other hand: under the barrel, or round the hand that holds the pistol. Runs inside solve, before the bones go to the screen
+// the springs of the arms never learn about it: before the next step they get their own pose back
+function foreUndo(r) {
+  if (!r.fSv || !r.fOn) return;
+  for (let i = 0; i < 6; i++) r.c[(i < 3 ? B.uaL : B.uaR) + (i % 3)].copy(r.fSv[i]);
+  r.fOn = 0;
+}
+function foreLock(r) {
+  r.fw = 0;
+  const m = r.gun && r.gun[0];
+  if (!r.hn || !m || !m.visible || r.gun.length > 1 || r.noW || r.stiff || !r.gLast || r.gLast !== r.gk || (r.hs || 0) > 0.05 || (r.fg && r.fg[0] && !r.glam)) return;
+  const G_ = gholdOf(r.gk), c = r.c, h = r.h, s = r.hn[0].m.scale.x, S = m.scale.x, u = B.uaL, l = u + 1;
+  // the right hand now, measured from her chest; the gun rides on it the way it did a moment ago
+  const R_ = _gvA.subVectors(h[B.uaR], h[B.chest]).applyQuaternion(c[B.chest]);
+  R_.add(_gvB.subVectors(h[B.laR], h[B.uaR]).applyQuaternion(c[B.uaR])).add(_gvB.subVectors(h[B.haR], h[B.laR]).applyQuaternion(c[B.laR]));
+  const q = m.quaternion, at = _gvC, Y = _gvY, N = _gvN;
+  if (G_.f) {
+    // palm up under it, fingers round the far side
+    at.set(0, G_.f[1], Math.min(G_.f[0], (GUNS[r.gk].mz || 1) * 0.7)).multiplyScalar(S).applyQuaternion(q);
+    Y.set(-0.72, 0.12, 0.6).normalize().applyQuaternion(q);
+    N.set(0.25, -1, 0.1).applyQuaternion(q);
+    at.addScaledVector(N, 0.014 * s).addScaledVector(Y, -0.06 * s);
+  } else {
+    at.set(0, G_.g[1] - 0.012, G_.g[0]).multiplyScalar(S).applyQuaternion(q);
+    Y.set(-0.42, 0.05, 0.9).normalize().applyQuaternion(q);
+    N.set(0.95, -0.1, 0.4).applyQuaternion(q);
+    at.addScaledVector(N, 0.05 * s).addScaledVector(Y, -0.07 * s);
+  }
+  at.add(r.gOff).add(R_);
+  const o = _gvD.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]), aimed = r.tagA === "aim";
+  // where the pose already has this hand: near the gun means it is meant to be on it
+  _gvB.subVectors(h[l], h[u]).applyQuaternion(c[u]);
+  const ex = _gvB.x, ey = _gvB.y, ez = _gvB.z;
+  _gvB.add(_hv.subVectors(h[l + 1], h[l]).applyQuaternion(c[l])).add(o);
+  const a = r.len[u], b = r.len[l], d = _gvB.distanceTo(at), near_ = r.glam ? (r.glam.f ? 1 : 0) : aimed ? 1 : 1 - ramp(d, 0.2, 0.36);
+  // arms too short for it: she takes the gun in closer, and the other hand comes back along the barrel
+  let pull = 0;
+  if (near_ > 0) {
+    _gvB.set(0, 0, -1).applyQuaternion(q);
+    const lim = r.glam ? 0 : aimed ? (r === RG && fpv() ? 0.12 : 0.62) : 0.12;
+    if (G_.f) for (let i = 0; i < (r.glam ? 9 : 5) && at.distanceTo(o) > (a + b) * 0.94; i++) at.addScaledVector(_gvB, Math.min(G_.f[0], 0.3) * 0.07 * S);
+    while (pull < lim && at.distanceTo(o) > (a + b) * 0.95) (pull += 0.02), at.addScaledVector(_gvB, 0.02);
+  }
+  const far = at.distanceTo(o) / (a + b), to = near_ * (1 - ramp(far, 1.0, 1.08));
+  r.fwS = lerp(r.fwS || 0, to, r.warm ? 1 : 0.35);
+  const w = r.fwS;
+  if (w < 0.02) return;
+  r.fSv = r.fSv || [0, 1, 2, 3, 4, 5].map(() => new T3.Quaternion());
+  for (let i = 0; i < 6; i++) r.fSv[i].copy(c[(i < 3 ? B.uaL : B.uaR) + (i % 3)]);
+  r.fOn = 1;
+  const set = (i, v, end) => {
+    _hvP.copy(r.rd[i]).applyQuaternion(c[i]);
+    _hvU.setFromUnitVectors(_hvP, v);
+    if (w < 1) _hvU.slerp(_gvQ.identity(), 1 - w);
+    for (let j = i; j < end; j++) c[j].premultiply(_hvU).normalize();
+  };
+  r.pl_ = lerp(r.pl_ || 0, pull, r.warm ? 1 : 0.35);
+  if (r.pl_ > 0.004) {
+    const p = B.uaR, sR = _gvA.clone().addScaledVector(_gvB.set(0, 0, -1).applyQuaternion(q), r.pl_), oR = _hv.subVectors(h[p], h[B.chest]).applyQuaternion(c[B.chest]).clone(), hq = _gvQ.copy(c[p + 2]).clone();
+    twoBone(oR, sR, r.len[p], r.len[p + 1], -0.55, -0.8, -0.2, _hvE, _hvW2);
+    const f = _hvW2.clone();
+    set(p, _hvE, p + 3);
+    set(p + 1, f, p + 3);
+    c[p + 2].copy(hq);
+  }
+  twoBone(o, at, a, b, ex + 0.1, ey - 0.08, ez, _hvE, _hvW2);
+  set(u, _hvE, u + 3);
+  set(l, _hvW2, u + 3);
+  set(l + 1, _gvB.copy(_hvW2).multiplyScalar(0.6).addScaledVector(Y, 0.6).normalize(), u + 3);
+  r.fw = w;
+  r.fY = (r.fY || V3()).copy(Y);
+  r.fN = (r.fN || V3()).copy(N);
+}
+// the gun goes into the fist, never the other way round: its grip sits in the middle of the closed fingers
+function gunSeat(r, h, gun, i) {
+  const G_ = gholdOf(r.gk), s = h.m.scale.x;
+  _gvA.set(0, 0.066, -0.026).multiplyScalar(s).applyQuaternion(h.q).add(h.m.position);
+  gun.position.copy(_gvA).sub(_gvB.set(0, G_.g[1], G_.g[0]).multiplyScalar(gun.scale.x).applyQuaternion(gun.quaternion));
+  if (!i) (r.gOff = r.gOff || V3()).subVectors(gun.position, r.p[B.haR]), (r.gLast = r.gk);
+}
 const _hb = [new T3.Matrix4(), new T3.Matrix4(), new T3.Matrix4()], _hr = new T3.Quaternion(), _hr2 = new T3.Quaternion(), _hv = V3(), _hv2 = V3(), _hX = V3(), _hY = V3(), _hZ = V3(), _hM = new T3.Matrix4(), _hQ = new T3.Quaternion(), _hS = V3(1, 1, 1);
 const _tA = V3().crossVectors(HT.d, V3(-0.35, 0.55, -0.76)).normalize(), _tO = V3(0.15, 0.95, 0.1).normalize();
 const X1_ = V3(1, 0, 0), Z1_ = V3(0, 0, 1);
@@ -252,15 +348,29 @@ function handsTick(r, armed) {
     // the axis of the hand and its back, carried by the wrist
     _hAx.copy(r.rd[ha]).applyQuaternion(r.c[ha]).normalize();
     _hBack.set(right ? -0.5 : 0.5, 0.83, 0.33).applyQuaternion(r.c[ha]);
-    let P_ = HP.relax, held = null;
+    let P_ = HP.relax, held = null, seat = null;
     const gun = !r.noW && r.gun && r.gun[right ? 0 : 1], sw = r.noW ? null : right || r.gw > 0.6 || r.pg > 1 ? r.sw : r.sw2, gin = gun && gun.visible && (r.hs || 0) < 0.45 && !armed, one = right || (r.gun && r.gun.length > 1);
     if (e) P_ = typeof e.f === "string" ? HP[e.f] : e.f;
     else if (sw && sw.visible && !r.ab && (r.dk || 0) > 0.2) (P_ = HP.grip), (held = sw);
-    else if (gin && one) (P_ = HP.gun), (held = gun);
+    else if (gin && one) (P_ = HP.gun), (held = seat = gun);
     else if (!right && !r.noW && gin && r.lh2) P_ = HP.cup;
     else if (r.tagA === "sheath" || r.tagA === "draw") P_ = HP.soft;
     else if (r.gait || r.sp > 9) P_ = HP.cup;
-    if (e && e.y) handQ(_hq0, e.y, e.n || _hBack, right);
+    if (!right && r.fw > 0.3 && !(e && e.y)) {
+      // on the gun: the hand lies the way the gun wants it
+      P_ = gholdOf(r.gk).f ? HP.fore : HP.over;
+      handQ(_hq0, _hv2.copy(_hAx).multiplyScalar(0.35).add(r.fY), r.fN, right);
+    } else if (seat) {
+      // round the grip: knuckles along the barrel, thumb up the handle, as far as a wrist can bend
+      _hT.set(0, 1, gholdOf(r.gk).l).normalize().applyQuaternion(seat.quaternion);
+      _hv2.set(0, 0, 1).applyQuaternion(seat.quaternion);
+      const a = Math.acos(clamp(_hv2.dot(_hAx), -1, 1));
+      if (a > 1.2) _hv2.lerp(_hAx, clamp((a - 1.2) / a, 0, 0.8));
+      _hv2.addScaledVector(_hT, -_hv2.dot(_hT)).normalize();
+      if (right) _hT.negate();
+      _hBack.crossVectors(_hT, _hv2);
+      handQ(_hq0, _hv2, _hBack, right);
+    } else if (e && e.y) handQ(_hq0, e.y, e.n || _hBack, right);
     else if (held) {
       // the handle runs through the fist, thumb towards the blade or the sights
       _hT.set(0, 1, 0).applyQuaternion(held.quaternion);
@@ -287,6 +397,7 @@ function handsTick(r, armed) {
     h.m.quaternion.copy(h.q);
     h.m.position.copy(r.p[ha]);
     // what she holds sits in the fingers, not inside the bones
-    if (held) h.m.position.addScaledVector(_hZ.set(0, 0, 1).applyQuaternion(h.q), 0.02 * r.U);
+    if (seat) gunSeat(r, h, seat, right ? 0 : 1);
+    else if (held) h.m.position.addScaledVector(_hZ.set(0, 0, 1).applyQuaternion(h.q), 0.02 * r.U);
   }
 }

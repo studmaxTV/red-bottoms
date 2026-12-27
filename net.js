@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 32,
+const VER = 33,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -844,6 +844,7 @@ class Ghost extends Human {
     r.tw = aim && !sl && !bk ? tw : 0;
     this.gnd = false;
     let kk = 17,
+      rtb = 0,
       free = !aim && !sl && !bk;
     // same feet as the player: they plant, push off and land in stride
     r.place(this.pos.x, this.pos.z, this.byaw, this.sc);
@@ -906,7 +907,7 @@ class Ghost extends Human {
       POSE.climb(r, this.ph);
       r.ff = r.fa = 0.9;
       free = false;
-    } else if (st === 6) POSE.grind(r, this.t, u * 60);
+    } else if (st === 6) railDir(r, V3(vx, vy, vz), this.byaw), POSE.grind(r, this.t, u * 60);
     else if (st === 7) {
       POSE.hang(r, this.t, u * 90);
       r.pin = { b: B.haR, v: [0, HG / this.sc, 0], r: 60 };
@@ -927,7 +928,8 @@ class Ghost extends Human {
       kk = 22;
       free = false;
     } else if (st === 12) {
-      POSE.railTrick(r, clamp(s[17] | 0, 0, 4), clamp(u, 0, 1));
+      railDir(r, V3(vx, vy, vz), this.byaw);
+      rtb = POSE.railTrick(r, clamp(s[17] | 0, 0, RTK.length - 1), clamp(u, 0, 1), this.t);
       kk = 30;
       free = false;
     } else if (st === 8) {
@@ -1062,7 +1064,8 @@ class Ghost extends Human {
     } else this.hu = undefined;
     this.done(dt, hl ? 50 : sl ? 36 : stl ? Math.max(kk, 32) : kk);
     if (hl) heelTrail(r, this.hu);
-    placeWeapons(r, ay, az, (sl && !hl) || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || this.bkT > 0, bk, free);
+    placeWeapons(r, ay, az, (sl && !hl) || !!stl || !!idb || !!this.bsh || st === 9 || st === 13 || !!rtb || this.bkT > 0, bk, free);
+    if (st === 12) railWep(r, clamp(s[17] | 0, 0, RTK.length - 1), clamp(u, 0, 1));
     if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
     trail(r, sl || st === 9, [1, 0.1, 0.2]);

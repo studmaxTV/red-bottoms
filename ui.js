@@ -2525,8 +2525,9 @@ function menuPose(dt) {
   if (r.tm || r.cl) r.tails(dt, P.pos, rootQ, CAM.position);
   r.tw = 0;
   r.noW = mi || calm; // trying on clothes: empty hands, so they hang loose instead of holding a gun nobody sees
+  r.glH = gp && !bl ? 1 : 0;
   placeWeapons(r, up ? 1 : cl ? -0.1 : -0.62, up ? 0.14 : cl ? 1 : 0.78, bl, false);
-  if (gp && !bl) girlHold(r);
+  r.glH = 0;
   if (!bl && up && !gp && r.gun[1]) {
     r.hand(B.haL, r.gun[1].position, 0.85);
     r.gun[1].quaternion.setFromUnitVectors(Z, t1.set(0.1, -0.7, 0.7).normalize());
