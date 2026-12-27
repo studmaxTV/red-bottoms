@@ -66,14 +66,15 @@ const drum = (x, y, z, r = 0.9, h = 1.05, t = [0.75, 0.05, 0.08]) => {
   col(x - r * 0.85, y, z - r * 0.85, x + r * 0.85, y + h, z + r * 0.85, { bn: 1.02, nog: 1 });
 };
 // links as thick as her arm from a to b, and you can ride them
-const bigChain = (a, b, sag, s = 1, t = [0.34, 0.29, 0.4]) => {
+// e: the ride stops this many metres before b, so you step off in front of the wall and not in it
+const bigChain = (a, b, sag, s = 1, t = [0.34, 0.29, 0.4], e = 0, e0 = 0) => {
   const at = (f) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f) - sin(f * PI) * sag, lerp(a[2], b[2], f)], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.round(L / (0.95 * s));
   for (let i = 0; i < n; i++) {
     const p = V3(...at((i + 0.02) / n)), q = V3(...at((i + 1.22) / n)), d = q.clone().sub(p).normalize(), u = i % 2 ? V3().crossVectors(d, UP).normalize() : V3().crossVectors(d, V3().crossVectors(d, UP)).normalize(), w = 0.24 * s, o = (v, k, m) => v.clone().addScaledVector(u, k * w).addScaledVector(d, m * w).toArray();
     tubeq([o(p, 0.35, 0), o(p, 1, 0.8), o(q, 1, -0.8), o(q, 0.35, 0), o(q, -0.35, 0), o(q, -1, -0.8), o(p, -1, 0.8), o(p, -0.35, 0), o(p, 0.35, 0)], 0.085 * s, "_w", { tint: t }, 3);
   }
   const P_ = [];
-  for (let i = 0; i <= 12; i++) { const v = at(i / 12); P_.push([v[0], v[1] + 0.2 * s, v[2]]); }
+  for (let i = 0; i <= 12; i++) { const v = at(lerp(e0 / L, 1 - e / L, i / 12)); P_.push([v[0], v[1] + 0.2 * s, v[2]]); }
   rail(P_);
 };
 // a long curved tube you can ride, with legs down to the floor
@@ -128,45 +129,122 @@ const kickTex = () => tx("c_kick", 64, 128, (g) => {
   for (let i = 0; i < 4; i++) { const y = 118 - i * 30; g.strokeStyle = i % 2 ? "#ff2038" : "#ffb23a"; g.lineWidth = 9; g.beginPath(); g.moveTo(8, y); g.lineTo(32, y - 20); g.lineTo(56, y); g.stroke(); }
   g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(2, 2, 60, 124); speck(g, 64, 128, 90, ["#000", "#3a2a30"], 2);
 });
-// ================================================================ Eclipse Keep: they caught an eclipse and chained it up over the throne. The keep did not survive it
+// ================================================================ Eclipse Keep: they caught an eclipse and chained it up over the throne. The throne stands on a pyramid right under it
 // (built at full size, nothing is stretched)
 delete SPREAD.keep;
+// iron on an edge: a bar on top you can ride, pickets under it, a heavier post with a spear at both ends. a, b: floor points. It may run up a slope
+const fence = (a, b, h = 1, o = {}) => {
+  const L = Math.hypot(b[0] - a[0], b[2] - a[2]), at = (f, q) => [lerp(a[0], b[0], f), lerp(a[1], b[1], f) + q, lerp(a[2], b[2], f)], n = Math.max(1, Math.round(L / 2.3)), T = { tint: [0.3, 0.24, 0.34] };
+  tubeq([at(0, h), at(1, h)], 0.075, "_w", { tint: [0.85, 0.07, 0.12] }, 4); rail([at(0, h + 0.05), at(1, h + 0.05)]); own();
+  tubeq([at(0, 0.18), at(1, 0.18)], 0.045, "_w", T, 3);
+  for (let i = 1; i < n; i++) tubeq([at(i / n, -0.1), at(i / n, h)], 0.07, "_w", T, 4);
+  for (let i = 0, m = Math.round(L / 0.46); i < m; i++) tubeq([at((i + 0.5) / m, 0.15), at((i + 0.5) / m, h)], 0.028, "_w", T, 3);
+  for (const f of [0, 1]) if (!o.no || !o.no.includes(f)) { tubeq([at(f, -0.1), at(f, h + 0.16), at(f, h + 0.55)], [0.12, 0.12, 0.01], "_w", T, 4); }
+  if (o.nc) return;
+  const k = Math.abs(b[1] - a[1]) > 0.1 ? Math.ceil(L / 1.5) : 1;
+  for (let i = 0; i < k; i++) { const p = at(i / k, 0), q = at((i + 1) / k, 0); col(Math.min(p[0], q[0]) - 0.07, Math.min(p[1], q[1]) - 0.1, Math.min(p[2], q[2]) - 0.07, Math.max(p[0], q[0]) + 0.07, (p[1] + q[1]) / 2 + h, Math.max(p[2], q[2]) + 0.07, { thin: 1, nog: 1, fen: 1 }); }
+};
+// a low wall with a coping, a pier at both ends. Its top can be ridden (finish() finds that edge)
+const lowWall = (x0, z0, x1, z1, y = 0, h = 0.95) => {
+  box(x0, y, z0, x1 - x0, h, z1 - z0, "dark", { m: 2, top: "stone", cell: 4 }); W.col[W.col.length - 1].fen = 1;
+  const l = x1 - x0 > z1 - z0, X = (x0 + x1) / 2, Z = (z0 + z1) / 2;
+  for (const g of [0, 1]) { const x = l ? (g ? x1 - 0.35 : x0 + 0.35) : X, z = l ? Z : g ? z1 - 0.35 : z0 + 0.35; box(x - 0.28, y, z - 0.28, 0.56, h + 0.4, 0.56, "stone", { m: 2, cell: 9, nog: 1 }); cone(x, y + h + 0.4, z, 0.5, 0.45, 4, "_w", { tint: [0.24, 0.19, 0.28] }); }
+};
+// a whole pillar: plinth, foot, shaft, neck, head. y1 is the underside of what it carries
+const great = (x, y, z, y1, r = 0.6, t = "stone") => {
+  const h = y1 - y;
+  box(x - r * 1.5, y, z - r * 1.5, r * 3, 0.4, r * 3, t, { m: 2, cell: 9, nc: 1 }); cone(x, y + 0.4, z, r * 1.42, 0.35, 8, t, { r1: r });
+  cyl(x, y + 0.75, z, r, h - 1.75, 8, t, { uw: 0.5, vh: h / 2.4, r1: r * 0.88 }); cyl(x, y1 - 1.1, z, r * 1.06, 0.14, 8, "_w", { tint: [0.6, 0.04, 0.08] });
+  cone(x, y1 - 1, z, r * 0.88, 0.65, 8, t, { r1: r * 1.5 }); box(x - r * 1.55, y1 - 0.35, z - r * 1.55, r * 3.1, 0.35, r * 3.1, t, { m: 2, cell: 9, nc: 1 });
+  col(x - r * 1.5, y, z - r * 1.5, x + r * 1.5, y + 0.4, z + r * 1.5, { nog: 1 }); col(x - r * 0.9, y, z - r * 0.9, x + r * 0.9, y1, z + r * 0.9, { rd: 1, nog: 1 });
+};
+// nobody plans a way straight through the iron: the floor plan loses every step and every leap that crosses a railing, so they come over the bridges and through the gaps
+{
+  const old = navInit;
+  navInit = function () {
+    old();
+    const F = W.col.filter((c) => c.fen);
+    if (!F.length) return;
+    const L = NV.L;
+    NV.inn.forEach((I, ib) => {
+      const b = L[ib], keep = [];
+      for (let i = 0; i < I.length; i += 2) {
+        const a = L[I[i]], l = Math.abs(a.x - b.x) + Math.abs(a.z - b.z), m = l > 2.1 ? 0.42 : 0.1, y0 = Math.min(a.y, b.y) + 0.4, y1 = Math.max(a.y, b.y) + 0.4, x0 = Math.min(a.x, b.x) - m, x1 = Math.max(a.x, b.x) + m, z0 = Math.min(a.z, b.z) - m, z1 = Math.max(a.z, b.z) + m;
+        // a gap of three metres is too short for the enemies to count as a leap: they stand at the edge. Leave it out
+        if (l > 2.1 && l < 3.25) continue;
+        if (!F.some((c) => c.y1 > y0 && c.y0 < y1 && c.x1 > x0 && c.x0 < x1 && c.z1 > z0 && c.z0 < z1)) keep.push(I[i], I[i + 1]);
+      }
+      NV.inn[ib] = keep;
+    });
+  };
+}
 MAPS.keep = {
   n: "Eclipse Keep", sky: "blood", ecl: 1, top: 30, spawn: [0, -25, 0], moon: [0.12, 0.52, 1],
   build() {
-    const S = live5(), DK = [0.17, 0.13, 0.2];
+    const S = live5(), DK = [0.17, 0.13, 0.2], SY = 14.6, TOP = 4.2;
     W.pool = -6;
     // light: a burning ring in the middle, fire in the corners, blood below
-    glow(0, 9, 0, 19, [1.5, 0.5, 0.2]); glow(0, 1, 0, 10, [1.3, 0.1, 0.1]);
+    glow(0, 11, 0, 19, [1.5, 0.5, 0.2]); glow(0, 8, -2, 11, [0.55, 0.09, 0.1]);
     for (const [x, z] of [[-25, -25], [25, -25], [-25, 25], [25, 25]]) glow(x, 4.6, z, 14, [1.4, 0.62, 0.2]);
+    for (const [x, z] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) glow(x, 3.4, z, 9, [1.4, 0.5, 0.18]);
     for (const s of [1, -1]) { glow(s * 24, 4, 0, 13, [1.4, 0.55, 0.2]); glow(s * 6, 4, 22, 12, [1.35, 0.4, 0.2]); glow(s * 7, 4, -25, 12, [1.4, 0.55, 0.2]); glow(s * 16, -5, 16, 13, [1.2, 0.06, 0.08]); glow(s * 16, -5, -16, 13, [1.2, 0.06, 0.08]); }
     floorT("pool", -80, 80, -80, 80, 20, 5, -6.2, { cell: 5, em: 0.55 });
     // a piece of the keep, with the rock it tore loose still hanging under it
     const isle = (x, z, w, d, y = 0, o = {}) => {
       box(x, y - 3, z, w, 3, d, "dark", { m: 3, top: o.top || "cob", mt: o.mt || 3.4, cell: 2.6 });
-      for (let i = 0, n = Math.max(2, Math.round((w * d) / 60)); i < n; i++) { const a = x + sr(0.2, 0.8) * w, b = z + sr(0.2, 0.8) * d; cone(a, y - 9.5, b, 0.3, 6.6, 6, "dark", { r1: Math.min(w, d) * sr(0.3, 0.46), uw: 1, vh: 2 }); }
+      for (let i = 0, n = Math.max(2, Math.round((w * d) / 60)); i < n; i++) { const a = x + sr(0.2, 0.8) * w, b = z + sr(0.2, 0.8) * d; cone(a, y - 9.5, b, 0.3, 6.6, 6, "dark", { r1: Math.min(o.rk || 99, Math.min(w, d) * sr(0.3, 0.46)), uw: 1, vh: 2 }); }
       // chewed edges
       for (let i = 0, n = Math.round((w + d) / 3); i < n; i++) { const e = i % 4, a = e < 2 ? x + sr(w) : e === 2 ? x : x + w, b = e < 2 ? (e ? z : z + d) : z + sr(d); cone(a, y - sr(1.7, 2.8), b, sr(0.3, 0.7), sr(1.2, 1.75), 5, "stone", { r1: sr(0.5, 1), lx: sr(-0.3, 0.3) }); }
     };
-    // ---- the ring round the throne pit, with stairs down from three sides
-    isle(-14, -14, 28, 5.5); isle(-14, 8.5, 28, 5.5); isle(-14, -8.5, 5.5, 17); isle(8.5, -8.5, 5.5, 17);
-    box(-8.5, -5.6, -8.5, 17, 3, 17, "dark", { m: 3, top: "stone", mt: 3 });
-    stair(-2.2, 2.2, -8.5, -4, "z", 0, -2.6, "stone", -2.6); stair(-8.5, -4.2, -6.8, -3.6, "x", 0, -2.6, "stone", -2.6); stair(4.2, 8.5, -6.8, -3.6, "x", -2.6, 0, "stone", -2.6);
-    floorT("rug", -1.7, 1.7, -4, 3, 3.4, 2, -2.57);
+    // ---- the pyramid: three steps too high to walk, stairs up three sides, a causeway from the keep on the fourth
+    isle(-14, -14, 28, 28, 0, { rk: 5 });
+    for (const [h, y] of [[9.6, 0], [7.4, 1.4], [5.2, 2.8]]) {
+      box(-h, y, -h, h * 2, 1.4, h * 2, "dark", { m: 2.8, top: "stone", mt: 3, cell: 2.6 });
+      // little fires behind the stones
+      for (const f of ["n", "s", "e", "w"]) for (const g of [1, -1]) for (let u = 3.3; u < h - 0.5; u += 1.9) face("_w", f, f === "n" || f === "e" ? h : -h, g * u, y + 0.35, 0.3, 0.7, { tint: [1.3, 0.12, 0.08], em: 1.1 });
+    }
+    stair(-2.3, 2.3, -12, -5.2, "z", 0, TOP); stair(-12, -5.2, -2.3, 2.3, "x", 0, TOP); stair(5.2, 12, -2.3, 2.3, "x", TOP, 0);
+    // a stone kerb down each side of the stairs. Ride it
+    for (const g of [1, -1]) for (const [a, b] of [[[g * 2.5, 0, -12.1], [g * 2.5, TOP, -5.3]], [[-12.1, 0, g * 2.5], [-5.3, TOP, g * 2.5]], [[12.1, 0, g * 2.5], [5.3, TOP, g * 2.5]]]) {
+      const A_ = [a[0], 0.55, a[2]], B_ = [b[0], TOP + 0.55, b[2]];
+      bar(A_, B_, 0.09, [0.85, 0.07, 0.12]); own();
+      for (let i = 0; i <= 5; i++) { const x = lerp(a[0], b[0], i / 5), y = lerp(0, TOP, i / 5), z = lerp(a[2], b[2], i / 5); tubeq([[x, y - 0.5, z], [x, y + 0.55, z]], i % 5 ? 0.07 : 0.14, "_w", C_IRON, 4); }
+      for (const p of [A_, B_]) { cone(p[0], p[1], p[2], 0.2, 0.34, 4, "_w", C_IRON); col(p[0] - 0.12, p[1] - 0.6, p[2] - 0.12, p[0] + 0.12, p[1], p[2] + 0.12, { thin: 1, nog: 1 }); }
+    }
+    // the red carpet, from the gate up to the seat
+    floorT("rug", -1.5, 1.5, -32, -12, 3, 2, 0.02);
+    for (let i = 0; i < 11; i++) { const h = (TOP * (i + 0.5)) / 11 + 0.02, z = -12 + (6.8 * i) / 11, d = 6.8 / 11, p = i ? h - TOP / 11 : 0; quad("rug", [-1.5, h, z + d], [3, 0, 0], [0, 0, -d], [0, 1, 0], 1.5, d / 2, { v0: -(z + d) / 2 }); q4("rug", [1.5, p, z - 0.02], [-1.5, p, z - 0.02], [-1.5, h, z - 0.02], [1.5, h, z - 0.02], 1.5, 0.2); }
+    floorT("rug", -1.5, 1.5, -5.2, 0.4, 2.8, 2, TOP + 0.02);
     // the throne: high back, a crown of blades, two skulls to rest your hands on
     {
-      const y = -2.6, Z = 5;
-      box(-3.4, y, 3, 6.8, 0.5, 4.6, "stone", { m: 2, top: "rug", mt: 2.4 }); box(-2.4, y + 0.5, 4, 4.8, 0.45, 3.4, "stone", { m: 2, top: "rug", mt: 2.4 });
-      box(-1.3, y + 0.95, 4.6, 2.6, 0.75, 1.9, "_w", { tint: BLK, cell: 9 }); box(-1.15, y + 1.7, 4.7, 2.3, 0.16, 1.7, "_w", { tint: [0.95, 0.04, 0.08], cell: 9, nc: 1 });
-      box(-1.5, y + 0.95, 6.3, 3, 4.6, 0.7, "_w", { tint: BLK, cell: 9 }); q4("_w", [1.1, y + 1.9, 6.27], [-1.1, y + 1.9, 6.27], [-0.8, y + 5, 6.27], [0.8, y + 5, 6.27], 1, 1, { tint: [0.95, 0.04, 0.08] });
-      for (const s of [1, -1]) { box(s * 1.45 - 0.22, y + 0.95, 4.6, 0.44, 1.35, 1.8, "_w", { tint: BLK, cell: 9 }); cone(s * 1.45, y + 2.3, 4.85, 0.2, 0.26, 7, "bone", { r1: 0.27 }); cone(s * 1.45, y + 2.56, 4.85, 0.27, 0.2, 7, "bone", { r1: 0.12 }); }
-      for (let i = -4; i <= 4; i++) { const a = i * 0.27, h = 3.1 - Math.abs(i) * 0.24; tubeq([[i * 0.34, y + 5.2, 6.65], [i * 0.34 + sin(a) * h * 0.55, y + 5.2 + cos(a) * h * 0.55, 6.65], [i * 0.34 + sin(a) * h, y + 5.2 + cos(a) * h, 6.65]], [0.2, 0.16, 0.01], "_w", { tint: i % 2 ? [0.7, 0.03, 0.06] : [0.24, 0.2, 0.28] }, 4); }
-      for (const s of [1, -1]) { brazier(s * 3.9, y, 3.2, 1.2); brazier(s * 7.4, y, -0.6, 1.1); pad(s * 6.2, y + 0.02, 6, 31, [-s * 1.6, -2], 1.2); }
-      for (const s of [1, -1]) box(s * 5.4 - 0.7, y, 0.6, 1.4, 1.2, 1.4, "stone", { m: 2 });
+      const y = TOP;
+      box(-3, y, 0.4, 6, 0.4, 3.4, "stone", { m: 2, top: "rug", mt: 2.4, nog: 1 }); box(-2.1, y + 0.4, 1, 4.2, 0.4, 2.6, "stone", { m: 2, top: "rug", mt: 2.4, nog: 1 });
+      box(-1.3, y + 0.8, 1.6, 2.6, 0.75, 1.5, "_w", { tint: BLK, cell: 9, nog: 1 }); box(-1.15, y + 1.55, 1.7, 2.3, 0.16, 1.3, "_w", { tint: [0.4, 0.016, 0.035], cell: 9, nc: 1 });
+      box(-1.5, y + 0.8, 2.9, 3, 4, 0.6, "_w", { tint: BLK, cell: 9, nog: 1 }); q4("_w", [1.1, y + 1.7, 2.87], [-1.1, y + 1.7, 2.87], [-0.8, y + 4.4, 2.87], [0.8, y + 4.4, 2.87], 1, 1, { tint: [0.3, 0.012, 0.025] });
+      // nailed down with iron, a bone cross in the middle of the back
+      for (const g of [1, -1]) tubeq([[g * 1.14, y + 1.7, 2.84], [g * 0.84, y + 4.42, 2.84]], 0.07, "_w", { tint: [0.34, 0.24, 0.12] }, 4);
+      tubeq([[0, y + 2.3, 2.82], [0, y + 4.1, 2.82]], [0.05, 0.09], "bone", {}, 4); tubeq([[-0.45, y + 3.5, 2.82], [0.45, y + 3.5, 2.82]], 0.07, "bone", {}, 4);
+      for (const s of [1, -1]) { box(s * 1.45 - 0.22, y + 0.8, 1.6, 0.44, 1.35, 1.4, "_w", { tint: BLK, cell: 9 }); cone(s * 1.45, y + 2.15, 1.85, 0.2, 0.26, 7, "bone", { r1: 0.27 }); cone(s * 1.45, y + 2.41, 1.85, 0.27, 0.2, 7, "bone", { r1: 0.12 }); }
+      for (let i = -4; i <= 4; i++) { const a = i * 0.27, h = 2.1 - Math.abs(i) * 0.17; tubeq([[i * 0.34, y + 4.6, 3.2], [i * 0.34 + sin(a) * h * 0.55, y + 4.6 + cos(a) * h * 0.55, 3.2], [i * 0.34 + sin(a) * h, y + 4.6 + cos(a) * h, 3.2]], [0.2, 0.16, 0.01], "_w", { tint: i % 2 ? [0.7, 0.03, 0.06] : [0.24, 0.2, 0.28] }, 4); }
+      for (const s of [1, -1]) { brazier(s * 4.4, y, 3.2, 1.1); for (const z of [-8.5, 8.5]) brazier(s * 8.5, 1.4, z, 1.1); }
+      // two plates on the ground throw you up beside the throne, between the pillars
+      for (const s of [1, -1]) pad(s * 12.1, 0.02, -4.8, 18.5, [-s * 9, 1.6], 1.15);
+    }
+    // ---- four whole pillars and the stone frame they carry. Its top is one closed line, hooks hang under it
+    {
+      const Q = 6.3, Y0 = 8.7, Y1 = 9.4;
+      for (const x of [1, -1]) for (const z of [1, -1]) {
+        great(x * Q, 2.8, z * Q, Y0, 0.6); cone(x * 7, Y1, z * 7, 0.3, 1.7, 4, "_w", { tint: DK }); cone(x * 7, Y1 + 1.2, z * 7, 0.16, 0.9, 4, "_w", { tint: [0.7, 0.03, 0.06] });
+        for (const [u, v] of [[1, 0], [0, 1]]) tubeq([[x * (Q - u * 0.6), Y0 - 1.5, z * (Q - v * 0.6)], [x * (Q - u * 1.1), Y0 - 0.55, z * (Q - v * 1.1)], [x * (Q - u * 2.3), Y0 + 0.05, z * (Q - v * 2.3)]], [0.16, 0.16, 0.13], "_w", { tint: DK }, 4);
+      }
+      for (const s of [1, -1]) { box(-7.1, Y0, s * Q - 0.55, 14.2, Y1 - Y0, 1.1, "stone", { m: 2.4, nog: 1 }); box(s * Q - 0.55, Y0, -Q + 0.55, 1.1, Y1 - Y0, Q * 2 - 1.1, "stone", { m: 2.4, nog: 1 }); chain(0, 6.9, s * Q, 26); chain(s * Q, 6.9, 0, 26); }
+      const P_ = [], r = 0.9;
+      for (const [cx, cz, a0] of [[Q - r, Q - r, 0], [-Q + r, Q - r, PI / 2], [-Q + r, -Q + r, PI], [Q - r, -Q + r, PI * 1.5]]) for (let i = 0; i <= 4; i++) { const a = a0 + (i / 4) * (PI / 2); P_.push([cx + cos(a) * r, Y1 + 0.12, cz + sin(a) * r]); }
+      P_.push(P_[0].slice()); tubeq(P_, 0.09, "_w", { tint: [0.85, 0.07, 0.12] }, 4); rail(P_); own(); W.rails[W.rails.length - 1].ck = 1;
     }
     // ---- the eclipse
     {
-      const Y = 13.2;
+      const Y = SY;
       const ball = new T3.Mesh(new T3.SphereGeometry(3, 28, 18), new T3.MeshBasicMaterial({ color: 0x050004 })); ball.position.set(0, Y, 0); ball.own = 1; W.obj.add(ball);
       const mk5 = (sd) => { const s = _s; _s = sd; const c = cvs(256, 256, (g) => {
         g.translate(128, 128);
@@ -186,89 +264,130 @@ MAPS.keep = {
       tubeq(P_, 0.2, "_w", { tint: DK }, 6);
       for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 6.2832, c = cos(a), s = sin(a); tubeq([[c * 5.2, Y - 1.6, s * 5.2], [c * 6.1, Y - 1.75 + (i % 2) * 0.5, s * 6.1]], [0.15, 0.01], "_w", { tint: [0.7, 0.03, 0.06] }, 4); if (i % 3 === 0) tubeq([[c * 5.2, Y - 1.6, s * 5.2], [c * 3.9, Y - 2.4, s * 3.9], [c * 2.9, Y - 1.2, s * 2.9]], [0.12, 0.12, 0.05], "_w", { tint: DK }, 4); }
       rail(Array.from({ length: n * 3 + 1 }, (_, i) => { const a = (i / n) * 6.2832; return [cos(a) * R_, Y - 1.4, sin(a) * R_]; })); own();
-      // four chains to four towers. Ride them down
-      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bigChain([x * 3.9, Y - 1.6, z * 3.9], [x * 22.6, 9.2, z * 22.6], 1.6, 1.5), own();
+      // four chains from the ring down to the walks of the four towers. The ride goes straight on round the edge of the walk. A hook hangs on each, over the gap
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const b = [x * 24.3, 6.8, z * 26.26]; bigChain([x * 3.7, Y - 1.6, z * 3.7], b, 1.4, 1.5); own();
+        cone(b[0] + x * 0.1, 6.3, b[2] + z * 0.1, 0.42, 0.7, 6, "_w", { ...C_IRON, r1: 0.42 });
+        const f = 0.5, H = W.hang; W.hang = null; chain(lerp(x * 3.7, b[0], f), 6.3, lerp(z * 3.7, b[2], f), lerp(Y - 1.6, b[1], f) - 1.4 - 0.25); W.hang = H;
+      }
     }
-    // ---- the great keep on its own rock, north. The stairs start on this side of the crack
+    // ---- the great keep on its own rock, north
     isle(-13, 16.4, 26, 16.6);
     {
       const D = 21.4;
-      for (const x of [-8, 5.5]) for (const z of [-5, 7.5]) box(x, 0, z + D, 2.5, 5.2, 2.5, "stone", { m: 3 });
+      for (const x of [-6.75, 6.75]) for (const z of [-3.75, 8.75]) great(x, 0, z + D, 5.2, 0.8);
       box(-8, 5.2, D - 5, 16, 0.7, 16.6, "stone", { m: 3 });
-      for (const [x, z] of [[-8, -5], [-8, 9.4], [6.4, 9.4]]) box(x, 5.9, z + D, 1.6, 1.3, 1.6, "stone", { m: 2 });
+      for (const [x, z] of [[-8, -5], [6.4, -5], [-8, 9.4], [6.4, 9.4]]) { box(x, 5.9, z + D, 1.6, 1.3, 1.6, "stone", { m: 2, nog: 1 }); cone(x + 0.8, 7.2, z + D + 0.8, 0.9, 1.5, 4, "_w", { tint: DK }); }
       box(-4, 5.9, D, 8, 6.6, 8, "dark", { m: 3, top: "stone" });
       for (const f of ["s", "e", "w"]) face("glass", f, f === "s" ? D : 4 * (f === "e" ? 1 : -1), f === "s" ? 0 : D + 4, 6.4, 2.4, 5, { em: 1.3 });
       for (const [x, z] of [[-4, 0], [2.8, 0], [-4, 6.8], [2.8, 6.8]]) { box(x, 12.5, z + D, 1.2, 1.6, 1.2, "dark", { cell: 9 }); cone(x + 0.6, 14, z + D + 0.6, 1.05, 4.4, 4, "tile"); }
       cone(0, 12.5, D + 4, 3.6, 8.4, 4, "tile", { uw: 1.2, vh: 4 }); W.col.push({ x0: -2.2, y0: 12.5, z0: D + 1.8, x1: 2.2, y1: 15.4, z1: D + 6.2, nog: 1 }); tubeq([[0, 20.6, D + 4], [0, 22.6, D + 4]], [0.14, 0.02], "_w", { tint: DK }, 5); W.chains.push({ x: 0, y: 21, z: D + 4, cd: 0 });
-      stair(-9, -2, 9.4, 12.9, "x", 0, 3); box(-2, 2.7, 9.4, 4, 0.3, 3.5, "stone", { m: 2 }); stair(2, 8, 9.4, 12.9, "x", 3, 5.9);
-      box(5.4, 5.6, 12.9, 2.6, 0.3, 3.6, "stone", { m: 2 });
-      for (const [a, b] of [[[-9, 1, 9.35], [-2, 4, 9.35]], [[2, 4, 9.35], [8, 6.9, 9.35]]]) { bar(a, b, 0.08, IRON); own(); tubeq([a, [a[0], a[1] - 1, a[2]]], 0.07, "_w", C_IRON, 4); tubeq([b, [b[0], b[1] - 1, b[2]]], 0.07, "_w", C_IRON, 4); }
-      // under it: iron bars, and coffins nobody came back for
-      for (const s of [1, -1]) { coffinAt(s * 3, 0, D + 3, s * 0.1, 1.2); candles(s * 4.6, 0, D - 3.6, 1.2); low([s * 10.4, 18], [s * 10.4, 31], 1, IRON, 0.08); }
+      // the causeway: from behind the throne to the walk of the keep, one stone foot on the pyramid
+      W.ramps.push({ x0: -2, x1: 2, z0: 5.2, z1: 16.4, a: "z", y0: TOP + 0.03, y1: 5.93, b: 3.9, nr: 1 });
+      { const y = (z) => lerp(TOP, 5.9, (z - 5.2) / 11.2), N = 7;
+        q4("stone", [-2, y(5.2), 5.2], [-2, y(16.4), 16.4], [2, y(16.4), 16.4], [2, y(5.2), 5.2], 4, 1.4);
+        for (const s of [1, -1]) { q4("dark", ...(s > 0 ? [[2, y(5.2) - 0.7, 5.2], [2, y(5.2), 5.2], [2, y(16.4), 16.4], [2, y(16.4) - 0.7, 16.4]] : [[-2, y(5.2) - 0.7, 5.2], [-2, y(16.4) - 0.7, 16.4], [-2, y(16.4), 16.4], [-2, y(5.2), 5.2]]), 4, 0.3); fence([s * 1.85, TOP, 5.5], [s * 1.85, 5.9, 16.5], 1); }
+        q4("dark", [-2, y(5.2) - 0.7, 5.2], [2, y(5.2) - 0.7, 5.2], [2, y(16.4) - 0.7, 16.4], [-2, y(16.4) - 0.7, 16.4], 1.4, 4);
+        for (let i = 0; i < N; i++) { const a = 5.2 + (11.2 * i) / N, b = 5.2 + (11.2 * (i + 1)) / N; col(-2, y(a) - 0.7, a, 2, y(a) - 0.05, b, { nog: 1 }); }
+        box(-1.8, 0, 5.2, 3.6, y(5.2) - 0.05, 4.4, "dark", { m: 2.8, nog: 1 }); }
+      // stairs up both sides of the keep, hard against its walk
+      for (const s of [1, -1]) {
+        const x0 = s > 0 ? 8 : -13, x1 = x0 + 5;
+        stair(x0, x1, 20.4, 29, "z", 0, 5.9); box(x0, 0, 29, 5, 5.9, 3.2, "stone", { m: 3 });
+        fence([s * 12.8, 0, 20.5], [s * 12.8, 5.9, 29], 1, { no: [1] }); fence([s * 12.8, 5.9, 29], [s * 12.8, 5.9, 32], 1);
+        fence([s * 7.8, 5.9, 18.2], [s * 7.8, 5.9, 25.4]); fence([s * 1.95, 5.9, 16.7], [s * 6.3, 5.9, 16.7]);
+        fence([s * 1.8, 0, 16.7], [s * 5.4, 0, 16.7]); fence([s * 8.1, 0, 16.7], [s * 10.4, 0, 16.7]);
+        coffinAt(s * 3, 0, D + 3, s * 0.1, 1.2); candles(s * 4.4, 0, D - 3.4, 1.2);
+        cable([s * 29.05, 8.3, 11.75], [s * 7.9, 7, 17.2], 0.9, 1); own();
+      }
+      lowWall(-6.3, 32.05, 6.3, 32.55, 5.9); lowWall(-8, 32.05, 8, 32.55);
       box(-1.2, 0, D + 6.6, 2.4, 1.2, 1.4, "stone", { m: 2, top: "rug" });
-      for (const s of [1, -1]) chain(s * 10.6, 8, 22, 26);
     }
-    // ---- a bastion each side: a piece of the old wall with its walk, stairs on one, a lift bridge to the other
+    // ---- a bastion each side: a piece of the old wall with its walk, stairs up to it, and a bridge that lifts you there
     for (const s of [1, -1]) {
-      isle(s > 0 ? 18.4 : -33, -12, 14.6, 24);
-      box(s > 0 ? 29 : -33, 0, -12, 4, 7, 24, "dark", { m: 3, top: "stone" });
-      for (let z = -11.4; z < 11; z += 3.4) box(s > 0 ? 32.2 : -33, 7, z, 0.8, 1.2, 1.7, "dark", { cell: 9 });
-      for (const z of [-8, 0, 8]) face("winAL", s > 0 ? "w" : "e", s * 29, z, 2.4, 1.5, 2.8);
-      stair(s > 0 ? 25.4 : -29, s > 0 ? 29 : -25.4, s > 0 ? 0 : -11.6, s > 0 ? 11.6 : 0, "z", s > 0 ? 7 : 0, s > 0 ? 0 : 7);
-      // war drums, broken columns, a bell that fell
-      const q = s > 0 ? -1 : 1;
-      drum(s * 22.4, 0, q * -8.6, 1.1, 1.2, [0.3, 0.05, 0.08]); drum(s * 24.6, 0, q * 9.6, 0.9, 1, [0.3, 0.05, 0.08]);
-      cyl(s * 20.6, 0, q * 6.4, 0.75, 2.6, 8, "stone", { uw: 0.5, vh: 1.3 }); W.col.push({ x0: s * 20.6 - 0.65, y0: 0, z0: q * 6.4 - 0.65, x1: s * 20.6 + 0.65, y1: 2.6, z1: q * 6.4 + 0.65, rd: 1 });
-      box(s * 23.6 - 2, 0, q * 3.2 - 0.5, 4, 1.25, 1, "stone", { m: 2 }); box(s * 21 - 0.5, 0, -2.2, 1, 1.2, 3, "stone", { m: 2 });
-      bell(s * 26.6, 0.25, q * -4.6 , 1.3); W.col.push({ x0: s * 26.6 - 1.1, y0: 0, z0: q * -4.6 - 1.1, x1: s * 26.6 + 1.1, y1: 2, z1: q * -4.6 + 1.1, bn: 1, nog: 1 });
-      brazier(s * 19.6, 0, -10.8, 1.1); brazier(s * 19.6, 0, 10.8, 1.1);
-      chain(s * 17, 9, 0, 26); chain(s * 24, 9.5, q * 7, 26);
-      bar([s * 28.95, 8, -11.6], [s * 28.95, 8, 11.6], 0.07, IRON); own(); for (let z = -11.6; z < 12; z += 2.9) tubeq([[s * 28.95, 7, z], [s * 28.95, 8, z]], 0.06, "_w", C_IRON, 4);
-      // the drawbridge that will not stop: ground to wall walk and back, one up while the other is down
+      const q = s > 0 ? -1 : 1, X = (a, b) => (s > 0 ? a : -b);
+      isle(X(18.4, 33), -12, 14.6, 24);
+      box(X(29, 33), 0, -12, 4, 7, 24, "dark", { m: 3, top: "stone" });
+      for (let z = -9.6; z < 9; z += 3.2) box(s > 0 ? 32.2 : -33, 7, z, 0.8, 1.2, 1.7, "dark", { cell: 9 });
+      for (const z of [-8, 8]) face("winAL", s > 0 ? "w" : "e", s * 29, z, 2.4, 1.5, 2.8);
+      s > 0 ? stair(25.4, 29, 1.5, 11.4, "z", 7, 0) : stair(-29, -25.4, -11.4, -1.5, "z", 0, 7);
+      // a tower stump at each end of the walk, with a cap: this is what the lines hold on to
+      for (const z of [1, -1]) { box(X(30.2, 32.6), 7, z > 0 ? 10.1 : -11.9, 2.4, 2.9, 1.8, "dark", { m: 3, nog: 1 }); box(X(30, 32.8), 9.9, z > 0 ? 9.9 : -12.1, 2.8, 0.35, 2.2, "stone", { m: 2, nc: 1 }); cone(s * 31.4, 10.25, z * 11, 1.5, 2.6, 4, "_w", { tint: DK }); }
+      // the high walk: from the bridge at its top to the wall, on two pillars
+      box(X(18.45, 29), 6.65, -1.5, 10.55, 0.35, 3, "plank", { m: 1.6, nog: 1 }); box(X(20, 20.8), 6.2, -2.8, 0.8, 0.45, 5.6, "stone", { m: 2, nog: 1 });
+      for (const z of [2.2, -2.2]) great(s * 20.4, 0, z, 6.2, 0.42);
+      for (const z of [1.3, -1.3]) tubeq([[s * 29, 4.6, z], [s * 26.4, 6.65, z]], 0.12, "_w", C_IRON, 4);
+      fence([s * 18.7, 7, -q * 1.25], [s * 25.2, 7, -q * 1.25]); fence([s * 18.7, 7, q * 1.25], [s * 28.9, 7, q * 1.25], 1, { no: [1] });
+      fence([s * 29.1, 7, q * 1.25], [s * 29.1, 7, q * 11.8]); fence([s * 29.1, 7, -q * 4.4], [s * 29.1, 7, -q * 11.8]);
+      // war drums to bounce on, a bell that fell, one wall to hide behind
+      drum(s * 22.6, 0, -q * 9.4, 1.1, 1.2, [0.3, 0.05, 0.08]); drum(s * 25, 0, q * 9.6, 0.9, 1, [0.3, 0.05, 0.08]);
+      box(s * 24 - 2, 0, q * 5 - 0.5, 4, 1.25, 1, "stone", { m: 2 });
+      bell(s * 23.6, 0.25, -q * 5, 1.3); W.col.push({ x0: s * 23.6 - 1.1, y0: 0, z0: -q * 5 - 1.1, x1: s * 23.6 + 1.1, y1: 2, z1: -q * 5 + 1.1, bn: 1, nog: 1 });
+      brazier(s * 27.6, 0, q * 10.6, 1.1); brazier(s * 19.6, 0, -q * 7.4, 1.1);
+      // the edges
+      for (const z of [1, -1]) { fence([s * 18.72, 0, z * 2.4], [s * 18.72, 0, z * 9]); fence([s * 21.4, 0, z * 11.8], [s * (z === q ? 28.8 : 25.2), 0, z * 11.8]); }
+      // the lift bridge. It fills the gap and nothing else, and runs up and down inside four masts: flush with the ground below, flush with the high walk above
+      for (const x of [13.65, 18.75]) { for (const z of [2.35, -2.35]) { tubeq([[s * x, -0.3, z], [s * x, 10.8, z]], 0.16, "_w", { tint: DK }, 5); cone(s * x, 10.8, z, 0.26, 1.1, 4, "_w", { tint: [0.7, 0.03, 0.06] }); col(s * x - 0.15, -0.3, z - 0.15, s * x + 0.15, 10.8, z + 0.15, { thin: 1, nog: 1 }); } box(s * x - 0.17, 10.3, -2.5, 0.34, 0.4, 5, "_w", { tint: DK, cell: 9, nog: 1 }); }
+      for (const z of [2.35, -2.35]) tubeq([[s * 13.65, 10.5, z], [s * 18.75, 10.5, z]], 0.13, "_w", { tint: DK }, 4);
       const o = s > 0 ? 0 : 0.5;
-      mover((t, m) => { const u = ((t / 12 + o) % 1 + 1) % 1, k = u < 0.5 ? u * 2 : 2 - u * 2; m.p.set(s * 16.2, 6.9 * sst(clamp((k - 0.2) / 0.6, 0, 1)), 0); }, () => {
-        box(-3.2, -0.35, -1.9, 6.4, 0.35, 3.8, "plank", { m: 1.6, nog: 1 });
-        for (const a of [-2.4, 0, 2.4]) tubeq([[a, 0.02, -1.95], [a, 0.02, 1.95]], 0.09, "_w", C_IRON, 4);
-        for (const z of [-1.95, 1.95]) { tubeq([[-3.2, 1, z], [3.2, 1, z]], 0.07, "_w", { tint: RED }, 4); rail([[-3.2, 1.05, z], [3.2, 1.05, z]]); for (const x of [-3.1, 0, 3.1]) tubeq([[x, 0, z], [x, 1, z]], 0.06, "_w", C_IRON, 4); for (const x of [-3, 3]) for (let i = 0; i < 9; i++) tubeq([[x + (i % 2 ? 0.08 : -0.08), 1 + i * 1.25, z], [x + (i % 2 ? -0.08 : 0.08), 2.15 + i * 1.25, z]], 0.06, "_w", { tint: [0.34, 0.29, 0.4] }, 3); }
-      }, { per: 12 });
+      mover((t, m) => { const u = ((t / 14 + o) % 1 + 1) % 1, k = u < 0.5 ? u * 2 : 2 - u * 2; m.p.set(s * 16.2, 7 * sst(clamp((k - 0.25) / 0.5, 0, 1)), 0); }, () => {
+        box(-2.13, -0.35, -1.9, 4.26, 0.35, 3.8, "plank", { m: 1.6, nog: 1 });
+        for (const a of [-1.8, 0, 1.8]) tubeq([[a, 0.02, -1.95], [a, 0.02, 1.95]], 0.07, "_w", C_IRON, 4);
+        for (const z of [-1.8, 1.8]) {
+          tubeq([[-2.1, 1, z], [2.1, 1, z]], 0.07, "_w", { tint: RED }, 4); rail([[-2.1, 1.05, z], [2.1, 1.05, z]]); for (const x of [-2.1, -0.7, 0.7, 2.1]) tubeq([[x, 0, z], [x, 1, z]], 0.06, "_w", C_IRON, 4);
+          col(-2.13, 0, z - 0.06, 2.13, 1, z + 0.06, { thin: 1, nog: 1 });
+          // the shoes it runs on: iron arms with a ring round each mast
+          for (const x of [1, -1]) { tubeq([[x * 2, -0.18, z], [x * 2.55, -0.18, Math.sign(z) * 2.35]], 0.1, "_w", C_IRON, 4); cyl(x * 2.55, -0.36, Math.sign(z) * 2.35, 0.27, 0.36, 6, "_w", { tint: [0.6, 0.04, 0.08] }); }
+        }
+      }, { per: 14 });
     }
-    // from the wall walk across to the keep and the gatehouse
-    for (const s of [1, -1]) { cable([s * 29, 8.4, 11.4], [s * 7.6, 7.4, 17], 0.9, 1); cable([s * 29, 8.4, -11.4], [s * 8.2, 7.6, -20], 0.9, 1); }
     // ---- the gatehouse, south: where you come in
     isle(-11, -33, 22, 15.6);
-    box(-1.9, -0.6, -18, 3.8, 0.6, 4.6, "stone", { m: 2 });
-    for (const s of [1, -1]) { box(s > 0 ? 5 : -8.4, 0, -21, 3.4, 6.6, 3, "dark", { m: 3, top: "stone" }); for (const x of [5.1, 7.4]) box(s > 0 ? x : -x - 0.9, 6.6, -20.9, 0.9, 0.9, 0.9, "dark", { cell: 9 }); face("winAL", "s", -21, s * 6.7, 2.2, 1.3, 2.6); low([s * 2.1, -18], [s * 2.1, -13.6], 1, IRON, 0.08); }
-// the arch over the gate is gone, only its two ends hang on, so the first thing you see is what hangs behind it
-    for (const g of [1, -1]) { box(g > 0 ? 3.4 : -5, 5.2, -20.6, 1.6, 1.1, 2.2, "stone", { m: 2 }); box(g > 0 ? 2.6 : -3.4, 5.6, -20.3, 0.8, 0.7, 1.5, "stone", { m: 2, nc: 1 }); tubeq([[g * 3.6, 5.3, -19.5], [g * 3.6, 3.7, -19.5], [g * 3.6, 3, -19.5]], [0.1, 0.1, 0.01], "_w", C_IRON, 4); tubeq([[g * 4.5, 5.3, -19.5], [g * 4.5, 3.4, -19.5], [g * 4.5, 2.7, -19.5]], [0.1, 0.1, 0.01], "_w", C_IRON, 4); }
-    box(0.4, 0, -20.4, 2.2, 0.9, 1.3, "stone", { m: 2 }); cable([-6.7, 7.2, -19.8], [6.7, 7.2, -19.8], 1.2);
-    floorT("rug", -1.5, 1.5, -32, -14, 3, 2, 0.02);
-    for (const s of [1, -1]) { candles(s * 2.6, 0, -22.4, 1.4); box(s * 7.6 - 1.6, 0, -26, 3.2, 1.2, 1, "stone", { m: 2 }); cross(s * 9.6, -28.6, 3.4, s * 0.1); box(s * 9 - 0.8, 0, -31.6, 1.6, 1.2, 1, "stone", { m: 2 }); low([s * 4.4, -32], [s * 4.4, -24.6], 0.95, IRON, 0.08); chain(s * 11.6, 8.6, -15.4, 26); }
+    for (const [z, g] of [[-18, 1], [13.4, -1]]) { box(-1.9, -0.6, z, 3.8, 0.6, g > 0 ? 4.6 : 3.6, "stone", { m: 2, nog: 1 }); }
+    for (const s of [1, -1]) {
+      box(s > 0 ? 5 : -8.4, 0, -21, 3.4, 6.6, 3, "dark", { m: 3, top: "stone" }); face("winAL", "s", -21, s * 6.7, 2.2, 1.3, 2.6);
+      box(s * 6.7 - 0.8, 6.6, -20.3, 1.6, 1.9, 1.6, "dark", { cell: 9, m: 3, nog: 1 }); cone(s * 6.7, 8.5, -19.5, 1.35, 3, 4, "_w", { tint: DK });
+      // the lines that start here
+      cable([s * 29.05, 8.3, -11.75], [s * 7.5, 7.8, -19.6], 0.9, 1); own(); cable([s * 24.9, 9, -27.2], [s * 7.5, 8.1, -20.1], 1.2, 1); own(); cable([s * 24.9, 9, 27.2], [s * 7.9, 7, 31.4], 1.2, 1); own();
+      fence([s * 1.8, 0, -17.5], [s * 1.8, 0, -13.9]); fence([s * 1.8, 0, -17.5], [s * 8.4, 0, -17.55], 1, { no: [0] }); fence([s * 10.8, 0, -30.4], [s * 10.8, 0, -21]);
+      candles(s * 2.6, 0, -22.4, 1.4); box(s * 7.6 - 1.6, 0, -26, 3.2, 1.2, 1, "stone", { m: 2 }); cross(s * 9.4, -30.6, 3.4, s * 0.05);
+    }
+    // one line across the gate, from tower to tower
+    cable([-5.9, 8, -19.5], [5.9, 8, -19.5], 0.8); own();
+    lowWall(-11, -32.95, 11, -32.45);
     // ---- four towers, four fires. Loose rock to hop between them
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const X = x * 26, Z = z * 25.4;
-      isle(X - 6.4, Z - 6.4, 12.8, 12.8, 0.6);
-      cyl(x * 28, 0.6, z * 27.6, 3.2, 12, 10, "dark", { uw: 0.6, vh: 4 }); W.col.push({ x0: x * 28 - 2.9, y0: 0.6, z0: z * 27.6 - 2.9, x1: x * 28 + 2.9, y1: 13.6, z1: z * 27.6 + 2.9, nog: 1, rd: 1 });
+      const X = x * 26, Z = z * 25.4, y = 0.6;
+      isle(X - 6.4, Z - 6.4, 12.8, 12.8, y);
+      cyl(x * 28, y, z * 27.6, 3.2, 12, 10, "dark", { uw: 0.6, vh: 4 }); W.col.push({ x0: x * 28 - 2.9, y0: y, z0: z * 27.6 - 2.9, x1: x * 28 + 2.9, y1: 13.6, z1: z * 27.6 + 2.9, nog: 1, rd: 1 });
       tubeq([[x * 28.9, 20, z * 27.6], [x * 28.9, 22, z * 27.6]], [0.12, 0.02], "_w", { tint: DK }, 5); W.chains.push({ x: x * 28.9, y: 20.6, z: z * 27.6, cd: 0 });
       cyl(x * 28, 6.4, z * 27.6, 3.9, 0.5, 10, "stone"); cone(x * 28, 12.4, z * 27.6, 4.3, 8, 8, "tile", { lx: x * 0.9, uw: 0.8, vh: 4 });
       cyl(x * 28, 6.88, z * 27.6, 3.9, 0.02, 10, "stone", { r1: 2 }); W.col.push({ x0: x * 28 - 3.6, y0: 6.4, z0: z * 27.6 - 3.6, x1: x * 28 + 3.6, y1: 6.9, z1: z * 27.6 + 3.6, nog: 1 });
       rimRail(x * 28, 6.9, z * 27.6, 3.95, 10);
       face("winAL", z > 0 ? "s" : "n", z * 27.6 - z * 3.1, x * 28, 9, 1.4, 2.6, { str: 1 });
-      brazier(x * 21.6, 0.6, z * 28.6, 1.4); pad(x * 21.4, 0.62, z * 21.2, 25, [x * 5.4, z * 5], 1.15);
-      box(x * 24.4 - 1.6, 0.6, z * 21.6 - 0.45, 3.2, 1.25, 0.9, "stone", { m: 2 }); box(x * 21 - 0.45, 0.6, z * 25 - 1.3, 0.9, 1.25, 2.6, "stone", { m: 2 });
-      low([x * 20, z * 19.4], [x * 20, z * 31.4], 0.95, IRON, 0.08, 0.6);
+      brazier(x * 20.9, y, z * 30.6, 1.4); pad(x * 21.4, 0.62, z * 21.2, 25, [x * 5.4, z * 5], 1.15);
+      box(x * 24.6 - 1.6, y, z * 21.9 - 0.45, 3.2, 1.25, 0.9, "stone", { m: 2 });
+      // from the tower down to the walk on the wall: a chain to ride, held at both ends
+      bigChain([x * 29.6, 9.8, z * 25], [x * 29.65, 7.15, z * 11.9], 0.8, 0.85, undefined, 0, 0.4); own(); cone(x * 29.65, 6.95, z * 11.85, 0.24, 0.3, 6, "_w", { ...C_IRON, r1: 0.18 });
+      // the edges: open at the corner where the loose rock is, and one gap on each side
+      fence([x * 19.8, y, z * 22.8], [x * 19.8, y, z * 25.8]); fence([x * 19.8, y, z * 28.6], [x * 19.8, y, z * 31.5]);
+      fence([x * 23.4, y, z * 19.2], [x * 27.6, y, z * 19.2]); fence([x * 30.4, y, z * 19.2], [x * 32.2, y, z * 19.2]);
+      lowWall(x > 0 ? 31.85 : -32.35, z > 0 ? 19.6 : -23.6, x > 0 ? 32.35 : -31.85, z > 0 ? 23.6 : -19.6, y); lowWall(x > 0 ? 20.2 : -24.8, z > 0 ? 31.05 : -31.33, x > 0 ? 24.8 : -20.2, z > 0 ? 31.53 : -30.85, y);
       // the stepping stone breathes
       mover((t, m) => m.p.set(x * 16.6, 0.25 + 0.35 * sin(t * 0.8 + x * 2 + z), z * 16.4), () => { box(-1.7, -1.2, -1.7, 3.4, 1.2, 3.4, "dark", { m: 2, top: "cob" }); cone(0, -4.4, 0, 0.1, 3.3, 6, "dark", { r1: 1.7 }); }, { per: 15.708 });
+      // ---- the rim of the rock the pyramid stands on: iron all along it, open at the bridges and at the corners
+      fence([x * 1.8, 0, z * 13.8], [x * 11.4, 0, z * 13.8], 1, z > 0 ? {} : { no: [0] }); fence([x * 13.8, 0, z * 2.5], [x * 13.8, 0, z * 11.4]);
     }
-    // ---- on the ring itself: four stumps of the hall that stood here, and something to slide on between them
-    for (const x of [1, -1]) for (const z of [1, -1]) { const h = x * z > 0 ? 4.6 : 2.4; cyl(x * 11.4, 0, z * (z > 0 ? 6.6 : 11.2), 0.8, h, 8, "stone", { uw: 0.5, vh: h / 2 }); cyl(x * 11.4, 0, z * (z > 0 ? 6.6 : 11.2), 1.1, 0.5, 8, "stone"); W.col.push({ x0: x * 11.4 - 0.72, y0: 0, z0: z * (z > 0 ? 6.6 : 11.2) - 0.72, x1: x * 11.4 + 0.72, y1: h, z1: z * (z > 0 ? 6.6 : 11.2) + 0.72, rd: 1 }); }
-    for (const s of [1, -1]) { box(s * 5.6 - 1.6, 0, -11.9, 3.2, 1.2, 0.9, "stone", { m: 2 }); brazier(s * 9.4, 0, -9.4, 1.2); }
-    for (const [x, y, z] of [[-11.4, 7, -6], [11.4, 7, -6]]) chain(x, y, z, 26);
+    for (const s of [1, -1]) fence([s * 1.8, 0, 13.8], [s * 1.8, 0, 16.7], 1, { no: [0, 1] });
     // what is still falling, out there
     for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + sr(0.3), r = sr(46, 66), w = sr(3, 9), y = sr(-3, 14); box(cos(a) * r - w / 2, y, sin(a) * r - w / 2, w, w * 0.45, w, "dark", { nc: 1, m: 3, top: "cob", cell: 6 }); cone(cos(a) * r, y - w * 0.95, sin(a) * r, 0.1, w, 6, "dark", { r1: w * 0.6 }); if (i % 3 === 0) { box(cos(a) * r - 1, y + w * 0.45, sin(a) * r - 1, 2, 5, 2, "dark", { nc: 1, m: 3, cell: 6 }); cone(cos(a) * r, y + w * 0.45 + 4.9, sin(a) * r, 1.7, 3.6, 4, "tile"); } }
     bound(-32.9, 32.9, -32.9, 32.9);
   },
-  sp: [[0, -27], [-23, -6], [23, 6], [-24, 21.6], [24, -21.6], [9, 19], [-9, 19], [-11.4, 0], [11.4, 0], [0, 0], [-6, -24], [22.6, 23], [-22.6, -23]],
+  sp: [[0, -27], [-23, -7], [23, 7], [-24, 24], [24, -24], [6, 21], [-6, 21], [-11.8, -9.4], [11.8, 9.4], [0, -1.5], [-6, -24], [22.6, 24], [-22.6, -24]],
 };
+// maps6.js puts another layer on top of every map (iron crowns hung in the way of the lift bridges here, chains that ended in the air).
+// This one is finished as it is: nothing more goes on it
+{ const b = MAPS.keep.build; Object.defineProperty(MAPS.keep, "build", { get: () => b, set() {}, enumerable: true }); }
 // ================================================================ Lantern Shrine: a garden to fight in
 // (built small, the whole map is stretched by 1.35 and 1.175 afterwards)
 {
