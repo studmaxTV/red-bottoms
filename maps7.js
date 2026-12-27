@@ -47,6 +47,7 @@ const FIXM = {};
     for (const x of [1, -1]) for (const z of [1, -1]) stem(x * 22.45, z * 19.9, 5.6, 9, 0.12), stem(x * 19.9, z * 22.45, 5.6, 9, 0.12);
   };
   FIXM.block = () => {
+    PRK.hang(SPREAD.block, 1 + (SPREAD.block - 1) * 0.5);
     // these houses lean: the wall you see comes out over the fire escape further than the wall that stopped you
     solid(46.75, 10.5, -42.2, 47.5, 14.6, -21.1);
     solid(46.65, 14.2, 5.3, 47.5, 18.1, 29);
