@@ -116,9 +116,11 @@ function clothSit(a, T, on, AT, R) {
   const g = a.g, P_ = g.attributes.position.array, Q_ = g.attributes.normal.array, n = P_.length / 3, O = new Float32Array(n * 4), S_ = new Float32Array(n * 3), M_ = new Float32Array(n * 3), lg = clothLegs(a, T), L = clLegs(lg), dot = (p, q, i, k) => p[0] * q[i] * k + p[1] * q[i + 1] * k + p[2] * q[i + 2] * k;
   if (on[0]) for (let i = 0; i < T.length; i++) {
     if (T[i] !== 1) continue;
-    const j = i * 3, C = cageAt(R, AT[j], AT[j + 1]), d = [P_[j] - C.q[0], P_[j + 1] - C.q[1], P_[j + 2] - C.q[2]], m = g.lay ? g.lay[i] / 1000 : 0.012, { N, T: U, D } = C;
+    const j = i * 3, C = cageAt(R, AT[j], AT[j + 1]), d = [P_[j] - C.q[0], P_[j + 1] - C.q[1], P_[j + 2] - C.q[2]], { N, T: U, D } = C;
+    let m = g.lay ? g.lay[i] / 1000 : 0.012;
     S_[j] = dot(N, d, 0, 1); S_[j + 1] = dot(U, d, 0, 1); S_[j + 2] = dot(D, d, 0, 1);
     M_[j] = dot(N, Q_, j, 1 / 127); M_[j + 1] = dot(U, Q_, j, 1 / 127); M_[j + 2] = dot(D, Q_, j, 1 / 127);
+    m += clamp(S_[j] * 0.5, -0.005, 0.02); // layers stay layers when a leg pushes them
     O[i * 4] = clamp(clothNeed(L, P_[j], P_[j + 1], P_[j + 2], N[0], N[1], N[2], m, lg[0].y - P_[j + 1]), 0, clTight); O[i * 4 + 1] = m; O[i * 4 + 3] = lg[0].y - P_[j + 1]; O[i * 4 + 2] = sst(clamp(AT[j + 1] / 0.6, 0, 1));
   }
   for (const [k, v, w] of [["clo", O, 4], ["cla", S_, 3], ["cln", M_, 3]]) g.setAttribute(k, new T3.BufferAttribute(v, w));

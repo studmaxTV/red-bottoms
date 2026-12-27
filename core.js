@@ -88,9 +88,9 @@ void main(){
  for(int i=0;i<6;i++){vec3 d=uLP[i].xyz-w.xyz;float r=length(d);float a=max(0.,1.-r/uLP[i].w);l+=uLC[i]*a*a*(.35+.65*max(dot(N,d/max(r,.01)),0.));}
  vL=l; vUv=uv; vN=N; vV=cameraPosition-w.xyz; vec4 c=projectionMatrix*viewMatrix*w; vF=1.-exp(-uFogD*max(0.,length(vV)-6.)*(1.+.0*w.y));
  // whole-pixel vertex snapping, the old console wobble
- // cloth is drawn as if it were 2 cm nearer: a knee that only just comes through stays under it
+ // cloth is drawn as if it were 2 cm nearer (a coat 4): a knee that only just comes through stays under it
  #ifdef CLOTH
- if(clo.z>0.&&c.w>.3){vec4 z=projectionMatrix*viewMatrix*(w+vec4(vV/length(vV)*.02*clo.z*smoothstep(0.,.3,dot(N,vV)/length(vV)),0.));c.z=z.z/z.w*c.w;}
+ if(clo.z>0.&&c.w>.3){vec4 z=projectionMatrix*viewMatrix*(w+vec4(vV/length(vV)*(.006+clo.y*1.2)*clo.z*smoothstep(0.,.3,dot(N,vV)/length(vV)),0.));c.z=z.z/z.w*c.w;}
  #endif
  #ifndef SKIN
  if(c.w>0.){vec2 g=uRes;c.xy=floor(c.xy/c.w*g+.5)/g*c.w;}
