@@ -1804,6 +1804,7 @@ function loadMap(scene, k) {
   spread(M, k);
   M.after && M.after();
   FIXM[k] && FIXM[k]();
+  MEND.run(k);
   finish(M);
   lampHooks();
   for (const q of W.cars) if (q.b1) q.b1.car = q;
