@@ -15,7 +15,7 @@ const CARRY = {
   gscythe: { a: 34, g: -0.12, s: 0.92, o: 0.035, up: 1 },
   bonesaw: { a: 40, g: 0.28, s: 1, o: 0.03 },
   flail: { a: 40, g: 0.3, s: 1.1, o: 0.07 },
-  nailbat: { a: 42, g: 0.3, s: 1.22, o: 0.12 },
+  nailbat: { a: 42, g: 0.3, s: 1.22, o: 0.12, air: -0.035 }, // air: how close it lies, under 0 its nails sink into her clothes
   tomb: { a: 24, g: 0.24, s: 1.02, o: 0.1 },
   rapier: { a: 40, g: 0.32, s: 1, o: 0.06 },
   micstand: { a: 52, g: 0.36, s: 0.82, o: 0.08 },
@@ -172,7 +172,7 @@ const cBasis = (q, y, x) => {
 // m 1: the blade of her right hand, -1 the left one. Fills p and q in her own space, returns how it is carried
 function stowAt(r, m, p, q) {
   const K = CARRY[r.swk] || CARRY0, b = backOf(r), S = r.sg, U = r.U, mv = r.cmv || 0, bl = K.hip && rackOf(r).bl, lb = bl && _rk.gu === "lb",
-    fit = r.sw ? restFit(r, "b" + r.swk + (bl ? (lb ? "x" : "w") : "") + (K.up ? "u" : "") + m, r.sw, K.sh ? -1 : bl || !K.hip ? 0 : m, bl || (!K.hip && !K.sh), swScale(r, K, bl), (s, p_, q_) => stowAt(s, m, p_, q_)) : _f0_;
+    fit = r.sw ? restFit(r, "b" + r.swk + (bl ? (lb ? "x" : "w") : "") + (K.up ? "u" : "") + m, r.sw, K.sh ? -1 : bl || !K.hip ? 0 : m, bl || (!K.hip && !K.sh), swScale(r, K, bl), (s, p_, q_) => stowAt(s, m, p_, q_), K.air) : _f0_;
   if (bl) {
     // both of them flat over her lower back, crossed: grips low and out where her hands find them, tips up and across
     const up = _rk.gu === "lb" ? 0.13 : 0, y0 = (0.03 + up) * U;
