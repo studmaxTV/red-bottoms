@@ -1234,7 +1234,7 @@ const saveCls = () => {
   SAVE.set("ci", CI);
 };
 // long hair is part of the body and moves by itself (cloth.js). Only what is tied up high hangs on chains of its own: ponytails and twin tails
-const tlOf = (c) => (c.c && A["~" + c.c] ? cpTails(c.c) : skinId(c) === "spine_2" ? GIRLS[4].tl : c.tl);
+const tlOf = (c) => (c.c && A["~" + c.c] ? cpTails(c.c) : c.k === "ash" && (CP_BAKED[skinId(c)] || {}).hair !== "tail" ? [] : c.tl); // long loose hair moves with cloth.js: no second set of tails over it
 // only the girls can be played. Anything old or odd that points at a man becomes one of the girls
 const PLAYABLE = () => GIRLS.filter((g) => !g.m),
   girlI = (i) => (GIRLS[i] && !GIRLS[i].m ? i : PLAYABLE()[(((i | 0) % PLAYABLE().length) + PLAYABLE().length) % PLAYABLE().length].i);

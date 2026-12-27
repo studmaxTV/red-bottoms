@@ -439,6 +439,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
       const a = mir > 0 ? B.laR : B.laL;
       rig.hand(a, s.position, 0.75);
       s.quaternion.setFromUnitVectors(Y_, t1.copy(rig.rd[a]).applyQuaternion(rig.c[a]).negate());
+      s.scale.y *= 0.36; // drawn in, no longer than her forearm: the long one went through her chest and her neck
     } else {
       rig.hand(h, t2, 0.85);
       if (out) qa.setFromUnitVectors(Y_, bl);

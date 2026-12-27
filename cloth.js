@@ -314,7 +314,7 @@ function clothHang(r, N, G, O, D, S_, dt) {
       E[e] = x * l; E[e + 1] = y * l; E[e + 2] = z * l;
       // a leg throws it out at once, the air lets it down slowly: between two steps it stays up instead of flapping
       if (S_) {
-        const j = u * 6 + e, out = (E[e] - S_[j]) * ox + (E[e + 2] - S_[j + 2]) * oz, k = 1 - Math.exp(-dt * (out > 0 ? 38 : 8));
+        const j = u * 6 + e, out = (E[e] - S_[j]) * ox + (E[e + 2] - S_[j + 2]) * oz, k = 1 - Math.exp(-dt * (out > 0 ? clRG.r : 8));
         for (let d = 0; d < 3; d++) S_[j + d] += (E[e + d] - S_[j + d]) * (S_[j] || S_[j + 1] || S_[j + 2] ? k : 1);
         const q = 1 / (Math.hypot(S_[j], S_[j + 1], S_[j + 2]) || 1);
         for (let d = 0; d < 3; d++) E[e + d] = S_[j + d] *= q;
@@ -336,6 +336,32 @@ function clothHang(r, N, G, O, D, S_, dt) {
         O[i + d] += (m[d] * P_[3] + m[d + 4] * P_[4] + m[d + 8] * P_[5] - O[i + d]) * w;
         D[i + d] += (m[d] * P_[9] + m[d + 4] * P_[10] + m[d + 8] * P_[11] - D[i + d]) * w;
       }
+    }
+  }
+  clothRing(r, N, G);
+}
+// a hem is as long as it was cut. Where her legs pull it wide in front and behind it comes in at the sides and hangs lower, it does not turn into a balloon
+// (when she moves the air folds it together: b is how long the hem is then)
+const clRG = { a: 1.12, b: 0.9, n: 6, w: 0.75, g: 0.045, t: 0.8, r: 160 };
+function clothRing(r, N, G) {
+  const R = N.R, m = r.m1, A_ = clRG.a + (clRG.b - clRG.a) * (r.cl.mv || 0);
+  for (let v = 1; v < clCR; v++) {
+    const o = v * clCN;
+    for (let z = 0; z < clRG.n; z++) for (let u = 0; u < clCN; u++) {
+      const j = o + ((z & 1 ? clCN - 1 - u : u) % clCN), k = o + ((j - o + 1) % clCN);
+      if (!N.live[j] || !N.live[k]) continue;
+      const a = j * 3, b = k * 3, d0 = Math.hypot(R[a] - R[b], R[a + 1] - R[b + 1], R[a + 2] - R[b + 2]) * A_, x = G[a] - G[b], y = G[a + 1] - G[b + 1], q = G[a + 2] - G[b + 2], d = Math.hypot(x, y, q);
+      if (d <= d0) continue;
+      const f = ((1 - d0 / d) * 0.5) * clRG.w;
+      G[a] -= x * f; G[a + 1] -= y * f; G[a + 2] -= q * f; G[b] += x * f; G[b + 1] += y * f; G[b + 2] += q * f;
+    }
+    // and every fold keeps its length, down from the one above
+    for (let u = 0; u < clCN; u++) {
+      const i = (o + u) * 3, p = i - clCN * 3, L = Math.hypot(R[i] - R[p], R[i + 1] - R[p + 1], R[i + 2] - R[p + 2]);
+      let x = G[i] - G[p], y = G[i + 1] - G[p + 1], z = G[i + 2] - G[p + 2], d = Math.hypot(x, y, z) || 1e-6;
+      if (d < L) { const g = L - d; x -= m[4] * g; y -= m[5] * g; z -= m[6] * g; d = Math.hypot(x, y, z) || 1e-6; }
+      if (d > L * 1.02) { const f = (L * 1.02) / d; x *= f; y *= f; z *= f; }
+      G[i] = G[p] + x; G[i + 1] = G[p + 1] + y; G[i + 2] = G[p + 2] + z;
     }
   }
 }
@@ -360,6 +386,10 @@ function clothTick(r, dt, pos, q) {
     }
     const o = (j < cl0 ? B.root : j < cl0 + clHN * 2 ? B.head : B.chest) * 16;
     G[i] = px; G[i + 1] = py; G[i + 2] = pz; O[i] = nx; O[i + 1] = ny; O[i + 2] = nz; D[i] = -m1[o + 4]; D[i + 1] = -m1[o + 5]; D[i + 2] = -m1[o + 6];
+  }
+  {
+    const v = Math.hypot(pos.x - c.x, pos.y - c.y, pos.z - c.z) / dt, w = v < 60 ? sst(clamp((v - 1.5) / 5, 0, 1)) : 0;
+    c.mv = (c.mv || 0) + (w - (c.mv || 0)) * (1 - Math.exp(-dt * 7));
   }
   if (!a0) clothHang(r, N, G, O, D, c.S, dt);
   for (let j = a0; j < a1; j++) {
@@ -414,7 +444,7 @@ function clothTick(r, dt, pos, q) {
           if (io < -0.004) { const q_ = -0.004 - io; x += O[i] * q_; y += O[i + 1] * q_; z += O[i + 2] * q_; }
         } else if (s === n) {
           // over her legs, and what that takes in length comes up from the hem
-          const q_ = Math.min(0.4, clothNeed(_clL, x, y, z, O[i], O[i + 1], O[i + 2], 0.012, (N.LG[0].y - N.R[i + 1]) * sc) - N.e[j]);
+          const q_ = Math.min(0.4, clothNeed(_clL, x, y, z, O[i], O[i + 1], O[i + 2], 0.012 + clRG.g * c.mv, (N.LG[0].y - N.R[i + 1]) * sc) - N.e[j] * (1 - clRG.t * c.mv));
           if (q_ > 0) {
             x += O[i] * q_; y += O[i + 1] * q_; z += O[i + 2] * q_;
             dx = x - X[p]; dy = y - X[p + 1]; dz = z - X[p + 2]; l = Math.hypot(dx, dy, dz) || 1e-6;
@@ -457,7 +487,7 @@ function clothTick(r, dt, pos, q) {
       for (let d = 0; d < 3; d++) _clS[u * 3 + d] = c.u1[i + d] * 0.4 + (c.u1[l + d] + c.u1[q + d]) * 0.3;
     }
     for (let u = 0; u < clCN; u++) {
-      const i = (o + u) * 3, wx = O[i], wy = O[i + 1], wz = O[i + 2], ox = e[0] * wx + e[1] * wy + e[2] * wz, oy = e[4] * wx + e[5] * wy + e[6] * wz, oz = e[8] * wx + e[9] * wy + e[10] * wz, was = c.u1[i] * ox + c.u1[i + 1] * oy + c.u1[i + 2] * oz, now = _clS[u * 3] * ox + _clS[u * 3 + 1] * oy + _clS[u * 3 + 2] * oz, g = Math.max(0, was - now) * 0.85;
+      const i = (o + u) * 3, wx = O[i], wy = O[i + 1], wz = O[i + 2], ox = e[0] * wx + e[1] * wy + e[2] * wz, oy = e[4] * wx + e[5] * wy + e[6] * wz, oz = e[8] * wx + e[9] * wy + e[10] * wz, was = c.u1[i] * ox + c.u1[i + 1] * oy + c.u1[i + 2] * oz, now = _clS[u * 3] * ox + _clS[u * 3 + 1] * oy + _clS[u * 3 + 2] * oz, g = Math.max(0, was - now) * (0.85 + 0.15 * c.mv);
       if (!N.live[o + u]) continue;
       c.u1[i] = _clS[u * 3] + ox * g; c.u1[i + 1] = _clS[u * 3 + 1] + oy * g; c.u1[i + 2] = _clS[u * 3 + 2] + oz * g;
     }

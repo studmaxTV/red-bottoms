@@ -610,7 +610,42 @@ function cpPart(D, k) {
     o.dv = b64(q.dv, Int16Array);
   }
   if (k === "hair3") cpNoTail(o); // the ponytail that swings hangs there instead
+  if (k === "top29") cpNeckRing(o);
   return (D.parts[k] = o);
+}
+// the ring suit's roll neck stood off her throat like a hoop, right under the chin: it goes on the edge of the cloth, close to the neck
+function cpNeckRing(o) {
+  const T = [], S_ = new Set(), P = o.P;
+  let a = 0;
+  for (const [t, n] of o.tg) {
+    for (let j = a * 3; j < (a + n) * 3; j++) {
+      const i = o.I[j] * 3, near = P[i + 1] > 1.34 && Math.abs(P[i]) < 0.13;
+      if (t === "fr" && P[i + 1] > 1.385 && near) S_.add(o.I[j]);
+      if (t === "sh" && j % 3 === 0) T.push([0, 1, 2].map((d) => o.I[j + d] * 3));
+    }
+    a += n;
+  }
+  const L = [...S_].map((i) => ({ i, x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2] - 0.025 }));
+  if (!L.length) return;
+  const Y = 1.434, R = new T3.Ray(V3(0, Y, 0.012), V3()), p = V3(), A_ = V3(), B_ = V3(), C_ = V3();
+  const at = (w) => {
+    let m = 0;
+    for (const y of [Y, Y - 0.012]) {
+      R.origin.y = y; R.direction.set(Math.sin(w), 0, Math.cos(w));
+      for (const [i, j, k] of T) {
+        if (Math.max(P[i + 1], P[j + 1], P[k + 1]) < y || Math.min(P[i + 1], P[j + 1], P[k + 1]) > y) continue;
+        if (R.intersectTriangle(A_.fromArray(P, i), B_.fromArray(P, j), C_.fromArray(P, k), false, p)) { const d = Math.hypot(p.x, p.z - 0.012); if (d < 0.085) m = Math.max(m, d); }
+      }
+    }
+    return m;
+  };
+  const my = L.reduce((s, q) => s + q.y, 0) / L.length, N = 24, W = Array.from({ length: N }, (_, i) => at((i / N) * 6.2832)), g = W.filter((x) => x > 0.02), md = g.sort((x, y) => x - y)[g.length >> 1] || 0.052;
+  for (let i = 0; i < N; i++) if (!(W[i] > 0.02)) W[i] = md;
+  const cx = (Math.max(...L.map((q) => q.x)) + Math.min(...L.map((q) => q.x))) / 2, cz = (Math.max(...L.map((q) => q.z)) + Math.min(...L.map((q) => q.z))) / 2, mr = L.reduce((s, q) => s + Math.hypot(q.x - cx, q.z - cz), 0) / L.length;
+  for (const q of L) {
+    const w = ((Math.atan2(q.x - cx, q.z - cz) / 6.2832 + 1) % 1) * N, u = Math.floor(w), f = w - u, r = W[u % N] * (1 - f) + W[(u + 1) % N] * f + 0.004 + clamp(Math.hypot(q.x - cx, q.z - cz) - mr, -0.011, 0.011) * 0.5, t = (w / N) * 6.2832;
+    P[q.i * 3] = Math.sin(t) * r; P[q.i * 3 + 1] = Y + clamp(q.y - my, -0.011, 0.011) * 0.9; P[q.i * 3 + 2] = 0.012 + Math.cos(t) * r;
+  }
 }
 const cpNor = (a) => {
   const n = a.length / 2,
@@ -1306,6 +1341,8 @@ async function cpBuild(D, s, only) {
     two = out.some((e) => e.l.k === "bottom" && e.l.p.tg.some((t) => t[0] === "skt")), // a skirt under a coat: the coat keeps well off it
     SV = new Uint8Array(nv), // a wide sleeve that hangs from her arm: 1 the left one, 2 the right one
     IX = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
+  // a tight closed dress is lined: what is of her thigh above the knee is dark under it, so nothing pale flashes through when she runs
+  const lined = L.some((l) => l.k === "bottom" && l.id === cpId("bottom", CP.slots.find((z) => z.k === "bottom").opts.findIndex((z) => z.k === "mermaid"))), kneeY = D.g.parts.body0.bones[B.llL].h[1];
   let o = 0,
     q = 0;
   for (const e of out)
@@ -1367,6 +1404,7 @@ async function cpBuild(D, s, only) {
         }
         VU[v * 2] = (u / W) * 65535;
         VU[v * 2 + 1] = (w / Hh) * 65535;
+        if (lined && e.l.k === "body" && (p.b[i * 3] === B.ulL || p.b[i * 3] === B.ulR) && e.P[i * 3 + 1] > kneeY - 0.02) for (let k = 0; k < 3; k++) VC[v * 4 + k] *= 0.13;
         const b0 = p.b[i * 3],
           b1 = p.b[i * 3 + 1];
         BI[v * 2] = m ? CP_MB[b0] : b0;

@@ -31,6 +31,7 @@ const G = {
   },
 };
 // the net over skirts, coat tails and long hair (cloth.js). Hair: it moves the point and leans the normal with it. Cloth: the net is a cage, every point of the cloth sits at its own place over it
+const _tlV = V3(), _tlQ = new T3.Quaternion(), TL_ARM = [5, 6, 11, 12]; // both upper arms and forearms
 const CLVS = `attribute vec3 cl; attribute vec4 clo; attribute vec3 cla,cln; uniform vec3 uC[141]; uniform vec2 uCh; uniform vec4 uLg[7]; uniform vec3 uSl[2];
 vec3 cloth(vec3 dn,inout vec3 n){
  float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0,o=96.+v0*9.+u0+.5;
@@ -61,7 +62,10 @@ vec3 cage(vec3 p,inout vec3 n){
  vec3 a=cg(u0,v0),b=cg(u0+1.,v0),c=cg(u0,v0+1.),d=cg(u0+1.,v0+1.),q=mix(mix(a,b,fu),mix(c,d,fu),fv);
  vec3 N=normalize(mix(mix(cgn(u0,v0),cgn(u0+1.,v0),fu),mix(cgn(u0,v0+1.),cgn(u0+1.,v0+1.),fu),fv)+vec3(0.,1e-7,0.)),T=mix(b-a,d-c,fv); T=normalize(T-N*dot(T,N)+vec3(1e-7,0.,0.)); vec3 D=cross(N,T);
  q+=N*cla.x+T*cla.y+D*cla.z; q+=N*clamp(legs(q,N,clo.y)-clo.x,0.,.4);
- n=normalize(mix(n,N*cln.x+T*cln.y+D*cln.z,clo.z)); return mix(p,q,clo.z);}`;
+ n=normalize(mix(n,N*cln.x+T*cln.y+D*cln.z,clo.z));
+ // right under the belt the cloth is still half skinned: a thigh that comes up there stays under it too
+ if(clo.z<.999){q=mix(p,q,clo.z);return q+N*clamp(legs(q,N,clo.y+.004)-clo.x-.004,0.,.2)*smoothstep(0.,.35,clo.z);}
+ return q;}`;
 const VS = `
 attribute vec4 acol; varying vec2 vUv; varying vec4 vC; varying vec3 vL,vN,vV; varying float vF;
 uniform vec3 uLC[6]; uniform vec4 uLP[6]; uniform vec2 uRes; uniform float uFogD,uBaked;
@@ -882,6 +886,7 @@ class Rig {
         }
       }
     armGuard(this);
+    bodyRule(this);
     gripLock(this);
     foreLock(this);
     armEase(this);
@@ -1405,6 +1410,10 @@ class Rig {
     this.tm.frustumCulled = false;
     this.root.add(this.tm);
   }
+  // how far to her left a point in the world is from the middle of her head
+  hdx(v, pos, iq, sc) {
+    return _tlV.copy(v).sub(pos).applyQuaternion(iq).multiplyScalar(1 / sc).sub(this.p[B.head]).applyQuaternion(_tlQ.copy(this.c[B.head]).conjugate()).x;
+  }
   tails(dt, pos, q, cam) {
     if (this.cl) clothTick(this, dt, pos, q);
     if (!this.tl) return;
@@ -1455,6 +1464,21 @@ class Rig {
           const l = _t1.length() || 1;
           p[i].copy(p[i - 1]).addScaledVector(_t1, L / l);
         }
+        // tied up hair may fly level with its tie, not stand up over her head and her horns
+        if (t.b === B.head) {
+          _t1.copy(p[i]).sub(p[0]).applyQuaternion(iq).applyQuaternion(_tlQ.copy(this.c[B.head]).conjugate());
+          const up = _t1.y - 0.02 * sc;
+          if (up > 0 && _t1.z > -0.3 * sc) p[i].addScaledVector(_t1.set(0, -1, 0).applyQuaternion(this.c[B.head]).applyQuaternion(q), up * 0.7);
+          // and it slides off her shoulders and arms
+          for (const b of TL_ARM) {
+            _t1.copy(this.p[b]).multiplyScalar(sc).applyQuaternion(q).add(pos);
+            _tlV.copy(this.p[b + 1]).multiplyScalar(sc).applyQuaternion(q).add(pos).sub(_t1);
+            const ll = _tlV.lengthSq() || 1, f = clamp((p[i].x - _t1.x) * _tlV.x / ll + (p[i].y - _t1.y) * _tlV.y / ll + (p[i].z - _t1.z) * _tlV.z / ll, 0, 1);
+            _t1.addScaledVector(_tlV, f);
+            const d = p[i].distanceTo(_t1), R_ = 0.085 * sc;
+            if (d < R_ && d > 1e-4) p[i].lerpVectors(_t1, p[i], R_ / d);
+          }
+        }
         // stay out of her back
         const hx = p[i].x - pos.x,
           hz = p[i].z - pos.z,
@@ -1467,6 +1491,13 @@ class Rig {
             p[i].x += hx * f;
             p[i].z += hz * f;
           }
+        }
+        // and out of her face and off her throat: what swings to the front goes past the side of her head, never through it
+        _t1.copy(p[i]).sub(pos).applyQuaternion(iq).multiplyScalar(1 / sc).sub(this.p[B.head]).applyQuaternion(_tlQ.copy(this.c[B.head]).conjugate());
+        const tw = Math.abs(t.o.x) > 0.08, lo = tw ? 0.8 : 0.34;
+        if (_t1.z > -0.06 && _t1.y > -lo && _t1.y < 0.34) {
+          const w = (tw ? 0.2 : 0.135) * Math.min(1, (_t1.z + 0.06) / 0.07) * Math.min(1, (_t1.y + lo) / (lo * 0.35)), s = Math.abs(t.o.x) > 0.02 ? Math.sign(t.o.x) : Math.sign(_t1.x) || 1;
+          if (_t1.x * s < w) p[i].addScaledVector(_t1.set(s, 0, 0).applyQuaternion(this.c[B.head]).applyQuaternion(q), w * sc - this.hdx(p[i], pos, iq, sc) * s * sc);
         }
         v.subVectors(p[i], _t4)
           .multiplyScalar(1 / Math.max(dt, 0.004))

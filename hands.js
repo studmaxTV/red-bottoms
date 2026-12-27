@@ -434,5 +434,9 @@ function handsTick(r, armed) {
     // what she holds sits in the fingers, not inside the bones
     if (seat) gunSeat(r, h, seat, right ? 0 : 1);
     else if (held) h.m.position.addScaledVector(_hZ.set(0, 0, 1).applyQuaternion(h.q), 0.02 * r.U);
+    h.held = !!(seat || held || (!right && r.fw > 0.3 && !(e && e.y)));
+    h.dt = dt;
   }
+  // both hands are where they are going to be: now no finger goes through anything (bodymap.js)
+  for (const h of r.hn) if (h.ok && h.m.visible) fingerRule(r, h, h.held);
 }
