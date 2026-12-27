@@ -1,4 +1,4 @@
-// cyber.js: the name. It gets signed in blood, by something sharp, and the light on it is not steady
+// cyber.js: the name, built out of the same blocks as the girl on the menu
 "use strict";
 {
   // the wear on the headings
@@ -12,148 +12,100 @@
       const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
       return s - Math.floor(s);
     },
-    ns = (x, y) => {
-      const i = Math.floor(x),
-        j = Math.floor(y),
-        u = x - i,
-        v = y - j,
-        a = u * u * (3 - 2 * u),
-        b = v * v * (3 - 2 * v);
-      return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b;
-    },
     cv = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-  function build(o) {
-    const fs = parseFloat(getComputedStyle(o.e).fontSize),
-      dpr = Math.min(2, devicePixelRatio || 1),
-      F = fs * dpr,
-      t = o.e.dataset.t,
-      m = cv(8, 8).getContext("2d");
-    m.font = `${F}px Sign, cursive`;
-    const b = m.measureText(t),
-      pad = Math.ceil(F * 0.24),
-      tw = Math.ceil(b.actualBoundingBoxLeft + b.actualBoundingBoxRight),
-      up = Math.ceil(b.actualBoundingBoxAscent),
-      dn = Math.ceil(b.actualBoundingBoxDescent),
-      w = tw + pad * 2 + Math.ceil(F * 0.16),
-      h = up + dn + pad * 2 + Math.ceil(F * 0.2),
-      X = pad + b.actualBoundingBoxLeft,
-      Y = pad + up,
-      c = cv(w, h),
-      x = c.getContext("2d", { willReadFrequently: true });
-    x.font = m.font;
+  // the name in blocks, like her on the menu: her signature in bone, dark red round it, and a bright rim
+  const FS_ = 61, PAD = 5, S_ = 6, PEN = 1.5;
+  let GRID = null;
+  function grid() {
+    if (GRID) return GRID;
+    const t = "Red Bottoms", c = cv(8, 8), x = c.getContext("2d", { willReadFrequently: true }), f = `${FS_ * S_}px Sign, cursive`;
+    x.font = f;
+    const m = x.measureText(t), W = Math.ceil((m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / S_) + PAD * 2, A = Math.ceil(m.actualBoundingBoxAscent / S_), H = A + Math.ceil(Math.max(0, m.actualBoundingBoxDescent) / S_) + PAD * 2;
+    c.width = W * S_;
+    c.height = H * S_;
+    x.font = f;
     x.fillStyle = "#fff";
+    x.fillText(t, PAD * S_ + m.actualBoundingBoxLeft, (PAD + A) * S_);
     x.strokeStyle = "#fff";
-    x.lineWidth = F * 0.008;
     x.lineJoin = "round";
-    x.fillText(t, X, Y);
-    x.strokeText(t, X, Y);
-    // the flourish: out of the last letter, back under the name like the arch of a shoe, and down into a heel
-    const y0 = Y + F * 0.13,
-      xe = pad + tw,
-      k = (P, q) => {
-        x.beginPath();
-        x.moveTo(...P[0]);
-        x.bezierCurveTo(...P[1], ...P[2], ...P[3]);
-        x.bezierCurveTo(...q[0], ...q[1], ...P[0]);
-        x.fill();
-      };
-    k([[xe + F * 0.08, Y - F * 0.1], [xe - F * 0.2, y0 + F * 0.1], [X + tw * 0.45, y0 - F * 0.12], [X + tw * 0.13, y0 + F * 0.03]], [[X + tw * 0.45, y0 - F * 0.075], [xe - F * 0.2, y0 + F * 0.15]]);
-    x.beginPath();
-    x.moveTo(X + tw * 0.125, y0 + F * 0.012);
-    x.lineTo(X + tw * 0.165, y0 + F * 0.008);
-    x.lineTo(X + tw * 0.135, y0 + F * 0.3);
-    x.lineTo(X + tw * 0.13, y0 + F * 0.3);
-    x.fill();
-    // blood does not hold a clean edge: push every pixel about, eat holes, let a few places run
-    const S = x.getImageData(0, 0, w, h),
-      D = x.createImageData(w, h),
-      a = F * 0.02,
-      run = Array.from({ length: w }, (_, i) => Math.max(0, ns(i / (F * 0.035), 3) - 0.8) * F * 1.1);
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) {
-        const u = i / (F * 0.05),
-          v = j / (F * 0.05),
-          sx = Math.round(i + (ns(u, v) - 0.5) * a + (ns(u * 4, v * 4) - 0.5) * a * 0.9),
-          sy = Math.round(j + (ns(u + 40, v + 9) - 0.5) * a + (ns(u * 4 + 7, v * 4) - 0.5) * a * 0.9);
-        let q = sx >= 0 && sy >= 0 && sx < w && sy < h ? S.data[(sy * w + sx) * 4 + 3] / 255 : 0;
-        if (q < 0.5 && run[i] > 1)
-          for (let r = 1; r < run[i]; r += 2)
-            if (j - r >= 0 && S.data[((j - r) * w + i) * 4 + 3] > 200) {
-              q = 0.85 * (1 - r / run[i]) + 0.1;
-              break;
-            }
-        const e = ns(i / (F * 0.012), j / (F * 0.012)) * 0.6 + ns(i / (F * 0.05) + 9, j / (F * 0.03)) * 0.4;
-        q *= Math.min(1, Math.max(0.12, (e - 0.2) * 5));
-        const n = ns(i / (F * 0.12), j / (F * 0.12)),
-          p = (j * w + i) * 4;
-        D.data[p] = 150 + n * 80;
-        D.data[p + 1] = 8 + n * 14;
-        D.data[p + 2] = 18 + n * 16;
-        D.data[p + 3] = q * 255;
+    x.lineWidth = PEN * S_;
+    x.strokeText(t, PAD * S_ + m.actualBoundingBoxLeft, (PAD + A) * S_);
+    const read = () => {
+      const d = x.getImageData(0, 0, c.width, c.height).data, g = new Float32Array(W * H);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        let s = 0;
+        for (let b = 0; b < S_; b++) for (let a = 0; a < S_; a++) s += d[((j * S_ + b) * c.width + i * S_ + a) * 4 + 3];
+        g[j * W + i] = s / 255 / S_ / S_;
       }
-    x.putImageData(D, 0, 0);
-    Object.assign(o, { im: c, w, h, F, pad, t0: performance.now() });
-    o.c.width = w;
-    o.c.height = h;
-    o.c.style.cssText = `width:${w / dpr}px;height:${h / dpr}px;left:${-pad / dpr}px;top:${-pad / dpr}px`;
-    o.e.style.width = tw / dpr + "px";
-    o.e.style.height = (up + dn + F * 0.16) / dpr + "px";
-    // the stroke is slanted, so the edge of the writing is too
-    o.mask = cv(w, h);
+      return g;
+    };
+    const L = read(), at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : L[j * W + i]), K = new Uint8Array(W * H);
+    // 1 letter, 3 the dark round it, 5 rim, 6 dust
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      if (at(i, j) > 0.42) { K[j * W + i] = 1; continue; }
+      let h = 0;
+      for (let b = -2; b < 3 && !h; b++) for (let a = -2; a < 3; a++) if (Math.hypot(a, b) < 2.3 && at(i + a, j + b) > 0.42) { h = 3; break; }
+      K[j * W + i] = h;
+    }
+    const is = (i, j) => i >= 0 && j >= 0 && i < W && j < H && K[j * W + i] && K[j * W + i] < 6;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const q = j * W + i;
+      if (K[q] === 3) { if (!is(i - 1, j) || !is(i + 1, j) || !is(i, j - 1)) K[q] = 5; }
+      else if (!K[q] && hash(i, j) > 0.975) for (let b = -3; b < 4; b++) for (let a = -3; a < 4; a++) if (is(i + a, j + b)) K[q] = 6;
+    }
+    return (GRID = { W, H, K });
+  }
+  // what colour a block has now. s changes, and with it the ones that are never quite still
+  function block(k, i, j, s) {
+    const n = hash(i + s * 0.37, j), v = hash(i * 1.31 + 7, j * 0.77), K = GRID.K, W = GRID.W;
+    if (k === 1) {
+      const dn = K[(j + 1) * W + i] !== 1;
+      if (n < 0.04 + (dn ? 0.2 : 0)) return v < 0.5 ? "#a80a12" : "#6b0510";
+      return v > 0.8 ? "#cdb4ae" : v > 0.45 ? "#eed8d0" : "#f6e2dc";
+    }
+    if (k === 5) return n < 0.13 ? "#ffb8a8" : n < 0.66 ? "#ff1a21" : n < 0.84 ? "#c00a10" : "";
+    if (k === 3) return n < 0.12 ? "#b8090f" : n < 0.32 ? "#800508" : n < 0.52 ? "#4d0408" : "";
+    return n < 0.7 ? "#c00a10" : "";
+  }
+  const put = (x, C, i, j, f) => { const s = C < 3 ? C - 0.4 : Math.round(C * 0.72); x.fillStyle = "#000"; x.fillRect(i * C, j * C, C, C); if (f) (x.fillStyle = f), x.fillRect(i * C, j * C, s, s); };
+  // the same picture for anything else that carries the name: the shoebox, a wall
+  window.LOGO = (C) => { const g = grid(), c = cv(g.W * C, g.H * C), x = c.getContext("2d"); for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) { const k = g.K[j * g.W + i]; if (k) put(x, C, i, j, block(k, i, j, 0)); } return c; };
+  function build(o) {
+    const g = grid(), dpr = Math.min(3, devicePixelRatio || 1), w = innerWidth, h = innerHeight, to = (w < h ? w * 0.93 : Math.min(w * 0.51, h * 0.92)) * dpr, C = Math.max(2, Math.floor(to / (g.W - PAD * 2) + 0.12)), z = Math.min(1, (to * 1.06) / (C * (g.W - PAD * 2))) / dpr;
+    o.im = window.LOGO(C);
+    Object.assign(o, { C, w: g.W * C, h: g.H * C, t0: performance.now() });
+    o.c.width = o.w;
+    o.c.height = o.h;
+    o.c.style.cssText = `width:${o.w * z}px;height:${o.h * z}px;left:${-PAD * C * z}px;top:${-PAD * C * z}px;image-rendering:${z * dpr < 1 ? "auto" : "pixelated"}`;
+    o.e.style.width = (o.w - PAD * 2 * C) * z + "px";
+    o.e.style.height = (o.h - PAD * 2 * C) * z + "px";
   }
   function draw(o, now) {
-    const x = o.c.getContext("2d"),
-      { w, h, F, im } = o,
-      s = now / 1000,
-      u = RM ? 1 : Math.min(1, (now - o.t0) / 1500),
-      e = 1 - (1 - u) ** 2;
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = "copy";
-    x.globalAlpha = 1;
-    x.fillStyle = "#0000";
-    x.fillRect(0, 0, 1, 1);
-    x.globalCompositeOperation = "source-over";
-    let src = im;
-    if (u < 1) {
-      const m = o.mask.getContext("2d"),
-        X = -h * 0.5 + e * (w + h);
-      m.globalCompositeOperation = "copy";
-      m.fillStyle = "#fff";
-      m.beginPath();
-      m.moveTo(-h, 0), m.lineTo(X + h * 0.4, 0), m.lineTo(X - h * 0.1, h), m.lineTo(-h, h), m.fill();
-      m.globalCompositeOperation = "source-in";
-      m.drawImage(im, 0, 0);
-      src = o.mask;
+    const x = o.c.getContext("2d"), { w, h, C, im } = o, g = GRID, s = now / 1000, u = RM ? 1 : Math.min(1, (now - o.t0) / 1300), f = Math.floor(s * 12);
+    if (!RM) {
+      const y = im.getContext("2d");
+      for (let n = 0; n < g.K.length / 40; n++) { const q = (Math.random() * g.K.length) | 0, k = g.K[q]; if (k) put(y, C, q % g.W, (q / g.W) | 0, block(k, q % g.W, (q / g.W) | 0, f % 97)); }
     }
-    const f = Math.floor(s * 14),
-      bad = !RM && hash(f, 2) > 0.955,
-      dim = RM ? 1 : 0.9 + 0.1 * ns(s * 2.2, 1) - (hash(Math.floor(s * 22), 5) > 0.97 ? 0.35 : 0);
-    // something else signed it too, a little to the side
-    x.globalAlpha = 0.22 * dim;
-    x.drawImage(src, Math.sin(s * 0.6) * F * 0.018 + F * 0.012, Math.cos(s * 0.43) * F * 0.012 - F * 0.01);
-    x.globalAlpha = dim;
-    x.shadowColor = "#6d0610";
-    x.shadowBlur = F * 0.09;
-    if (!bad) x.drawImage(src, 0, 0);
-    else
-      for (let y = 0; y < h; ) {
-        const n = Math.ceil(F * (0.02 + hash(y, f) * 0.12));
-        x.drawImage(src, 0, y, w, n, (hash(f, y) - 0.5) * F * 0.09, y, w, n);
-        y += n;
-      }
-    x.shadowBlur = 0;
+    x.clearRect(0, 0, w, h);
+    if (u < 1) {
+      // she comes in block by block, from the left
+      for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) if (g.K[j * g.W + i] && hash(i + 3, j) < u * 1.9 - (i / g.W) * 0.9) x.drawImage(im, i * C, j * C, C, C, i * C, j * C, C, C);
+      return;
+    }
+    x.drawImage(im, 0, 0);
+    if (!RM && hash(f, 2) > 0.93) { const n = (3 + Math.floor(hash(f, 4) * 8)) * C, y = Math.floor(hash(f, 1) * g.H) * C, d = Math.round((hash(f, 3) - 0.5) * 12) * C; x.clearRect(0, y, w, n); x.drawImage(im, 0, y, w, n, d, y, w, n); }
   }
   let last = 0;
   function tick(t) {
     requestAnimationFrame(tick);
-    if (t - last < 40) return;
+    if (t - last < 70) return;
     last = t;
     for (const o of L) {
       if (!o.e.isConnected || !o.e.offsetParent) {
         o.off = 1;
         continue;
       }
-      const k = parseFloat(getComputedStyle(o.e).fontSize) + o.e.dataset.t + Math.min(2, devicePixelRatio || 1);
+      const k = innerWidth + "x" + innerHeight + o.e.dataset.t + Math.min(3, devicePixelRatio || 1);
       if (o.key !== k) (build(o), (o.key = k));
       else if (RM && o.done) continue;
       draw(o, performance.now());
@@ -170,6 +122,6 @@
     }
     requestAnimationFrame(tick);
   };
-  const rdy = () => document.fonts.load("40px Sign").then(go, go);
+  const rdy = () => document.fonts.load("40px Sign", "Red Bottoms").then(go, go);
   document.readyState === "loading" ? addEventListener("DOMContentLoaded", () => setTimeout(rdy)) : rdy();
 }

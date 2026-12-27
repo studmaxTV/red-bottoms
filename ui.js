@@ -83,7 +83,7 @@ const list = (c) => [...$(SIG.on && c === "gal" && CMPV.st === 2 ? "sg-cmp" : c)
           ? $("gg").querySelector(".on") || $("gg").firstChild
           : L.find((e) => e.classList.contains("on")) || L.find((e) => e.closest(".ls")) || L[0];
   },
-  typing = (e) => e && e.tagName === "INPUT" && e.type !== "range";
+  typing = (e) => e && (e.tagName === "SELECT" || (e.tagName === "INPUT" && e.type !== "range"));
 // a line of plain words under the list says what the chosen one is
 function tell(e) {
   const t = e && e.dataset && e.dataset.t,

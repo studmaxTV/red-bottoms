@@ -1054,6 +1054,7 @@ function clearWorld() {
 function menu() {
   THEATER.done();
   BOTS.reset();
+  if (typeof MK !== "undefined") MK.up();
   REPLAY.stop();
   EXEC.x = null;
   LIVE.on = 0;

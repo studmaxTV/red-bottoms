@@ -7,6 +7,7 @@ SCR.push("box");
 STAGE.push("box");
 const BOX = {
   NEED: 75,
+  GUN: 4.7, // seconds until the shoe is a gun
   d: (() => {
     const s = SAVE.get("box", null), o = { n: 1, p: 0, loose: {}, on: {} };
     if (!s || typeof s !== "object") return o;
@@ -69,6 +70,7 @@ const BOX = {
     this.ev = 0;
     this.reset();
     this.wpn(this.gun, this.skin);
+    if (this.sh) skinMat(this.sh[0], this.skin);
     this.draw();
   },
   put() {
@@ -84,7 +86,7 @@ const BOX = {
     this.draw();
   },
   draw() {
-    const q = BOXS.find((s) => s.id === this.skin), D = this.d, B_ = [], nm = (k) => (GUNS[k] || BLADES[k]).n, add = (t, f) => { const b = el("button", "", t); b.onclick = f; B_.push(b); };
+    const q = BOXS.find((s) => s.id === this.skin), D = this.d, B_ = [], nm = (k) => (GUNS[k] ? GUNS[k].n : BLADES[k].sn), add = (t, f) => { const b = el("button", "", t); b.onclick = f; B_.push(b); };
     const T = { idle: [D.n ? D.n + (D.n > 1 ? " boxes" : " box") : "No box yet", "Something in her size", "One skin in every box. It goes on one weapon, and it stays there."], opening: ["", "", ""] }[this.st] || [this.RARE(q), q.n, this.st === "done" ? "It is on your " + nm(this.gun).toLowerCase() + " now." : q.t + "."];
     [$("bxk").textContent, $("bxn").textContent, $("bxt").textContent] = T;
     $("bxp").textContent = this.st === "idle" ? "Next box: " + D.p + " of " + this.NEED + ". A kill counts 1, online 3, in a duel 6." : "";
@@ -145,9 +147,9 @@ const BOX = {
     bx(L, lw, t, ld, 0, 0.05, 0, K);
     for (const s of [-1, 1]) { bx(L, lw, 0.1, t, 0, 0, (s * ld) / 2, K); bx(L, t, 0.1, ld, (s * lw) / 2, 0, 0, K); }
     // her name on the lid and on the front, drawn, not printed
-    const nm = (W_, H_, s) => { const c = cvs(512, 256, () => {}), T = ctex(c, false), go = () => { const x = c.getContext("2d"); x.clearRect(0, 0, 512, 256); x.fillStyle = "#e0101c"; x.font = s + "px Jq, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("Red Bottoms", 256, 128); T.needsUpdate = true; }; go(); if (document.fonts) document.fonts.load("90px Jq").then(go, () => {}); const m = new T3.Mesh(new T3.PlaneGeometry(W_, H_), new T3.MeshBasicMaterial({ map: T, transparent: true, side: T3.DoubleSide })); m.frustumCulled = false; return m; };
-    const a = nm(0.9, 0.45, 96); a.rotation.x = -Math.PI / 2; a.position.y = 0.066; L.add(a);
-    const f = nm(0.62, 0.31, 96); f.position.set(0, 0.15, d / 2 + 0.016); B_.add(f);
+    const nm = (W_) => { const c = cvs(1024, 344, () => {}), T = ctex(c, false), go = () => { const q = LOGO(5), x = c.getContext("2d"); x.clearRect(0, 0, 1024, 344); x.imageSmoothingEnabled = true; x.drawImage(q, 0, 0, 1024, (1024 * q.height) / q.width); T.needsUpdate = true; }; document.fonts.load("40px Sign", "Red Bottoms").then(go, go); const m = new T3.Mesh(new T3.PlaneGeometry(W_, W_ * 0.336), new T3.MeshBasicMaterial({ map: T, transparent: true, side: T3.DoubleSide })); m.frustumCulled = false; return m; };
+    const a = nm(0.94); a.rotation.x = -Math.PI / 2; a.position.y = 0.066; L.add(a);
+    const f = nm(0.8); f.position.set(0, 0.15, d / 2 + 0.016); B_.add(f);
     B_.add(L);
     // dark red tissue, crumpled
     this.tis = [-1, 1].map((s) => {
@@ -155,18 +157,34 @@ const BOX = {
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, 0.03 * Math.sin(x * 23 + y * 31 + s) + 0.022 * Math.sin(x * 51 - y * 17)); }
       g.computeVertexNormals(); g.translate(0, 0.16, 0);
       const m = new T3.Mesh(tint(g, [0.42, 0.02, 0.07, 0.1]), M);
-      m.position.set(0, 0.16, s * 0.27); m.userData.s = s; m.frustumCulled = false; B_.add(m); return m;
+      m.position.set(0, 0.21, s * 0.27); m.userData.s = s; m.frustumCulled = false; B_.add(m); return m;
     });
     S.add(B_);
     this.up = new T3.Group();
     S.add(this.up);
+    // the shoe: the leather takes the skin that is in the box, the sole is always red
     try {
-      const p = Holo.heel().parts[0], g = new T3.BufferGeometry();
-      g.setAttribute("position", new T3.BufferAttribute(new Float32Array(p.V), 3)); g.setIndex([...p.tri]);
-      const n = g.toNonIndexed(); n.computeVertexNormals(); n.translate(-0.3, -0.8, 0);
-      n.setAttribute("uv", new T3.BufferAttribute(new Float32Array((n.attributes.position.count) * 2), 2));
-      this.shoe = new T3.Mesh(tint(n, [0.40, 0.0, 0.035, 0.52]), mat(0.05));
-      this.shoe.scale.setScalar(0.25); this.shoe.frustumCulled = false; this.up.add(this.shoe);
+      const h = Holo.heel(), p = h.parts[0], V = p.V, T = p.tri, SV = h.parts[1].V, U = [[], []], K_ = this.K_ = 0.235, low = (x) => { let b = 9, y = 0; for (let i = 0; i < SV.length; i += 3) if (Math.abs(SV[i] - x) < b) (b = Math.abs(SV[i] - x)), (y = SV[i + 1]); return b < 0.08 ? y : -9; };
+      const a = V3(), b = V3(), c = V3(), n = V3();
+      for (let i = 0; i < T.length; i += 3) {
+        const [A_, B1, C_] = [a, b, c].map((v, k) => v.fromArray(V, T[i + k] * 3)), y = (a.y + b.y + c.y) / 3, x = (a.x + b.x + c.x) / 3;
+        n.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
+        U[y < 1.5 && Math.abs(n.y) > 0.45 && Math.abs(y - low(x) - 0.01) < 0.035 ? 1 : 0].push(...A_.toArray(), ...B1.toArray(), ...C_.toArray());
+      }
+      const bb = new T3.Box3().setFromArray(V), m = bb.getCenter(V3());
+      this.sz = bb.getSize(V3()).multiplyScalar(K_);
+      this.shoe = new T3.Group();
+      this.shoe.rotation.order = "YXZ";
+      this.sh = U.map((q, k) => {
+        const g = new T3.BufferGeometry();
+        g.setAttribute("position", new T3.BufferAttribute(new Float32Array(q), 3));
+        g.translate(-m.x, -m.y, -m.z).scale(K_, K_, K_);
+        g.computeVertexNormals();
+        g.setAttribute("uv", new T3.BufferAttribute(new Float32Array((q.length / 3) * 2), 2));
+        const o = new T3.Mesh(tint(g, k ? [0.62, 0.0, 0.03, 0.4] : [0.42, 0.38, 0.4, 0.72]), k ? mat(0.3) : mat(0.3));
+        o.frustumCulled = false; this.shoe.add(o); return o;
+      });
+      S.add(this.shoe);
     } catch (e) { console.log("shoe", e.message); }
     return S;
   },
@@ -192,20 +210,26 @@ const BOX = {
   cam(dt) {
     this.t += dt;
     const S = this.st, t = S === "opening" ? this.t : S === "idle" ? 0 : 9, sm = (a, b) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, T = G.time;
-    // it shivers, the lid goes, the shoe comes up, turns, and is a gun
-    const sh = S === "idle" && this.d.n ? Math.max(0, Math.sin(T * 1.3) - 0.93) * 0.5 : t < 0.7 ? t * 0.06 : 0;
-    this.bx.rotation.set(0, -0.42 + 0.06 * Math.sin(T * 0.6), Math.sin(T * 47) * sh);
-    this.bx.position.set(0, -0.42 - 0.34 * sm(1.6, 2.6), 0);
+    // it shivers, the lid goes, the shoe is lifted out of the paper, stands up, shows itself once round, and is a gun
+    const sh = S === "idle" && this.d.n ? Math.max(0, Math.sin(T * 1.3) - 0.93) * 0.5 : t < 0.7 ? t * 0.06 : 0, yaw = -0.42 + 0.06 * Math.sin(T * 0.6);
+    this.bx.rotation.set(0, yaw, Math.sin(T * 47) * sh);
+    this.bx.position.set(0, -0.42 - 0.34 * sm(2, 2.8), 0);
     const l = sm(0.7, 1.35);
     this.lid.position.set(-0.75 * l, 0.36 + 0.75 * Math.sin(l * 2) - 0.75 * l * l, -0.35 * l); this.lid.rotation.set(-0.5 * l, 0, 2.2 * l);
-    for (const m of this.tis) m.rotation.x = m.userData.s * lerp(-1.35, 0.75, sm(0.85, 1.5));
-    const r = sm(1, 2.1), gun = t > 2.45;
-    this.up.position.set(0, lerp(-0.3, 0.16, r) + 0.015 * Math.sin(T * 1.7), 0);
-    if (this.shoe) { this.shoe.visible = t > 0.72 && !gun; this.shoe.rotation.set(0, 0.4 + r * 5.2 + sm(1.9, 2.45) * 6, 0.1 * r); }
+    for (const m of this.tis) m.rotation.x = m.userData.s * lerp(-1.35, 0.75, sm(0.85, 1.35));
+    const gun = t > this.GUN;
+    this.up.position.set(0, 0.16 + 0.015 * Math.sin(T * 1.7), 0);
+    if (this.shoe) {
+      // it lies on its side, the way shoes are packed. Nothing turns until all of it is over the edge
+      const up = sm(1.25, 2), st = sm(1.95, 2.55), lie = 0.03 + this.sz.z / 2, over = 0.36 + this.sz.z / 2 + 0.05, stand = 0.36 + this.sz.y / 2 + 0.05;
+      this.shoe.visible = t > 0.72 && !gun;
+      this.shoe.position.set(0, lerp(-0.42 + lerp(lerp(lie, over, up), stand, sm(1.7, 2.15)), 0.17, sm(2.3, 2.9)), 0);
+      this.shoe.rotation.set((Math.PI / 2) * (1 - st), yaw * (1 - st) + 0.5 * st + 6.28 * sm(2.5, 4.3) + 9 * sm(4.1, 4.75) ** 2, 0);
+    }
     if (this.g) { this.g.visible = gun; this.g.rotation.set(0.12, Math.PI / 2 + 0.55 * Math.sin(T * 0.8), 0); }
     if (S === "opening") {
-      for (const [a, k, v, q] of [[0.05, "charge", 0.4, 0.8], [0.72, "sheath", 0.9, 0.8], [1.05, "wave", 0.6, 1.2], [2.45, "finish", 0.8, 1]]) if (t >= a && this.ev < a) (this.ev = a), AU.play(k, v, q);
-      if (t > 2.7) (this.st = "shown"), this.draw();
+      for (const [a, k, v, q] of [[0.05, "charge", 0.4, 0.8], [0.72, "sheath", 0.9, 0.8], [1.3, "wave", 0.6, 1.2], [this.GUN, "finish", 0.8, 1]]) if (t >= a && this.ev < a) (this.ev = a), AU.play(k, v, q);
+      if (t > this.GUN + 0.25) (this.st = "shown"), this.draw();
     }
     const W_ = innerWidth, H_ = innerHeight, pt = W_ < H_;
     CAM.position.set(0, 0.55, pt ? 4.4 : (this.z_ = lerp(this.z_ || 2.7, S === "pick" ? 4 : 2.7, 1 - Math.exp(-dt * 6)))); CAM.lookAt(0, -0.03, 0); CAM.fov = 34; CAM.aspect = W_ / H_;
@@ -220,6 +244,8 @@ const BOX = {
   $("go6").insertAdjacentHTML("afterend", `<button id="go7"></button>`);
   $("go7").onclick = () => BOX.open();
   $("box").querySelector(".bk").onclick = () => BOX.back();
+  // seen it before? A click goes straight to the skin
+  $("box").addEventListener("pointerdown", () => { if (BOX.st === "opening" && BOX.t > 0.8) BOX.t = Math.max(BOX.t, BOX.GUN - 0.02), (BOX.ev = 2); });
   BOX.label();
   document.head.insertAdjacentHTML("beforeend", `<style>
 #box{font-size:clamp(14px,min(1.12vw,1.95vh),34px)}#bxl{position:absolute;left:6.5vw;top:26vh;width:min(24em,40vw)}#bxl p{margin:0 0 .5em}#bxn{font-size:3.4em!important;line-height:1!important;margin:0 0 .25em}#bxa{margin:1em 0 1.4em}
