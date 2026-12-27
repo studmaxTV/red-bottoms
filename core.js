@@ -497,6 +497,34 @@ function turnOn(r, dt, sw, ground) {
   }
   return ground;
 }
+// the hand that goes to the gun, or lets go of it, travels there. Without this it was on it from one picture to the next.
+// What is eased is only the difference between the arm of the pose and the arm that holds the gun, so a hand that is on it stays on it
+const AE_ = ["uaL", "laL", "haL", "uaR", "laR", "haR"];
+function armEase(r) {
+  const X = r.aeX || (r.aeX = AE_.map(() => new T3.Quaternion())),
+    ok = !r.stiff && !r.warm && r.ms - (r.aeM ?? -9) < 3;
+  r.aeM = r.ms;
+  if (!r.fSv) return;
+  let on = 0;
+  for (let i = 0; i < 6; i++) {
+    const c = r.c[B[AE_[i]]],
+      x = X[i];
+    _tnQ.identity();
+    if (r.fOn) _tnQ.copy(r.fSv[i]).conjugate().premultiply(c);
+    if (!ok) x.copy(_tnQ);
+    else {
+      const a = x.angleTo(_tnQ);
+      x.rotateTowards(_tnQ, 0.11 + 0.22 * a);
+    }
+    if (x.w < 0.99999 && x.w > -0.99999) on = 1;
+  }
+  if (!on || !ok) return;
+  if (!r.fOn) {
+    for (let i = 0; i < 6; i++) r.fSv[i].copy(r.c[B[AE_[i]]]);
+    r.fOn = 1;
+  }
+  for (let i = 0; i < 6; i++) r.c[B[AE_[i]]].copy(X[i]).multiply(r.fSv[i]).normalize();
+}
 class Rig {
   constructor(k) {
     const a = A[k];
@@ -825,6 +853,7 @@ class Rig {
     armGuard(this);
     gripLock(this);
     foreLock(this);
+    armEase(this);
     this.fresh = sw || init ? 1 : 0;
     this.freA = sA || init ? 1 : 0;
     const ey = this.off.y - this.oyp,
