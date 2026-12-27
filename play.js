@@ -1720,7 +1720,7 @@ function clash(e) {
   e.cl = G.time - (e.clT || -9) < 4 ? (e.cl || 0) + 1 : 1;
   e.clT = G.time;
   style("Clash", 50);
-  if (e.duel && (e.cl >= 2 || air) && !DU && !(P.brk > 0) && !(e.brk > 0) && G.time - (e.duT || -99) > 6 && !(e.net && NET.mute)) duel(e);
+  if (e.duel && !e.bot && (e.cl >= 2 || air) && !DU && !(P.brk > 0) && !(e.brk > 0) && G.time - (e.duT || -99) > 6 && !(e.net && NET.mute)) duel(e);
   else if (!e.net) e.stun = Math.max(e.stun, e.duel ? 0.12 : 0.5);
 }
 // ---- slice battle: drag along each line. First through cuts, together is a parry, best aim at the end takes the big one

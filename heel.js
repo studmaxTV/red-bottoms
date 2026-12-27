@@ -682,6 +682,7 @@ MODELS["Red Bottoms"] = function () {
 MODELS["*"] = MODELS["Red Bottoms"];
 Holo.models = Object.keys(MODELS).filter(function (k) { return k !== "*"; });
 window.Holo = Holo;
+Holo.heel = function () { return MODELS["Red Bottoms"](); };
 
 /* ------------------------------------------------------------------ the same heel, built out of blocks
    Points are scattered over the real mesh once, then every picture drops them into a grid of cells: bone for the leather, red for the sole */

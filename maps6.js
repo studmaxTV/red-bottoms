@@ -230,6 +230,17 @@ const cont = (x, y, z, ax, t, o = {}) => {
   // corner posts
   if (!o.nc) for (const [a1, b1] of [[0, 0], [1, 0], [0, 1], [1, 1]]) box(x0 + a1 * (w - 0.18) - 0.01, y, z0 + b1 * (d - 0.18) - 0.01, 0.2, H_ + 0.015, 0.2, "_w", { tint: T.map((v) => v * 0.45), nc: 1, cell: 9 });
 };
+// something to walk up, in the turned corner's own numbers. b: how low it is solid. 0 is a wedge that stands on the floor, more is a gangway in the air
+const slope = (R, q, x0, x1, z0, z1, y0, y1, a, b) => {
+  const Y = (x, z) => (a === "x" ? lerp(y0, y1, (x - x0) / (x1 - x0)) : lerp(y0, y1, (z - z0) / (z1 - z0))), T = 0.14,
+    v = (x, z, h) => { const p = R(x, z); return [p[0], h, p[1]]; }, t = { tint: [0.95, 0.8, 0.85] }, C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  const up = C.map(([x, z]) => v(x, z, Y(x, z) + 0.01)), dn = C.map(([x, z]) => v(x, z, b ? Y(x, z) - T : 0));
+  q4("plank", up[3], up[2], up[1], up[0], (x1 - x0) / 2, (z1 - z0) / 2, t);
+  if (b) q4("metal", dn[0], dn[1], dn[2], dn[3], 2, 2, { tint: [0.5, 0.36, 0.42] });
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; q4("metal", dn[j], dn[i], up[i], up[j], 2, 1, { tint: RED }); }
+  const A_ = R(x0, z0), B_ = R(x1, z1), X = [A_[0], B_[0]], Z_ = [A_[1], B_[1]], ax = q % 2 ? (a === "x" ? "z" : "x") : a, i = ax === "x" ? 0 : 1, fl = A_[i] > B_[i];
+  W.ramps.push({ x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z_), z1: Math.max(...Z_), a: ax, y0: fl ? y1 : y0, y1: fl ? y0 : y1, b: b ? Math.min(y0, y1) - 0.1 : 0, ...(b ? { nr: 1 } : {}) });
+};
 // ================================================================ The Block: roofs you can live on, streets with something in them, and a city that does not stop at the last house
 // a water tower on four legs. coil: an iron spiral round it, the only place on this map that gets one
 const tank = (x, y, z, r = 1.7, o = {}) => {
@@ -388,20 +399,35 @@ MAPS.freeway = {
       const c = [1, 0, -1, 0][q], s = [0, 1, 0, -1][q], R = (x, z) => [x * c - z * s, x * s + z * c], ax = (a) => (q % 2 ? (a === "x" ? "z" : "x") : a), t = TT[q];
       const C = (x, y, z, a, k, o) => { const p = R(x, z); cont(p[0], y, p[1], ax(a), k, o); }, rr = (P, r, k, n) => ride(P.map((p) => { const v = R(p[0], p[2]); return [v[0], p[1], v[1]]; }), r, k, n);
       // a box to run through, and one across its back
-      C(8.2, 0, -10.4, "z", t[0], { open: 1 }); C(9.8, H_, -12.2, "x", t[1]);
-      // the tall stack in the corner: three high, turned as it goes up
-      C(16.2, 0, -17.6, "x", t[2]); C(18.2, 0, -12.2, "z", t[3]); C(17.6, H_, -15.4, "z", t[4]); C(16.4, H_ * 2, -17.4, "x", t[0], { open: 1 });
+      C(8.2, 0, -10.4, "z", t[0], { open: 1 }); C(8.2, H_, -12.2, "x", t[1]);
+      // both ends of the one across rest on crates
+      for (const x of [5.4, 11]) for (const y of [0, H_ / 2]) { const p = R(x, -12.2), w = H_ / 2; box(p[0] - w / 2, y, p[1] - w / 2, w, w, w, "plank", { m: 1.35 }); }
+      // the tall stack in the corner: three high, turned as it goes up, hard against the wall, every box standing on a box
+      C(17.55, 0, -19.8, "x", t[2]); C(19.8, 0, -12.2, "z", t[3]); C(18.95, H_, -17.5, "z", t[4]); C(15.8, H_, -19.8, "x", t[1], { l: 3.55 }); C(17.55, H_ * 2, -19.6, "x", t[0], { open: 1 });
       // a short one by the lane as a step, crates in front of it
       C(13.4, 0, -5.0, "x", t[3], { l: 4.6 });
-      for (const [x, y, z, w] of [[10.2, 0, -5.4, 1.2], [4.2, 0, -14.6, 1.3], [4.1, 0, -6.9, 1.1], [18.8, 0, -6.6, 1.4], [12.6, 0, -15, 1.3], [12.5, 1.3, -14.9, 0.9]]) { const p = R(x, z); box(p[0] - w / 2, y, p[1] - w / 2, w, w, w, "plank", { m: 1.3 }); }
+      for (const [x, y, z, w] of [[4.2, 0, -14.6, 1.3], [4.1, 0, -6.9, 1.1], [18.8, 0, -6.6, 1.4], [12.6, 0, -15, 1.3], [12.5, 1.3, -14.9, 0.9]]) { const p = R(x, z); box(p[0] - w / 2, y, p[1] - w / 2, w, w, w, "plank", { m: 1.3 }); }
       // what somebody sprayed on them
       if (q % 2 === 0) { const p = R(8.2 - W_ / 2, -10.4); face("graf", q ? "e" : "w", p[0], p[1], 0.35, 5.4, 2, { off: 0.02 }); } else { const p = R(13.4, -5 + W_ / 2); face("graf", q === 1 ? "w" : "e", p[0], p[1], 0.5, 4, 1.6, { off: 0.02 }); }
       // from the lane up the corner, over the stack, and out to the crane
-      for (const p of [[2.6, 1.2, -20], [6.4, 1.8, -19.6], [11, 4.4, -19.9], [18, 8.9, -20.2], [20.2, 10, -17], [20.3, 8.2, -10], [19.8, 4, -4]]) { const v = R(p[0], p[2]); CK.push([v[0], p[1], v[1]]); }
-      const l = R(19.8, -19.8); tubeq([[l[0], 0, l[1]], [l[0], 12.6, l[1]]], 0.16, "_w", { tint: IRON }, 5); const e = R(18.8, -18.8); box(e[0] - 0.7, 12.2, e[1] - 0.7, 1.4, 0.4, 1.4, "_w", { tint: [2.2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9, u: 1 }); W.halo.push([e[0], 12, e[1], [1.6, 1, 0.5]]);
+      for (const p of [[1.6, 1.3, -20], [5.6, 2.2, -19.8], [9.8, 5.2, -19.7], [13.8, 8.7, -19.6], [18, 9.6, -19.2], [19.7, 9.4, -16], [19.8, 7, -10.6], [19.9, 3.4, -5]]) { const v = R(p[0], p[2]); CK.push([v[0], p[1], v[1]]); }
+      const l = R(19.8, -19.8); tubeq([[l[0], H_ * 3, l[1]], [l[0], 12.6, l[1]]], 0.16, "_w", { tint: IRON }, 5); const e = R(18.8, -18.8); box(e[0] - 0.7, 12.2, e[1] - 0.7, 1.4, 0.4, 1.4, "_w", { tint: [2.2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9, u: 1 }); W.halo.push([e[0], 12, e[1], [1.6, 1, 0.5]]);
       const h = R(12.6, -9.2); hook(h[0], 8.6, h[1]); const g = R(5.4, -2.2); hook(g[0], 6.6, g[1]);
       // the wall: more boxes than anybody will ever come for
-      for (let i = 0; i < 6; i++) for (let y = 0; y < 3; y++) { const v = R(-18.2 + i * 7.3, -B - 1.5), k = Math.floor(sr(5)); if (y === 2 && sr() < 0.35) continue; cont(v[0] + (q % 2 ? 0 : sr(-0.2, 0.2)), y * H_, v[1], ax("x"), k, { nc: 1 }); }
+      for (let i = 0; i < 6; i++) for (let y = 0; y < 3; y++) { const v = R((i - 2.5) * L_, -B - 1.5); cont(v[0], y * H_, v[1], ax("x"), Math.floor(sr(5)), { nc: 1 }); }
+      // the high road: a ramp up the short box, a gangway from there over the lane to the next corner
+      slope(R, q, 6.9, 11.1, -5.95, -4.05, 0, H_, "x", 0); slope(R, q, 11.4, 13, -3.7, 4.65, H_, H_ * 2, "z", H_ - 0.2);
+      if (q % 2 === 0) slope(R, q, -1.1, 1.1, -10.2, -5.2, 0, 3.2, "z", 0);
+    }
+    // an iron deck round the feet of the crane: over it, under it, round it
+    {
+      const D = 5.2, y = 3.2, o = { m: 1.2, u: 1, cell: 4 };
+      for (const g of [1, -1]) { box(-D, y - 0.2, g > 0 ? D - 2 : -D, D * 2, 0.2, 2, "grate", o); box(g > 0 ? D - 2 : -D, y - 0.2, 2 - D, 2, 0.2, D * 2 - 4, "grate", o); }
+      for (const a of [1, -1]) for (const b of [1, -1]) for (const [u, v] of [[4.95, 4.95], [4.95, 1.7], [1.7, 4.95]]) box(a * u - 0.12, 0, b * v - 0.12, 0.24, y - 0.2, 0.24, "metal", { m: 1 });
+      circuit([[5.4, 4.3, 0], [5.1, 4.3, 4], [4, 4.3, 5.1], [0, 4.3, 5.4], [-4, 4.3, 5.1], [-5.1, 4.3, 4], [-5.4, 4.3, 0], [-5.1, 4.3, -4], [-4, 4.3, -5.1], [0, 4.3, -5.4], [4, 4.3, -5.1], [5.1, 4.3, -4]], { held: 1, drape: 0, n: 96 });
+      // and one line that winds up the crane to the cab
+      coil({ rx: 4.15, y0: 4.6, y1: 13.4, n: 1.75, a: 0.4 });
+      for (const [x, z] of [[4.3, 4.3], [-4.3, -4.3]]) box(x - 0.6, y, z - 0.6, 1.2, 1.2, 1.2, "plank", { m: 1.2 });
     }
     // the line round the yard: up over every corner stack, down to the floor between them, and never an end
     circuit(CK, { held: 1, drape: 0, n: 240 });
@@ -419,11 +445,11 @@ MAPS.freeway = {
     for (const [x, z, w, d, h] of [[-46, 34, 60, 12, 13], [38, -20, 12, 70, 16], [-30, -44, 70, 10, 11]]) { box(x, -1, z, w, h, d, "dark", { m: 4, nc: 1, cell: 14, tint: [0.7, 0.4, 0.45] }); for (let i = 0; i < 6; i++) { const X = x + (w > d ? (i + 0.5) * (w / 6) : 4), Z = z + (w > d ? 3 : (i + 0.5) * (d / 6)); box(X - 2, h - 1, Z - 2, 4, sr(2, 7), 4, "k_cont", { m: 2.7, nc: 1, cell: 9, tint: CT[i % 5] }); } }
     // the box that never got put down: it swings round the yard, and you can ride it
     mover(
-      (t, m) => { const a = t * TAU / 40; m.p.set(cos(a) * 10.2, 6.9 + 0.5 * sin(a * 3), sin(a) * 10.2); },
+      (t, m) => { const a = t * TAU / 40; m.p.set(cos(a) * 10.2, 8.5 + 0.4 * sin(a * 3), sin(a) * 10.2); },
       () => {
         box(-2.4, -0.3, -1.2, 4.8, 0.3, 2.4, "plank", { m: 2, u: 1 });
         for (const s of [1, -1]) { box(-2.4, 0, s * 1.2 - 0.06, 4.8, 0.5, 0.12, "k_cont", { m: 2.7, tint: CT[0] }); tubeq([[-2.4, 0.52, s * 1.2], [2.4, 0.52, s * 1.2]], 0.06, "_w", { tint: RED }, 4); for (const a of [2.2, -2.2]) tubeq([[a, 0.4, s * 1.1], [0, 4.4, 0]], 0.04, "_w", { tint: CH }, 3); }
-        tubeq([[0, 4.4, 0], [0, 8.3, 0]], 0.05, "_w", { tint: CH }, 3);
+        tubeq([[0, 4.4, 0], [0, 6.7, 0]], 0.05, "_w", { tint: CH }, 3);
       },
       { per: 40 },
     );

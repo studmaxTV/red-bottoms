@@ -1,7 +1,7 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 34,
+const VER = 35,
   DUO = () => NET.code[0] === "D",
   WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
@@ -139,6 +139,7 @@ const NET = {
     this.tm = this.full = 0;
     this.lad = null;
     this.wt = "";
+    BOTS.reset();
     this.t0 = Date.now();
     this.uns = this.room.onPeers(
       (c) => this.hear(c.peers),
@@ -173,6 +174,7 @@ const NET = {
   },
   send(t, to, d) {
     this.ev.push([++this.seq, t, to, d, Date.now()]);
+    BOTS.from(this.id(), t, to, d);
   },
   id() {
     return this.me || (this.me = ((this.room ? this.room.peers() : []).find((p) => p.sameTab) || {}).peer || "");
@@ -193,7 +195,7 @@ const NET = {
   hear(ps) {
     if (!this.room) return;
     const seen = new Set();
-    for (const p of ps) {
+    for (const p of BOTS.spread(ps)) {
       if (p.sameTab) {
         this.me = p.peer;
         continue;
@@ -201,7 +203,7 @@ const NET = {
       const q = p.presence;
       if (!q || !Array.isArray(q.s) || !Array.isArray(q.m) || !q.s.every(Number.isFinite) || q.s.length < 18) continue;
       seen.add(p.peer);
-      clockFrom(p.peer, q.t);
+      if (!p.bot) clockFrom(p.peer, q.t);
       let g = this.G.get(p.peer);
       const gi = girlI(clamp(q.m[1] | 0, 0, GIRLS.length - 1));
       const ot = clamp(q.m[5] | 0, 0, 2),
@@ -214,12 +216,13 @@ const NET = {
         g = null;
       }
       if (!g) {
-        if (state === "load" || !ONL() || this.G.size > 9) continue;
+        if (state === "load" || !ONL() || this.G.size > 15) continue;
         g = new Ghost(p.peer, gi, q.s, ot, bi, cc);
         g.lk = lk;
+        g.bot = p.bot ? 1 : 0;
         g.seq = Array.isArray(q.e) && q.e.length ? +q.e[q.e.length - 1][0] || 0 : 0;
         this.G.set(p.peer, g);
-        if (this.t0 < Date.now() - 1500) HD.feed(cleanName(q.m[0]) + " joined");
+        if (!p.bot && this.t0 < Date.now() - 1500) HD.feed(cleanName(q.m[0]) + " joined");
       }
       g.nm = cleanName(q.m[0]);
       g.tm = TEAM() ? clamp(q.g | 0, 0, 2) : 0;
@@ -248,7 +251,7 @@ const NET = {
     }
     for (const [k, g] of this.G)
       if (!seen.has(k)) {
-        HD.feed((g.nm || "Someone") + " left");
+        if (!g.bot) HD.feed((g.nm || "Someone") + " left");
         if (DU && DU.e === g) {
           DU = null;
           HD.duel(0);
@@ -484,6 +487,7 @@ const NET = {
     this.out.clear();
     if (COOP()) return this.push();
     teamTick();
+    const bt = BOTS.out();
     while (this.ev.length && (now - this.ev[0][4] > 1100 || this.ev.length > 26)) this.ev.shift();
     this.sn = (this.sn || 0) + 1;
     this.room
@@ -494,9 +498,11 @@ const NET = {
         m: [this.nm || ME.n, ME.i, this.k, this.d, this.gn, ME.o, BK.indexOf(ME.blade), ...(ME.c ? [ME.c] : [])],
         w: skinNet(),
         g: this.tm || 0,
+        ...bt,
         e: this.ev.map((e) => e.slice(0, 4)),
       })
       .catch(() => {});
+    if (BOTS.on) this.hear(this.room.peers());
     for (const g of this.G.values())
       if (g.gn > this.gn && state !== "pause") {
         this.gn = g.gn;
@@ -549,6 +555,7 @@ const NET = {
     AU.music(["music3", "music4", "music5"][this.gn % 3]);
     this.over = 0;
     respawn();
+    BOTS.fresh();
     HD.round();
   },
   round(dt) {
@@ -570,7 +577,7 @@ const NET = {
       AU.play("finish", 0.8);
       return;
     }
-    // no bots online: alone means waiting, and the moment somebody walks in the score starts fresh
+    // alone, and no bots wanted, means waiting, and the moment somebody walks in the score starts fresh
     // 2v2 starts fresh once more when the fourth one is in
     const four = TEAM() && !this.full && this.G.size > 2;
     if (four) this.full = 1;

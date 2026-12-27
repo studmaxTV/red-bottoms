@@ -345,6 +345,8 @@ function camera(dt) {
     p = P.rp;
   CAM.up.set(0, 1, 0);
   if (REPLAY.on) return REPLAY.cam(dt);
+  if (state === "theater") return THEATER.cam(dt);
+  if (state === "menu" && UI.cur === "box") return BOX.cam(dt);
   if (state === "menu" || state === "deal") {
     menuCam(dt, pt);
     return;

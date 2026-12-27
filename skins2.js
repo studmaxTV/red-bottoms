@@ -69,6 +69,15 @@ const SK_GL2 = {
   c_grey: tone_(".42,.42,.45", ".20,.20,.22", "6."),
   c_black: tone_(".020,.018,.022", ".10,.09,.11", "5."),
   c_brown: tone_(".36,.18,.08", ".16,.07,.03", "6."),
+  // ---------------------------------------------------------------- only out of a shoebox
+  patent: `float w=abs(fbm(q*vec2(26.,9.))-.5);c=mix(vec3(.012,.008,.012),vec3(.07,.05,.06),smoothstep(.03,.0,w));s=.74;N=normalize(N+vec3(0.,fbm(q*30.)-.5,0.)*.5);float u=step(N.y,-.30);c=mix(c,vec3(.80,.0,.03),u);em=vec3(1.,.85,.9)*wet(N,V)*.7+vec3(.30,.0,.01)*u;`,
+  croc: `vec2 i;float bl=smoothstep(-.03,.03,q.y);vec4 v=vor(vec2(q.x/mix(.030,.014,bl),q.y/mix(.013,.010,bl)),i);float e=smoothstep(.20,.05,v.y);c=mix(vec3(.50,.0,.05),vec3(.17,.0,.022),h1(i)*.6+.5*smoothstep(.0,.5,v.x));c=mix(c,vec3(.018,.0,.004),e);N=normalize(N-vec3(0.,v.w,v.z)*1.3);s=.46;em=vec3(1.,.5,.5)*wet(N,V)*.8*(1.-e);if(mt>.5&&dk<.5&&abs(N.y)>.9){c=vec3(1.,.66,.2);s=.78;}`,
+  satin: `float f=fbm(q*vec2(9.,22.)+vec2(t*.05,0.)+1.6*fbm(q*7.)),h=.5+.5*sin(f*26.);c=mix(vec3(.16,.0,.02),vec3(.86,.02,.08),h*h);s=.34;em=vec3(1.,.45,.5)*pow(h,8.)*.45;`,
+  quilt: `vec2 g=vec2(q.x+q.y,q.x-q.y)/.026;vec2 i=floor(g),p=fract(g)-.5;float e=max(abs(p.x),abs(p.y));c=vec3(.030,.022,.028);N=normalize(N+vec3(0.,p.x-p.y,p.x+p.y)*1.3);s=.34;float st=step(.45,e)*step(.4,fract((abs(p.x)>abs(p.y)?p.y:p.x)*9.));c=mix(c,vec3(.85,.0,.04),st);vec2 k=fract(g+.5)-.5;float sd=step(length(k),.14);c=mix(c,vec3(1.,.72,.25),sd);s=mix(s,.8,sd);em=vec3(1.,.9,.9)*wet(N,V)*.35;`,
+  gilt: `vec2 i;vec4 v=vor(q/.030+.5*vn(q*50.),i);float g=step(.34,h1(i)*.5+fbm(q*26.)*.6);c=mix(vec3(.018,.010,.014),mix(vec3(1.,.70,.22),vec3(.72,.42,.08),fbm(q*80.)),g);s=mix(.3,.8,g);float cr=smoothstep(.06,.01,v.y);c=mix(c,vec3(.10,.0,.01),cr);em=vec3(.28,.14,.02)*g*(1.-cr)+vec3(.8,.0,.03)*cr*(.4+.4*sin(t*2.));`,
+  letters: `float n=fbm(q*18.+vec2(0.,-t*.12)),e=fbm(q*46.+vec2(0.,-t*.25));c=mix(vec3(.02,.014,.014),vec3(.12,.09,.085),fbm(q*60.));s=.06;float k=smoothstep(.08,.0,abs(n-.5-.10*(e-.5)));em=vec3(2.,.45,.03)*k*(.5+.8*e)+vec3(2.2,1.2,.3)*step(.988,h1(floor((q+vec2(0.,-t*.02))/.0026)));c*=1.-k;`,
+  opal: `vec2 i;vec4 v=vor(q/.0075+.8*vn(q*70.),i);float f=max(dot(N,V),0.),n=fbm(q*14.+2.*fbm(q*8.)),h=h1(i);vec3 r=.5+.5*cos(6.283*(vec3(.0,.28,.62)+f*1.2+h*.35+n*1.8+t*.07));float on=smoothstep(.40,.62,fbm(q*24.+h*1.2+vec2(t*.03,0.)));c=mix(vec3(.018,.010,.028),r*.55,on);s=.5;em=r*on*(.25+.45*step(.7,fract(h*7.+t*.18+f)));em+=vec3(.8,.8,1.)*wet(N,V)*.5;`,
+  carat: `vec2 i;vec4 v=vor(q/.0088,i);float h=h1(i+11.);N=normalize(N+(vec3(h1(i),h1(i+3.),h1(i+7.))-.5)*1.5);float g=pow(max(dot(reflect(-V,N),normalize(vec3(-.3,.85,.4))),0.),7.),tw=step(.93,fract(h1(i+5.)+t*.20+dot(N,V))),d=step(.90,h);c=mix(mix(vec3(.62,.0,.045),vec3(.24,.0,.03),h1(i+1.)),vec3(.03,.012,.02),step(h,.26));c=mix(c,vec3(.70,.74,.86),d);c*=.55+.75*smoothstep(.0,.35,v.y);s=.62;em=vec3(1.,.35,.4)*g*.7+vec3(1.5,1.1,1.2)*tw*.8+vec3(.22,.0,.02)*(1.-d)*step(.26,h);`,
 };
 const SKINS_B = [
   { id: "tiles", n: "Slaughterhouse", t: "Hose it down and start again", g: "blood", a: 1 },
@@ -101,5 +110,13 @@ const SKINS_B = [
   { id: "c_grey", n: "Grey", t: "Ashes to ashes", g: "colour" },
   { id: "c_black", n: "Black", t: "Black crosses on black", g: "colour" },
   { id: "c_brown", n: "Brown", t: "Grave dirt", g: "colour" },
+  { id: "patent", n: "Patent", t: "Black on top, red where it touches you", g: "box", w: 20 },
+  { id: "croc", n: "Cold blooded", t: "It was still moving when they cut it", g: "box", w: 20 },
+  { id: "satin", n: "Coffin lining", t: "Soft all the way down", g: "box", a: 1, w: 20 },
+  { id: "quilt", n: "Padded cell", t: "Stitched so nobody hears", g: "box", w: 20 },
+  { id: "gilt", n: "Blood money", t: "The gold is thin, what is under it is not", g: "box", a: 1, w: 9 },
+  { id: "letters", n: "Love letters", t: "She burned every one of them", g: "box", a: 1, w: 9 },
+  { id: "opal", n: "Bad luck", t: "Never the same twice", g: "box", a: 1, w: 9 },
+  { id: "carat", n: "Till death", t: "Diamonds and rubies, off somebody's finger", g: "box", a: 1, w: 5 },
 ];
 const SK_KIND = { veins: "blood", glass: "blood", gore: "blood", bone: "horror", hellfire: "horror", scripture: "horror", thorns: "horror", sigils: "horror", verse: "horror", eyes: "horror" };

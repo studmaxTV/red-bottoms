@@ -228,6 +228,7 @@ const SGN = {
   ids: { coop: "ocw", duo: "odu", team: "otm", ffa: "omk", gun: "ogg" },
   pick(m) {
     this.m = m;
+    if ($("sg-bot")) $("sg-bot").style.visibility = /ffa|team|gun/.test(m) ? "" : "hidden";
     for (const [k, id] of Object.entries(this.ids)) { $(id).classList.toggle("on", k === m); $(id).setAttribute("aria-pressed", k === m); }
   },
   // a cursor you can see: a red block that sits on the letter you are about to type
@@ -245,7 +246,8 @@ const SGN = {
     for (const [id, t, p] of [["ocw", "Co-op", "4 players"], ["odu", "1v1", "First to 5"], ["otm", "2v2", "Teams"], ["omk", "FFA", "8 players"], ["ogg", "Gun game", "8 players"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
     $("orow").className = "sg-cards sg-box";
     const go_ = Object.assign(el("button", "big", "Pick the map"), { id: "sg-ogo", onclick: () => MPICK.open(this.m) });
-    h.append(nm, go_);
+    const bo = Object.assign(el("button", "", BOTS.label()), { id: "sg-bot", onclick: () => { BOTS.next(); bo.textContent = BOTS.label(); AU.play("tick", 0.22, 1.5); } });
+    h.append(nm, bo, go_);
     j.append(cd, jn);
     b.prepend(h, j);
     b.prepend($("orow"));

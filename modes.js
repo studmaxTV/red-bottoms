@@ -1052,6 +1052,8 @@ function clearWorld() {
   gibs.length = decals.length = parts.length = tracers.length = lights.length = rings.length = 0;
 }
 function menu() {
+  THEATER.done();
+  BOTS.reset();
   REPLAY.stop();
   EXEC.x = null;
   LIVE.on = 0;
@@ -1180,6 +1182,7 @@ function endGame(win) {
       return;
     }
   }
+  THEATER.done();
   state = "over";
   LIVE.on = 0;
   AU.rate(1);
@@ -1231,6 +1234,9 @@ function step(dt) {
     }
     if (COOP()) for (const g of NET.G.values()) g.tick(dt);
     else if (TEAM()) for (const g of NET.G.values()) if (!EN.includes(g)) g.tick(dt);
+    if (RD.mode === "brawl") BOTS.tick(dt);
+    BOX.count();
+    THEATER.rec(dt);
     updB(dt);
     updPR(dt);
     updPK(dt);
@@ -1316,6 +1322,7 @@ function frame(now) {
   if (COOP() && state === "play") sc = G.tempo || 1;
   if (state === "over") sc = 0.3;
   if (state === "menu" || state === "deal") sc = 1;
+  if (state === "theater") sc = acc = 0;
   acc = Math.min(acc + raw * sc, 0.1);
   let n = 0;
   while (acc >= H) {
@@ -1329,6 +1336,7 @@ function frame(now) {
     }
     if (state === "pause") break;
   }
+  if (state === "theater") n = THEATER.frame(raw);
   poseNow();
   P.rp.lerpVectors(P.op, P.pos, state === "play" ? clamp(acc / H, 0, 1) : 1);
   if (P.op.distanceToSquared(P.pos) > 9) P.rp.copy(P.pos);

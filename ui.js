@@ -14,7 +14,7 @@ const armsReady = Promise.resolve();
 // one cell of a weapon's skin strip
 function sheet(e, k, id) {
   const i = Math.max(0, SKINS.findIndex((s) => s.id === id));
-  e.style.background = `url("skn/${k}.webp?v=135") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
+  e.style.background = `url("skn/${k}.webp?v=137") ${(i / (SKINS.length - 1)) * 100}% 50% / ${SKINS.length * 100}% 100% no-repeat`;
 }
 function pic(e, k, sk) {
   const no = !(GUNS[k] || BLADES[k]);
@@ -35,7 +35,7 @@ function cell(k, id) {
   if (!CELLS.has(q)) {
     if (!STRIPS.has(k)) {
       const m = new Image();
-      m.src = `skn/${k}.webp?v=135`;
+      m.src = `skn/${k}.webp?v=137`;
       STRIPS.set(k, m.decode().then(() => m));
     }
     CELLS.set(
@@ -1247,7 +1247,7 @@ const ARM = {
     CAM.updateMatrixWorld();
   },
 };
-const stage = () => (UI.cur === "gal" && state === "menu" ? ARM.scene() : SC);
+const stage = () => (UI.cur === "box" && state === "menu" ? BOX.scene() : UI.cur === "gal" && state === "menu" ? ARM.scene() : SC);
 const herName = () => {
   const c = CLS[CI];
   return c.c && ME.c !== undefined ? c.cn || NONAME : ME.n;
