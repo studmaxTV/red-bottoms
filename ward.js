@@ -9,3 +9,10 @@ const wardFit = (k, i, n, r) => ((CP_BAKED[i ? k + "_" + (i + 1) : k] = r), WARD
 const wardNames = () => { for (const [k, i, n] of WARD_N) A.outfits[k] && (A.outfits[k][i] = n); };
 // what a girl wears until somebody picks something else
 const OUT0 = { ribs: 3, vesper: 2, mask: 4, riot: 3, knox: 1, spine: 4, fang: 1, ash: 1, encore: 1 };
+const out0 = (g) => OUT0[GIRLS[g].k] || 0;
+// classes that still wear the old first outfit change into the new one, once
+if (!SAVE.get("out0", 0)) {
+  for (const c of CLS) if (!c.o && !c.c) c.o = out0(c.g);
+  SAVE.set("out0", 1);
+  saveCls();
+}

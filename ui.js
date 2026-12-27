@@ -343,7 +343,7 @@ const HERS = {
 const GP = () => (typeof PLAYABLE === "function" ? PLAYABLE() : GIRLS.filter((g) => !g.m));
 function pickGirl(i) {
   const c = CLS[CI];
-  c.o = 0;
+  c.o = i < 0 ? 0 : out0(i);
   if (i < 0) {
     if (!HERS.L[-i - 1]) return MINE.open(1);
     HERS.wear(HERS.L[-i - 1]);
@@ -474,6 +474,8 @@ function outfits(c) {
           },
           i === (c.o | 0),
         ]);
+  // hers first, the one she wears by default
+  if (!own && out0(c.g) && o[out0(c.g)]) o.unshift(...o.splice(out0(c.g), 1));
   w.replaceChildren(
     ...o.map(([t, go, on]) => {
       const b = el("button", "", t);
@@ -2624,9 +2626,11 @@ function menuCam(dt, pt) {
     if (pt) $("mine").style.setProperty("--mh", $("mbr").offsetHeight + "px");
     const H_ = innerHeight,
       T = pt ? $("mwh").getBoundingClientRect().bottom + 4 : H_ * 0.03,
-      B_ = $(pt ? "mgr" : "mbr").getBoundingClientRect().top - 8,
+      B_ = pt ? $("mgr").getBoundingClientRect().top - 8 : H_ * 0.97,
       [y, h] = MINE.view(),
-      V = h / Math.max(0.2, (B_ - T) / H_);
+      V = (h * (pt ? 1 : 1.3)) / Math.max(0.2, (B_ - T) / H_);
+    // she stands in the middle of what the list and the wardrobe leave free
+    if (!pt) t[0] = SIG.mid = ($("mgr").getBoundingClientRect().right + $("mbr").getBoundingClientRect().left) / 2 / innerWidth;
     t[1] = V / 2 / Math.tan(18 * D2R);
     t[3] = y * MINE.hk - (0.5 - (T + B_) / 2 / H_) * V;
     t[2] = t[3] + 0.05;
