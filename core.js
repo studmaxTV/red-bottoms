@@ -39,14 +39,16 @@ vec3 cloth(vec3 dn,inout vec3 n){
 vec3 cg(float u,float v){return uC[int(clamp(v,0.,5.)*16.+mod(u,16.)+.5)];}
 vec3 cgn(float u,float v){return normalize(cross(cg(u,max(v+1.,2.))-cg(u,v-1.),cg(u+1.,v)-cg(u-1.,v))+vec3(0.,1e-7,0.));}
 // how far out (along o) a point of cloth at p has to be so that a leg from a to b stays under it. Beside the leg the cloth comes down like a tent. The same sum is clothNeed in cloth.js
-float over(vec3 a,vec3 b,float ra,float rb,vec3 o){
- float ha=dot(a,o),hb=dot(b,o); vec3 qa=a-o*ha,d=b-o*hb-qa; float t=clamp(-dot(qa,d)/max(dot(d,d),1e-5),0.,1.),q=length(qa+d*t),r=mix(ra,rb,t),m=mix(ha,hb,t)+(q<r*.8?sqrt(r*r-q*q):r*1.6667-q*1.3333);
+float over(vec3 a,vec3 b,float ra,float rb,vec3 o,float pa,float pb){
+ float ha=dot(a,o),hb=dot(b,o); vec3 qa=a-o*ha,d=b-o*hb-qa; ha-=pa; hb-=pb; float t=clamp(-dot(qa,d)/max(dot(d,d),1e-5),0.,1.),q=length(qa+d*t),r=mix(ra,rb,t),m=mix(ha,hb,t)+(q<r*.8?sqrt(r*r-q*q):r*1.6667-q*1.3333);
  float qe=length(qa); return max(m,ha+(qe<ra*.8?sqrt(ra*ra-qe*qe):ra*1.6667-qe*1.3333));}
 float legs(vec3 p,vec3 o,float g){
  float m=-9.;
  for(int s=0;s<2;s++){ vec3 f=vec3(s==0?1.:-1.,1.,1.); int i=s==0?8:14; mat4 A=bones[i],B=bones[i+1],F=bones[i+2];
   vec3 a=(A*vec4(uLg[0].xyz*f,1.)).xyz-p,b=(A*vec4(uLg[1].xyz*f,1.)).xyz-p,c=(A*vec4(uLg[2].xyz*f,1.)).xyz-p,d=(B*vec4(uLg[3].xyz*f,1.)).xyz-p,e=(B*vec4(uLg[4].xyz*f,1.)).xyz-p,t=(F*vec4(uLg[5].xyz*f,1.)).xyz-p,h=(F*vec4(uLg[6].xyz*f,1.)).xyz-p;
-  m=max(m,max(over(a,b,uLg[0].w+g,uLg[1].w+g,o),max(over(b,c,uLg[1].w+g,uLg[2].w+g,o),max(over(c,d,uLg[2].w+g,uLg[3].w+g,o),max(over(d,e,uLg[3].w+g,uLg[4].w+g,o),max(over(t,e,uLg[5].w+g,uLg[4].w+g,o),over(h,t,uLg[6].w+g,uLg[5].w+g,o)))))));}
+  // a short skirt has nothing to do with her feet: only what is no further from her hip than the cloth is long counts
+  float k=clo.w+.12,pb=3.*max(0.,length(b-a)-k),pc=3.*max(0.,length(c-a)-k),pd=3.*max(0.,length(d-a)-k),pe=3.*max(0.,length(e-a)-k),pt=3.*max(0.,length(t-a)-k),ph=3.*max(0.,length(h-a)-k);
+  m=max(m,max(max(over(a,b,uLg[0].w+g,uLg[1].w+g,o,0.,pb),over(b,c,uLg[1].w+g,uLg[2].w+g,o,pb,pc)),max(max(over(c,d,uLg[2].w+g,uLg[3].w+g,o,pc,pd),over(d,e,uLg[3].w+g,uLg[4].w+g,o,pd,pe)),max(over(t,e,uLg[5].w+g,uLg[4].w+g,o,pt,pe),over(h,t,uLg[6].w+g,uLg[5].w+g,o,ph,pt)))));}
  return m;}
 vec3 cage(vec3 p,inout vec3 n){
  float u0=floor(cl.x),v0=floor(cl.y),fu=cl.x-u0,fv=cl.y-v0;

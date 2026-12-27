@@ -67,20 +67,20 @@ function clothLegs(a, T) {
   });
 }
 const clBN = [0, 0, 0, 1, 1, 2, 2];
-const _clo = (ax, ay, az, bx, by, bz, ra, rb, ox, oy, oz) => {
-  const ha = ax * ox + ay * oy + az * oz, hb = bx * ox + by * oy + bz * oz, qx = ax - ox * ha, qy = ay - oy * ha, qz = az - oz * ha, dx = bx - ox * hb - qx, dy = by - oy * hb - qy, dz = bz - oz * hb - qz,
+const _clo = (ax, ay, az, bx, by, bz, ra, rb, ox, oy, oz, pa, pb) => {
+  const hA = ax * ox + ay * oy + az * oz, hB = bx * ox + by * oy + bz * oz, qx = ax - ox * hA, qy = ay - oy * hA, qz = az - oz * hA, dx = bx - ox * hB - qx, dy = by - oy * hB - qy, dz = bz - oz * hB - qz, ha = hA - pa, hb = hB - pb,
     t = clamp(-(qx * dx + qy * dy + qz * dz) / Math.max(dx * dx + dy * dy + dz * dz, 1e-5), 0, 1), q = Math.hypot(qx + dx * t, qy + dy * t, qz + dz * t), r = ra + (rb - ra) * t, e = Math.hypot(qx, qy, qz);
   return Math.max(ha + (hb - ha) * t + (q < r * 0.8 ? Math.sqrt(r * r - q * q) : r * 1.6667 - q * 1.3333), ha + (e < ra * 0.8 ? Math.sqrt(ra * ra - e * e) : ra * 1.6667 - e * 1.3333));
 };
-// L: fourteen balls (x, y, z, r), the left leg and then the right one. How far along o the point p must go to have all of them below it, with g of room
-function clothNeed(L, px, py, pz, ox, oy, oz, g) {
+// L: fourteen balls (x, y, z, r), the left leg and then the right one. How far along o the point p must go to have all of them below it, with g of room.
+// len: how much cloth there is from her hip to p. What of the leg is further from the hip than that sticks out under the hem and does not count
+const _clK = new Float64Array(14), clBO = [1, 2, 3, 4, -1, 4, 5];
+function clothNeed(L, px, py, pz, ox, oy, oz, g, len) {
   let m = -9;
+  for (let k = 0; k < 14; k++) { const a = L[k], b = L[k < 7 ? 0 : 7]; _clK[k] = 3 * Math.max(0, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) - len - 0.12); }
   for (let k = 0; k < 14; k++) {
-    let a = L[k], b = L[k + 1];
-    if (k % 7 === 4) [a, b] = [b, a];
-    else if (k % 7 === 6) b = L[k - 1];
-    else if (k % 7 === 5) continue;
-    m = Math.max(m, _clo(a.x - px, a.y - py, a.z - pz, b.x - px, b.y - py, b.z - pz, a.w + g, b.w + g, ox, oy, oz));
+    const f = clBO[k % 7], q = k - (k % 7) + f, a = L[k], b = L[q];
+    if (f > 0) m = Math.max(m, _clo(a.x - px, a.y - py, a.z - pz, b.x - px, b.y - py, b.z - pz, a.w + g, b.w + g, ox, oy, oz, _clK[k], _clK[q]));
   }
   return m;
 }
@@ -119,7 +119,7 @@ function clothSit(a, T, on, AT, R) {
     const j = i * 3, C = cageAt(R, AT[j], AT[j + 1]), d = [P_[j] - C.q[0], P_[j + 1] - C.q[1], P_[j + 2] - C.q[2]], m = g.lay ? g.lay[i] / 1000 : 0.012, { N, T: U, D } = C;
     S_[j] = dot(N, d, 0, 1); S_[j + 1] = dot(U, d, 0, 1); S_[j + 2] = dot(D, d, 0, 1);
     M_[j] = dot(N, Q_, j, 1 / 127); M_[j + 1] = dot(U, Q_, j, 1 / 127); M_[j + 2] = dot(D, Q_, j, 1 / 127);
-    O[i * 4] = clamp(clothNeed(L, P_[j], P_[j + 1], P_[j + 2], N[0], N[1], N[2], m), 0, clTight); O[i * 4 + 1] = m; O[i * 4 + 2] = sst(clamp(AT[j + 1] / 0.6, 0, 1));
+    O[i * 4] = clamp(clothNeed(L, P_[j], P_[j + 1], P_[j + 2], N[0], N[1], N[2], m, lg[0].y - P_[j + 1]), 0, clTight); O[i * 4 + 1] = m; O[i * 4 + 3] = lg[0].y - P_[j + 1]; O[i * 4 + 2] = sst(clamp(AT[j + 1] / 0.6, 0, 1));
   }
   for (const [k, v, w] of [["clo", O, 4], ["cla", S_, 3], ["cln", M_, 3]]) g.setAttribute(k, new T3.BufferAttribute(v, w));
   return lg;
@@ -188,7 +188,7 @@ function clothNet(a) {
   }
   if (on[1]) for (let v = 0; v < clHR; v++) for (let u = 0; u < clHN; u++) om[cl0 + v * clHN + u] = lerp(26, 6.2, v / (clHR - 1));
   const e = new Float32Array(cl0), LL = clLegs(LG);
-  for (let j = 0; j < cl0; j++) e[j] = clamp(clothNeed(LL, R[j * 3], R[j * 3 + 1], R[j * 3 + 2], O[j * 3], 0, O[j * 3 + 2], 0.012), 0, clTight);
+  for (let j = 0; j < cl0; j++) e[j] = clamp(clothNeed(LL, R[j * 3], R[j * 3 + 1], R[j * 3 + 2], O[j * 3], 0, O[j * 3 + 2], 0.012, LG[0].y - R[j * 3 + 1]), 0, clTight);
   return (a.cl = { LG, e, on, rh, R, O, BB, BV, live, clr, dl, om, len: [top[0] - lo[0], top[1] - lo[1]] });
 }
 function clothOn(r) {
@@ -343,7 +343,7 @@ function clothTick(r, dt, pos, q) {
           if (io < -0.004) { const q_ = -0.004 - io; x += O[i] * q_; y += O[i + 1] * q_; z += O[i + 2] * q_; }
         } else if (s === n) {
           // over her legs, and what that takes in length comes up from the hem
-          const q_ = Math.min(0.4, clothNeed(_clL, x, y, z, O[i], O[i + 1], O[i + 2], 0.012) - N.e[j]);
+          const q_ = Math.min(0.4, clothNeed(_clL, x, y, z, O[i], O[i + 1], O[i + 2], 0.012, (N.LG[0].y - N.R[i + 1]) * sc) - N.e[j]);
           if (q_ > 0) {
             x += O[i] * q_; y += O[i + 1] * q_; z += O[i + 2] * q_;
             dx = x - X[p]; dy = y - X[p + 1]; dz = z - X[p + 2]; l = Math.hypot(dx, dy, dz) || 1e-6;
