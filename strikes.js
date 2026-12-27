@@ -303,76 +303,220 @@ POSE.pound = (r, t) => {
   r.limb(B.uaL, B.laL, [0.4, 0.92, 0.12], [-0.16, 1, 0.2]);
 };
 // ---------------------------------------------------------------- the morning star: a ball on a chain is a ball on a chain
-const FLAIL = { g: null, y: 0.43, m: 0.7 };
-function flailParts(mesh) {
-  if (!FLAIL.g) {
-    const g = mesh.geometry, p = g.attributes.position.array, ix = g.index.array, S = [[], [], []];
-    for (let i = 0; i < ix.length; i += 3) {
-      const y = Math.min(p[ix[i] * 3 + 1], p[ix[i + 1] * 3 + 1], p[ix[i + 2] * 3 + 1]);
-      S[y > FLAIL.m ? 2 : y > FLAIL.y ? 1 : 0].push(ix[i], ix[i + 1], ix[i + 2]);
-    }
-    FLAIL.g = S.map((l) => {
-      const q = new T3.BufferGeometry();
-      for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
-      q.setIndex(l);
-      return q;
-    });
+// A handle, five short pieces of chain and the ball. They live in a space that travels with her but does not turn, so a dash pulls them back without
+// tearing at them. Four small steps for every picture, and the end of the handle moves smoothly through them too.
+const FLAIL = { g: null, y: 0.43, m: 0.7, n: 5 };
+function flailCut(g) {
+  const p = g.attributes.position.array, ix = g.index.array, H_ = [], C_ = [], Q_ = [];
+  for (let i = 0; i < ix.length; i += 3) {
+    const y = Math.min(p[ix[i] * 3 + 1], p[ix[i + 1] * 3 + 1], p[ix[i + 2] * 3 + 1]);
+    (y > FLAIL.m ? Q_ : y > FLAIL.y ? C_ : H_).push(ix[i], ix[i + 1], ix[i + 2]);
   }
-  const mk = (i) => { const m = new T3.Mesh(FLAIL.g[i], mesh.material); m.frustumCulled = false; return m; },
-    A_ = new T3.Group(), B_ = new T3.Group(), c = mk(1), b = mk(2);
+  // whole links stay whole: triangles that share a corner belong together
+  const n = p.length / 3, up = new Int32Array(n), at = new Map(), f = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < n; i++) up[i] = i;
+  for (const i of C_) { const k = Math.round(p[i * 3] * 1e4) + "," + Math.round(p[i * 3 + 1] * 1e4) + "," + Math.round(p[i * 3 + 2] * 1e4); at.has(k) ? (up[f(i)] = f(at.get(k))) : at.set(k, i); }
+  for (let i = 0; i < C_.length; i += 3) (up[f(C_[i])] = f(C_[i + 1])), (up[f(C_[i + 1])] = f(C_[i + 2]));
+  const lo = {}, hi = {};
+  for (const i of C_) { const r = f(i), y = p[i * 3 + 1]; lo[r] = Math.min(lo[r] ?? 9, y); hi[r] = Math.max(hi[r] ?? -9, y); }
+  const S = Array.from({ length: FLAIL.n }, () => []), L = (FLAIL.m - FLAIL.y) / FLAIL.n;
+  for (let i = 0; i < C_.length; i += 3) { const r = f(C_[i]); S[clamp(Math.floor(((lo[r] + hi[r]) / 2 - FLAIL.y) / L), 0, FLAIL.n - 1)].push(C_[i], C_[i + 1], C_[i + 2]); }
+  // the chain is modelled hanging in a bow: where its joints are (y and z), and from each to the next
+  const mid = (l, k) => { let a = 9, b = -9; for (const i of l) (a = Math.min(a, p[i * 3 + k])), (b = Math.max(b, p[i * 3 + k])); return [(a + b) / 2, (b - a) / 2]; };
+  const M_ = S.map((l) => [mid(l, 1)[0], mid(l, 2)[0]]), J = [[FLAIL.y, M_[0][1]]];
+  for (let i = 1; i < FLAIL.n; i++) J.push([(M_[i - 1][0] + M_[i][0]) / 2, (M_[i - 1][1] + M_[i][1]) / 2]);
+  const e = mid(S[FLAIL.n - 1], 1), z = mid(S[FLAIL.n - 1], 2);
+  J.push([e[0] + e[1] * 0.8, z[0] + z[1] * 0.75], [mid(Q_, 1)[0], mid(Q_, 2)[0]]);
+  FLAIL.J = J;
+  FLAIL.l = J.slice(1).map((q, i) => Math.hypot(q[0] - J[i][0], q[1] - J[i][1]));
+  FLAIL.r = mid(Q_, 1)[1];
+  FLAIL.g = [H_, ...S, Q_].map((l) => {
+    const q = new T3.BufferGeometry();
+    for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+    q.setIndex(l);
+    return q;
+  });
+}
+function flailParts(r, mesh) {
+  if (!FLAIL.g) flailCut(mesh.geometry);
   mesh.geometry = FLAIL.g[0];
-  A_.position.y = FLAIL.y;
-  c.position.y = -FLAIL.y;
-  B_.position.y = FLAIL.m - FLAIL.y;
-  b.position.y = -FLAIL.m;
-  A_.add(c, B_);
-  B_.add(b);
-  mesh.add(A_);
-  return { A: A_, B: B_, p: [V3(), V3()], v: [V3(), V3()], t: -1 };
+  const G_ = [], N = FLAIL.n;
+  // straight under her, not inside the handle: then every one of them is blended between two pictures like the rest of her
+  for (let i = 0; i <= N; i++) {
+    const g = new T3.Group(), m = new T3.Mesh(FLAIL.g[i + 1], mesh.material);
+    m.frustumCulled = false;
+    // turned so that it points straight up from its joint
+    const J = FLAIL.J, a = Math.atan2(J[i + 1][1] - J[i][1], J[i + 1][0] - J[i][0]);
+    m.quaternion.setFromAxisAngle(IX_, -a);
+    m.position.set(0, -J[i][0], -J[i][1]).applyQuaternion(m.quaternion);
+    g.add(m);
+    r.root.add(g);
+    G_.push(g);
+  }
+  const V = () => Array.from({ length: N + 2 }, () => V3());
+  return { s: mesh, G: G_, p: V(), v: V(), o: V(), t: -1, a: V3(), w: 0, g: V3(0, -1, 0), d1: V3(0, -1, 0), d2: V3(0, -1, 0), b: V3(0, 1, 0), rp: V3(), rv: V3(), ra: V3(), h: [] };
 }
-// the ball lies on the floor and goes round her, not through
-const _mfo = V3(), _mfh = V3();
-function flailOut(r, p, q) {
-  const f = r.root.position.y + q * 0.8;
-  if (r.gr && p.y < f) p.y = f;
-  _mfo.copy(r.p[0]).applyMatrix4(r.root.matrix);
-  _mfh.copy(r.p[B.head]).applyMatrix4(r.root.matrix);
-  const l = _mfh.sub(_mfo).lengthSq() || 1, t = clamp(((p.x - _mfo.x) * _mfh.x + (p.y - _mfo.y) * _mfh.y + (p.z - _mfo.z) * _mfh.z) / l, 0, 1);
-  _mfo.addScaledVector(_mfh, t);
-  const x = p.x - _mfo.x, y = p.y - _mfo.y, z = p.z - _mfo.z, d = Math.hypot(x, y, z) || 1, R = q * 0.8 + 0.17;
-  if (d < R) p.set(_mfo.x + (x / d) * R, _mfo.y + (y / d) * R, _mfo.z + (z / d) * R);
+// the handle leads the ball, so it may not twitch: whatever moved it (the cut, her own body in the way, the floor), it turns like something heavy
+function flailLead(r, b) {
+  const L = r.fl8 || (r.fl8 = { d: V3(), q: new T3.Quaternion(), i: new T3.Quaternion(), ms: -9 });
+  if (r.ms - L.ms < 3) {
+    L.q.setFromUnitVectors(L.d, _fN.copy(b).normalize());
+    const a = 2 * Math.acos(clamp(L.q.w, -1, 1));
+    b.copy(L.d).applyQuaternion(L.i.identity().slerp(L.q, Math.min(0.62, 0.47 / Math.max(a, 1e-4)))).normalize();
+  }
+  L.d.copy(b);
+  L.ms = r.ms;
 }
-const _mfa = V3(), _mfb = V3(), _mfd = V3(), _mfq = new T3.Quaternion(), _mfq2 = new T3.Quaternion();
+// a direction goes a part of the way to another one, round and not through
+function flailTurn(d, to, e) {
+  _fN.crossVectors(d, to);
+  const l = _fN.length(), a = Math.atan2(l, d.dot(to));
+  if (l > 1e-5) d.applyAxisAngle(_fN.multiplyScalar(1 / l), a * e).normalize();
+}
+const flailOff = (r) => { for (const g of r.flx.G) r.root.remove(g); r.flx = null; };
+// shown exactly when the handle is
+const flailShow = (r) => { const on = r.flx.s === r.sw && r.sw.visible; for (const g of r.flx.G) g.visible = on; };
+const _fA = V3(), _fB = V3(), _fC = V3(), _fD = V3(), _fE = V3(), _fO = V3(), _fT = V3(), _fN = V3(), _fI = new T3.Quaternion(), _fR = new T3.Quaternion(), _fX = new T3.Quaternion();
+// v, in her own space: out of her trunk and clothes, her head and her legs. rad: how fat the thing is
+function flailClear(r, v, rad) {
+  let hit = 0;
+  const U = r.U;
+  if (bodyOut(r, v, rad + 0.015, _fO) > 0) (v.add(_fO), (hit = 1));
+  _fN.copy(r.p[B.head]).addScaledVector(_fO.set(0, 1, 0).applyQuaternion(r.c[B.head]), 0.09 * U);
+  _fO.subVectors(v, _fN);
+  let d = _fO.length();
+  if (d < rad + 0.13 * U && d > 1e-4) (v.addScaledVector(_fO, (rad + 0.13 * U) / d - 1), (hit = 1));
+  for (const [a, b, q] of [[B.ulL, B.llL, 0.085], [B.ulR, B.llR, 0.085], [B.llL, B.ftL, 0.055], [B.llR, B.ftR, 0.055]]) {
+    _fN.subVectors(r.p[b], r.p[a]);
+    const t = clamp(_fO.subVectors(v, r.p[a]).dot(_fN) / (_fN.lengthSq() || 1), 0, 1);
+    _fO.subVectors(v, _fN.multiplyScalar(t).add(r.p[a]));
+    d = _fO.length();
+    const R = rad + q * U;
+    if (d < R && d > 1e-4) (v.addScaledVector(_fO, R / d - 1), (hit = 1));
+  }
+  return hit;
+}
 function flailTick(r) {
   const s = r.sw;
-  if (!s || r.swk !== "flail" || !s.visible) return;
-  const f = s.fl_ || (s.fl_ = flailParts(s)), now = G.time, dt = clamp(now - f.t, 0, 0.05), first = f.t < 0 || now - f.t > 0.4;
-  f.t = now;
-  r.root.updateMatrix();
-  const k = s.scale.y * r.root.scale.x, w = _mfq.copy(r.root.quaternion).multiply(s.quaternion), L = [(FLAIL.m - FLAIL.y) * k, 0.26 * k];
-  _mfa.set(0, FLAIL.y, 0).multiply(s.scale).applyQuaternion(s.quaternion).add(s.position).applyMatrix4(r.root.matrix);
-  if (first) { _mfd.set(0, -1, 0); f.p[0].copy(_mfa).addScaledVector(_mfd, L[0]); f.p[1].copy(f.p[0]).addScaledVector(_mfd, L[1]); f.v[0].set(0, 0, 0); f.v[1].set(0, 0, 0); }
-  // on her back it lies still, strapped down
-  const rest = 1 - sst(clamp((r.dk || 0) * 1.6, 0, 1)), n = 3, h = dt / n;
-  if (h > 0) for (let j = 0; j < n; j++) {
-    let top = _mfa;
-    for (let i = 0; i < 2; i++) {
-      const p = f.p[i], v = f.v[i];
-      v.y -= 24 * h;
-      v.multiplyScalar(Math.exp(-1.5 * h));
-      _mfb.copy(p).addScaledVector(v, h);
-      _mfd.subVectors(_mfb, top).normalize();
-      _mfb.copy(top).addScaledVector(_mfd, L[i]);
-      if (i) flailOut(r, _mfb, 0.22 * k);
-      v.subVectors(_mfb, p).multiplyScalar(1 / h);
-      if (v.lengthSq() > 1600) v.setLength(40);
-      p.copy(_mfb);
-      top = p;
-    }
+  if (r.flx && r.flx.s !== s) flailOff(r);
+  if (!s || r.swk !== "flail") return;
+  if (!r.flx) r.flx = flailParts(r, s);
+  flailShow(r);
+  if (!s.visible) return void (r.flx.t = -1);
+  const f = r.flx, now = G.time, gap = now - f.t, dt = clamp(gap, 0, 0.05), N = FLAIL.n, S = r.root.scale.x, k = s.scale.y * S, P_ = f.p, V_ = f.v;
+  if (gap === 0) return;
+  const Q = _fI.copy(r.root.quaternion), iQ = _fR.copy(Q).conjugate();
+  const len = (i) => FLAIL.l[i - 1] * k, Lb = len(N + 1), rb = FLAIL.r * 0.86 * k;
+  let Lc = 0;
+  for (let i = 1; i <= N; i++) Lc += len(i);
+  const Ls = Lc / N;
+  // the end of the handle, seen from where she is
+  const tip = _fA.set(0, FLAIL.y, FLAIL.J[0][1]).multiply(s.scale).applyQuaternion(s.quaternion).add(s.position).multiplyScalar(S).applyQuaternion(Q);
+  const root = r.root.position;
+  if (f.t < 0 || gap > 0.3 || gap < 0) {
+    f.a.copy(tip);
+    f.b.set(0, 1, 0).applyQuaternion(s.quaternion).applyQuaternion(Q);
+    for (let i = 0; i < P_.length; i++) (P_[i].copy(tip), (P_[i].y -= Math.min(i, N) * Ls + (i > N ? Lb : 0)), V_[i].set(0, 0, 0));
+    f.rp.copy(root);
+    f.rv.set(0, 0, 0);
+    f.ra.set(0, 0, 0);
+    f.w = 0;
+    f.h.length = 0;
+    for (const g of f.G) g.d_ = null;
   }
-  _mfq2.copy(w).conjugate();
-  _mfd.subVectors(f.p[0], _mfa).applyQuaternion(_mfq2).normalize().lerp(Y_, rest).normalize();
-  f.A.quaternion.setFromUnitVectors(Y_, _mfd);
-  _mfd.subVectors(f.p[1], f.p[0]).applyQuaternion(_mfq2).applyQuaternion(_mfq.copy(f.A.quaternion).conjugate()).normalize().lerp(Y_, rest).normalize();
-  f.B.quaternion.setFromUnitVectors(Y_, _mfd);
+  f.t = now;
+  // how she travels: she is pushed one way, the ball stays behind. Never more than it can take, a dash is not an explosion
+  _fB.subVectors(root, f.rp).multiplyScalar(1 / dt);
+  if (_fB.lengthSq() > 2500) _fB.copy(f.rv);
+  f.rp.copy(root);
+  _fC.subVectors(_fB, f.rv).multiplyScalar(1 / dt).clampLength(0, 130);
+  f.ra.lerp(_fC, 1 - Math.exp(-dt * 30));
+  f.rv.copy(_fB);
+  _fB.clampLength(0, 15);
+  const swing = /^cut/.test(r.tagA) || r.tag === "bones" || r.tag === "s9", w0 = f.w;
+  f.w += (((swing ? 1 : 0) - f.w) * (1 - Math.exp(-dt * (swing ? 11 : 5))));
+  if (f.w < 0.003) f.w = 0;
+  if (!w0 || f.w < 0.03) (f.g.subVectors(P_[N + 1], P_[0]).normalize(), f.d1.copy(f.g), f.d2.copy(f.g));
+  const bl = _fD.set(0, 1, 0).applyQuaternion(s.quaternion).applyQuaternion(Q), R_ = N * Ls + Lb;
+  const n = Math.max(1, Math.round(dt * 240)), h = dt / n, w = f.w;
+  for (let j = 1; j <= n; j++) {
+    _fT.lerpVectors(f.a, tip, j / n);
+    for (let i = 1; i <= N + 1; i++) {
+      const p = P_[i], v = V_[i], b = i > N;
+      f.o[i].copy(p);
+      v.y -= 22 * h * (1 - 0.8 * w);
+      v.addScaledVector(f.ra, -0.32 * h * (1 - 0.7 * w));
+      // the air holds it back as well
+      const q = 1 - Math.exp(-(b ? 1.7 : 5) * h);
+      v.x += (-_fB.x * 0.42 * (1 - w) - v.x) * q;
+      v.y += (-_fB.y * 0.17 * (1 - w) - v.y) * q;
+      v.z += (-_fB.z * 0.42 * (1 - w) - v.z) * q;
+    }
+    if (w > 0) {
+      // in a cut the ball is thrown: it comes after the handle on one wide line of its own, picks up speed and loses it again, and carries that into the next cut
+      _fE.lerpVectors(f.b, bl, j / n);
+      for (const d of [f.d1, f.d2, f.g]) flailTurn(d, _fE, 1 - Math.exp(-h / 0.017)), _fE.copy(d);
+      for (let i = 1; i <= N + 1; i++) {
+        const u = i > N ? 1 : (i * Ls) / R_;
+        // the chain follows in a bow from the handle to the ball
+        _fN.copy(bl).multiplyScalar(0.55 * (1 - u)).addScaledVector(f.g, 0.45 + 0.55 * u).normalize().multiplyScalar(u * R_ * 0.985).add(_fT);
+        const e = 1 - Math.exp(-h * 70 * w * w);
+        _fN.sub(P_[i]);
+        V_[i].lerp(_fN.multiplyScalar(60), e);
+      }
+    }
+    for (let i = 1; i <= N + 1; i++) P_[i].addScaledVector(V_[i].clampLength(0, 26 + 20 * w), h);
+    P_[0].copy(_fT);
+    for (let q = 0; q < 7; q++) {
+      for (let i = 1; i <= N + 1; i++) {
+        const a = P_[i - 1], b = P_[i];
+        _fN.subVectors(b, a);
+        const l = _fN.length() || 1e-6, d = (l - len(i)) / l, wa = i === 1 ? 0 : 1, wb = i > N ? 0.12 : 1;
+        a.addScaledVector(_fN, (d * wa) / (wa + wb));
+        b.addScaledVector(_fN, (-d * wb) / (wa + wb));
+      }
+      if (q === 2 || q === 6) for (let i = 2; i <= N + 1; i++) {
+        const b = i > N;
+        if (r.gr && P_[i].y < (b ? rb : 0.02)) P_[i].y = b ? rb : 0.02;
+        _fE.copy(P_[i]).applyQuaternion(iQ).multiplyScalar(1 / S);
+        if (flailClear(r, _fE, (b ? rb : 0.014 * k) / S)) P_[i].copy(_fE.multiplyScalar(S).applyQuaternion(Q));
+      }
+    }
+    // whatever is left goes into the direction, never into the length
+    for (let i = 1; i <= N + 1; i++) {
+      _fN.subVectors(P_[i], P_[i - 1]);
+      P_[i].copy(P_[i - 1]).addScaledVector(_fN, len(i) / (_fN.length() || 1));
+      _fN.subVectors(P_[i], f.o[i]).multiplyScalar(1 / h);
+      // pushed out of her is not thrown away from her
+      const l = V_[i].length() + 3;
+      V_[i].copy(_fN).clampLength(0, Math.min(26 + 20 * w, l * 1.15));
+    }
+    V_[0].subVectors(tip, f.a).multiplyScalar(1 / dt);
+  }
+  f.a.copy(tip);
+  f.b.copy(bl);
+  // back into her own space. Each piece turns the short way from how it lay before, so it never spins about itself
+  for (let i = 0; i <= N; i++) {
+    const g = f.G[i];
+    g.position.copy(P_[i]).applyQuaternion(iQ).multiplyScalar(1 / S);
+    _fN.subVectors(P_[i + 1], P_[i]).normalize();
+    if (!g.d_) (g.d_ = V3(0, 1, 0)), (g.q_ = new T3.Quaternion());
+    g.q_.premultiply(_fX.setFromUnitVectors(g.d_, _fN)).normalize();
+    g.d_.copy(_fN);
+    g.quaternion.copy(iQ).multiply(g.q_);
+    g.scale.copy(s.scale);
+  }
+  // the air behind the ball
+  const H_ = f.h;
+  if (swing && w > 0.35) {
+    _fN.subVectors(P_[N + 1], P_[N]).normalize();
+    const c = V3().copy(P_[N + 1]).add(root);
+    H_.unshift([c.clone().addScaledVector(_fN, -rb * 0.75), c.addScaledVector(_fN, rb * 0.85), now]);
+  }
+  while (H_.length && now - H_[H_.length - 1][2] > 0.17) H_.pop();
+  for (let i = 0; i < H_.length - 1; i++) {
+    const a = Math.max(0, 1 - (now - H_[i][2]) / 0.17) * (r === RG && fpv() ? 0.4 : 1);
+    QA.add(H_[i][0], H_[i][1], H_[i + 1][1], H_[i + 1][0], a * 0.42, 0.17 * a, 0.2 * a);
+    beam(QO, H_[i][1], H_[i + 1][1], 0.018, 0.01, 0, 0.01);
+  }
 }

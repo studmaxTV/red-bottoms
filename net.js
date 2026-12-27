@@ -1084,7 +1084,7 @@ class Ghost extends Human {
     if (st === 12) railWep(r, clamp(s[17] | 0, 0, RTK.length - 1), clamp(u, 0, 1));
     if (this.fid) idleWep(r, this.fid);
     wind(r, st === 5 || st === 7 || st === 12 ? 0.7 : clamp((Math.hypot(sp, vy) - 13) / 12, 0, 0.8) * (st ? 1 : 0.6));
-    trail(r, sl || st === 9, [1, 0.1, 0.2]);
+    trail(r, r.swk !== "flail" && (sl || st === 9), [1, 0.1, 0.2]);
     this.gu();
     // their shots, drawn from their gun
     let n = s[14] - this.shot;

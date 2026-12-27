@@ -388,7 +388,7 @@ function placeWeapons(rig, ay, az, sl, block, relax) {
   rig.dT = G.time;
   // the hooks go home with a hiss
   if (rig.swk === "mhook" && rig.dk >= 1 && !out && rig.sw.visible && dt > 0) AU.play(snd("b_mhook", "sheath"), 0.42, rnd(0.94, 1.06), rig === RG ? null : rig.root.position);
-  rig.dk = clamp((rig.dk || 0) + (out ? dt / (rig.slow ? 0.42 : 0.07) : -dt / 0.44), 0, 1);
+  rig.dk = clamp((rig.dk || 0) + (out ? dt / (rig.slow ? 0.42 : rig.swk === "flail" ? 0.13 : 0.07) : -dt / 0.44), 0, 1);
   if (rig === RG && fpv()) rig.dk = out ? 1 : 0;
   rig.cmv = lerp(rig.cmv || 0, clamp(((rig.sp || 0) - 4) / 9, 0, 1), 1 - Math.exp(-dt * 7));
   const S_ = rig.sg || (rig.sg = { a: 0, b: 0, va: 0, vb: 0, p: V3().setScalar(NaN), v: V3() });
@@ -4160,6 +4160,7 @@ function animP(dt, w, sp) {
   } else if (sl && sl.t < 0) {
     r.tagA = "draw";
     if (TOSS[r.swk]) tossArms(r, (r.tossV = clamp(1 + sl.t / TOSS[r.swk], 0, 1)));
+    else if (r.swk === "flail") (reach(r, 0.34 * ramp(sl.t, -0.12, 0), 0), r.blade.set(-0.3, 0.85, -0.45).normalize()); // up beside her shoulder and straight on into the swing
     else if (GRIP[r.swk]) reach(r, ramp(sl.t, -0.1, -0.01), 0); // takes it, and brings it round to the front with her
     else reach(r, 0.62 * (1 - sst(clamp((sl.t + 0.15) / 0.1, 0, 1))), ME.two);
   } else if (sl) {
@@ -4311,7 +4312,7 @@ function animP(dt, w, sp) {
     );
   }
   if (hl >= 0) heelTrail(r, hl);
-  trail(r, (sl && sl.n !== 6 && sl.t < sl.d * 0.8) || (p.sigA && (p.sigA.k === "ribs" || (p.sigA.ph && p.sigA.k !== "riot" && p.sigA.k !== "spine"))), [1, 0.4, 0.5]);
+  trail(r, r.swk !== "flail" && ((sl && sl.n !== 6 && sl.t < sl.d * 0.8) || (p.sigA && (p.sigA.k === "ribs" || (p.sigA.ph && p.sigA.k !== "riot" && p.sigA.k !== "spine")))), [1, 0.4, 0.5]);
   deck(r, dt, fp);
   tailP(dt);
   const ra = p.rage > 0 ? 0.35 + 0.2 * Math.sin(G.time * 20) : 0,

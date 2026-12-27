@@ -14,7 +14,7 @@ const CARRY = {
   chainsaw: { a: 44, g: 0.3, s: 1.12, o: 0.1 },
   gscythe: { a: 34, g: -0.12, s: 0.92, o: 0.035, up: 1 },
   bonesaw: { a: 40, g: 0.28, s: 1, o: 0.03 },
-  flail: { a: 40, g: 0.3, s: 1.1, o: 0.17 },
+  flail: { a: 40, g: 0.3, s: 1.1, o: 0.07 },
   nailbat: { a: 42, g: 0.3, s: 1.22, o: 0.12 },
   tomb: { a: 24, g: 0.24, s: 1.02, o: 0.1 },
   rapier: { a: 40, g: 0.32, s: 1, o: 0.06 },

@@ -583,6 +583,7 @@ class Rig {
       um = g_.updateMatrixWorld;
     g_.updateMatrixWorld = function (f) {
       me.between();
+      if (me.flx) flailShow(me);
       um.call(this, f);
     };
     this.rt = 0;

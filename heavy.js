@@ -295,6 +295,7 @@ function gripLock(r) {
     b.x *= k; b.z *= k;
   }
   tailOut(r, H_, b, w);
+  if (r.swk === "flail") flailLead(r, b);
   const u = B.uaL, l = u + 1, S = _hvS.subVectors(h[u], h[B.chest]).applyQuaternion(c[B.chest]), a = r.len[u], e = r.len[l] + r.len[l + 1] * 0.85, R = (a + e) * 0.985;
   // slide along the handle until it is in reach
   let d = G_.l0 * U, best = 1e9;
