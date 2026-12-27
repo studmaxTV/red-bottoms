@@ -532,11 +532,13 @@ function edges() {
     if (l && l.ax === s.ax && Math.abs(l.y - s.y) < 0.05 && Math.abs(l.c - s.c) < 0.12 && s.a < l.b + 0.16) l.b = Math.max(l.b, s.b);
     else O.push({ ...s });
   }
+  const cars = W.col.filter((b) => b.t === "car");
   const put = (a, b) => {
     // do not double up on a rail somebody already drew there
     const m = V3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
     if (W.rails.some((r) => !r.edge && r.p.length === 2 && Math.abs(r.p[0].y - a[1]) < 0.6 && railNear(r, m)[0] < 0.6)) return;
-    tubeq([a, b], 0.05, "_w", { tint: [0.85, 0.1, 0.13] }, 3);
+    // the edge of a car can be ridden too, but nobody draws a red frame round a car
+    if (!cars.some((c) => m.x > c.x0 - 0.1 && m.x < c.x1 + 0.1 && m.z > c.z0 - 0.1 && m.z < c.z1 + 0.1 && Math.abs(m.y - c.y1) < 0.3)) tubeq([a, b], 0.05, "_w", { tint: [0.85, 0.1, 0.13] }, 3);
     rail([a, b]);
     W.rails[W.rails.length - 1].edge = 1;
   };
@@ -546,7 +548,7 @@ function edges() {
     if (r.a === "c") {
       // the gutter of a pointed roof goes all the way round
       const P = [];
-      for (let i = 0; i <= r.n; i++) { const a = ((i % r.n) / r.n) * 6.2832; P.push([r.cx + Math.cos(a) * r.R, r.y0 + 0.06, r.cz + Math.sin(a) * r.R]); }
+      for (let i = 0; i <= r.n; i++) { const a = ((i % r.n) / r.n) * 6.2832 + (r.n === 4 ? 0.7854 : 0); P.push([r.cx + Math.cos(a) * r.R, r.y0 + 0.06, r.cz + Math.sin(a) * r.R]); }
       const m = V3((P[0][0] + P[1][0]) / 2, P[0][1], (P[0][2] + P[1][2]) / 2);
       if (r.R < 1.8 || r.y0 > W.top - 2 || W.rails.some((q) => Math.abs(q.p[0].y - m.y) < 0.8 && railNear(q, m)[0] < 0.7)) continue;
       tubeq(P, 0.05, "_w", { tint: [0.85, 0.1, 0.13] }, 3);

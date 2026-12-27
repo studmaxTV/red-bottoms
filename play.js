@@ -872,6 +872,28 @@ function hurtP(d, from, o = {}) {
   }
   return true;
 }
+// behind a border wall or inside something solid, and nothing she does gets her out: back to where she last stood in the open
+const SAFE = { t: 0, bad: 0, map: "", p: V3() };
+function rescue(dt) {
+  const p = P.pos, B = W.b;
+  if (SAFE.map !== W.map) (SAFE.map = W.map), (SAFE.bad = 0), SAFE.p.set(W.M.spawn[0], 3, W.M.spawn[1]);
+  if (!P.alive || P.rail || P.grab || DU || !B) return void (SAFE.bad = 0);
+  const inn = (r) => near(p.x, p.z).some((b) => p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r && p.y + 1.2 > b.y0 && p.y + 0.5 < b.y1),
+    out = !(p.x > B[0] && p.x < B[1] && p.z > B[2] && p.z < B[3]);
+  // a slot: walls on both sides of her, too narrow to be a place
+  const shut = () => [[1, 0], [0, 1]].every(([x, z]) => [1, -1].every((g) => ray(chest(), V3(x * g, 0, z * g), 0.9).hit));
+  if (out || inn(-0.05) || shut()) {
+    if ((SAFE.bad += dt) > 0.6) {
+      SAFE.bad = 0;
+      p.copy(SAFE.p);
+      P.op.copy(p);
+      P.vel.set(0, 0, 0);
+    }
+  } else {
+    SAFE.bad = 0;
+    if (P.ground && (SAFE.t -= dt) < 0) (SAFE.t = 0.3), SAFE.p.copy(p);
+  }
+}
 // ---------------------------------------------------------------- jumping, dashing, rails
 function doJump() {
   if (P.stunT > 0) return false;
@@ -1320,6 +1342,7 @@ function railNext(q, T) {
 }
 function railTick(dt) {
   const p = P;
+  rescue(dt);
   if (!p.rail) {
     p.railCd -= dt;
     // only when you ask for it: F near a rail, or a moment before you reach it
@@ -1372,6 +1395,8 @@ function railTick(dt) {
     w = wish();
   q.v = lerp(q.v, (p.sprint ? 19 : 15) - T.y * 9, 1 - Math.exp(-dt * 1.6));
   q.s += q.v * q.dir * dt;
+  // a line that closes on itself has no end: round and round until she jumps
+  if ((q.s <= 0 || q.s >= q.r.len) && q.r.len > 6 && q.r.p[0].distanceTo(q.r.p[q.r.p.length - 1]) < 0.3) q.s = (q.s + q.r.len) % q.r.len;
   railP(q.r, q.s, t4);
   // slide key: let go of the top and hook the wire from below. Let go of the key and flip back up
   const wu = p.hk && canHang(q.r, q.s, q.dir) ? 1 : 0,
@@ -3616,7 +3641,9 @@ function animP(dt, w, sp) {
     aiming = p.aimT > 0 || p.block || p.zm > 0.1 || melee || !!p.sigA || fp,
     gb = p.grab;
   r.zero();
-  for (const i of FPH) r.hid[i] = fp ? 1 : 0;
+  // dying hides all of her: bring back every bone, the arms too
+  r.hid.fill(0);
+  if (fp) for (const i of FPH) r.hid[i] = 1;
   if (has("hand")) r.hid[B.haL] = 1;
   r.mesh.visible = true;
   for (const m of [r.sw, r.sw2]) if (m) m.visible = true;

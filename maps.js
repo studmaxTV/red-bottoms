@@ -854,8 +854,8 @@ const cone = (x, y, z, r, h, n, tex = "tile", o = {}) => {
   // a pointed roof is solid: you can land on it, stand on it and run round it
   if (tex === "tile" && !o.r1 && r > 1.2 && y > 1.5 && !W.inM) W.ramps.push({ a: "c", nr: 1, n, cx: x, cz: z, R: r, h, lx: o.lx || 0, lz: o.lz || 0, y0: y, y1: y + h, b: y, x0: x - r, x1: x + r, z0: z - r, z1: z + r });
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.2832,
-      b = ((i + 1) / n) * 6.2832,
+    const a = (i / n) * 6.2832 + (n === 4 ? 0.7854 : 0),
+      b = ((i + 1) / n) * 6.2832 + (n === 4 ? 0.7854 : 0),
       lx = o.lx || 0,
       lz = o.lz || 0,
       k = o.r1 || 0;
@@ -1970,7 +1970,7 @@ const coneT = (r, x, z) => {
   let t = 0;
   for (let i = 0; i < (r.lx || r.lz ? 4 : 1); i++) {
     const X = x - r.cx - r.lx * t, Z = z - r.cz - r.lz * t;
-    t = 1 - (r.n === 4 ? Math.abs(X) + Math.abs(Z) : Math.hypot(X, Z)) / r.R;
+    t = 1 - (r.n === 4 ? Math.max(Math.abs(X), Math.abs(Z)) * 1.4142 : Math.hypot(X, Z)) / r.R;
     if (t < 0) return i ? 0 : t;
   }
   return t;
@@ -1984,7 +1984,24 @@ const los = (a, b) => {
   return ray(a, d.multiplyScalar(1 / l), l).t >= l - 0.05;
 };
 const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (r.a !== "c" || coneT(r, x, z) > 0);
+// a ride, a grab or a throw can leave her a little inside a wall: the shortest way out first, or the long walls send her to their far end
+function unstick(e) {
+  for (let k = 0; k < 3; k++) {
+    let any = 0;
+    for (const b of near(e.pos.x, e.pos.z)) {
+      if (e.pos.y + e.h <= b.y0 || b.y1 - e.pos.y <= 0.55) continue;
+      const a = [e.pos.x - (b.x0 - e.r), b.x1 + e.r - e.pos.x, e.pos.z - (b.z0 - e.r), b.z1 + e.r - e.pos.z],
+        m = Math.min(...a);
+      if (m <= 0.002 || m > 0.9) continue;
+      const i = a.indexOf(m);
+      e.pos[i < 2 ? "x" : "z"] += (i % 2 ? 1 : -1) * m;
+      any = 1;
+    }
+    if (!any) return;
+  }
+}
 function moveBody(e, dt) {
+  unstick(e);
   const n = Math.max(1, Math.ceil((e.vel.length() * dt) / 0.22)),
     h = dt / n;
   if (e.on && e.ground && (e.on.mv || e.on.belt)) ride(e, dt);

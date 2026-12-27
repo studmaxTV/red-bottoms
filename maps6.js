@@ -46,63 +46,36 @@ const links = (a, b, sag = 1.4, s = 0.5) => K.links(a, b, s, sag, CH);
 const hook = (x, y, z) => { const B = W.col; if (!free(x, y - 1, z, B, 0.6)) return; const H = W.hang; W.hang = null; chain(x, y, z, y + 5); W.hang = H; };
 const hooks = (n, rx, rz, y, a0 = 0.3) => { for (let i = 0; i < n; i++) { const a = a0 + (i / n) * TAU; hook(cos(a) * rx, y + (i % 2) * 1.6, sin(a) * rz); } };
 
-// ================================================================ Main Event: a cage of coils round the ring, a crown over it
-more("ring", () => {
-  for (const g of [1, -1]) coil({ rx: 15.2, rz: 14.4, y0: g > 0 ? 1 : 2.2, y1: 12.2, n: 1.75, g, tail: [] });
-  loop(17.6, 17.2, 12.4, [1.2, 0.85, 0.35]);
-  crown(0, 13.2, 0, 3.4, 24);
-  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { links([a * 2.4, 13.4, b * 2.4], [a * 17, 7.4, b * 16.6], 1.2); ride([[a * 11.4, 12.2, b * 12.4], [a * 13, 9, b * 7], [a * 12, 4.4, b * 2.4], [a * 9.4, 1.5, 0]], 0.08, [1.2, 0.85, 0.35], 50); }
-  hooks(8, 12.4, 12.4, 7);
-}, () => { glow(0, 15, 0, 14, [1.5, 0.12, 0.12]); for (const s of [1, -1]) glow(s * 16, 9, 0, 13, [1.3, 0.1, 0.14]); });
-// ================================================================ Red Arena
-more("arena", () => {
-  for (const g of [1, -1]) coil({ rx: 11.4, y0: g > 0 ? 1 : 2.3, y1: 10.4, n: 1.6, g });
-  loop(20.4, 20.4, 10.2, [1.2, 0.85, 0.35]);
-  crown(0, 7.4, 0, 2.6, 13);
-  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { links([a * 24.6, 9.6, b * 14], [a * 14, 9.6, b * 24.6], 1.6); ride([[a * 20, 10.2, b * 3], [a * 17, 9, b * 6], [a * 12, 6, b * 9], [a * 6.5, 2.4, b * 8], [a * 3, 1, b * 5]], 0.08, CH, 60); }
-  hooks(8, 18, 18, 9.4, 0.4);
-});
-// ================================================================ Meat Market: the hook line runs the whole hall, twice round and up
-more("meat", () => {
-  for (const g of [1, -1]) coil({ rx: 13.6, rz: 19, y0: g > 0 ? 1 : 2, y1: 9.6, n: 1.5, g, t: [1.1, 0.95, 1.0] });
-  for (const s of [1, -1]) { links([s * 13.8, 8.8, -20], [-s * 13.8, 8.8, 20], 2.4); crown(s * 7.4, 5.4, s * 14.5, 2.1, 12); ride([[s * 7.4, 9.4, -21], [s * 9, 7, -12], [s * 7, 4, -5], [s * 3.6, 1.4, 1]], 0.08, RED, 50); }
-  hooks(6, 9, 15, 6.4, 0.7);
-});
-// ================================================================ The Shoe House: ribbons of red silk
+// ================================================================ The Shoe House: gold piping along the sides of the big heels. That is the line, and it was always there to ride
 more("shoes", () => {
-  const G = [1.35, 0.85, 0.32];
-  for (const g of [1, -1]) coil({ rx: 11.6, rz: 16, y0: g > 0 ? 1 : 2.2, y1: 9.8, n: 1.6, g });
-  loop(13.4, 18, 10.2, G);
-  crown(0, 6.8, 0, 2.5, 13, { t: G, s: [0.95, 0.03, 0.06] });
-  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) ride([[a * 13, 10.1, b * 6], [a * 10, 8.2, b * 11], [a * 6.5, 4.6, b * 13], [a * 3, 1.4, b * 9.5]], 0.08, G, 50);
-  hooks(6, 8.6, 12.4, 6.6, 0.5);
-}, () => glow(0, 9, 0, 14, [1.5, 0.3, 0.14]));
-// ================================================================ Lantern Shrine: something long sleeps round the yard. Ride its back
+  const G = [1.5, 0.95, 0.34];
+  for (const r of W.rails) if (r.edge && r.p.length === 5) tubeq(r.p.map((v) => [v.x, v.y - 0.03, v.z]), 0.07, "_w", { tint: G }, 5);
+});
+// ================================================================ Lantern Shrine: something very long sleeps round the outside of the garden. It touches nothing. Ride its back
 more("shrine", () => {
-  const P = [], N = 46, SC = [0.62, 0.03, 0.06];
-  for (let i = 0; i <= N; i++) { const f = i / N, a = -PI * 0.35 + f * TAU * 1.55; P.push([cos(a) * (10.4 + 1.2 * sin(f * 9)), 0.6 + 9.6 * f + 0.7 * sin(f * 17), 2 + sin(a) * (13.2 + sin(f * 7))]); }
-  P.push([5.4, 11.2, 4.6], [2.2, 11.4, 1.6]);
-  const S = K.smooth(P, 150), R = S.map((_, i) => 0.42 * Math.min(1, 0.12 + i / 40));
-  tubeq(S, R, "tile", { tint: [1.9, 0.12, 0.16] }, 8);
-  const back = S.map((p, i) => [p[0], p[1] + R[i] + 0.1, p[2]]);
-  ride(back.filter((_, i) => i % 3 === 0), 0.05, [1.4, 0.9, 0.3], 150, 4);
-  for (let i = 4; i < S.length - 3; i += 3) {
+  const P = [], N = 64, SC = [0.62, 0.03, 0.06], E = 0.62, so = (v) => Math.sign(v) * Math.pow(abs(v), E);
+  // once round, well outside every island, up out of the water and high over the far side
+  for (let i = 0; i <= N; i++) { const f = i / N, a = PI * 0.62 + f * TAU * 0.93; P.push([so(cos(a)) * 29.5, -1.6 + 9.4 * Math.sin(Math.min(1, f * 1.15) * PI * 0.5) + 1.5 * sin(f * 19) * f, -2 + so(sin(a)) * 34]); }
+  const S = K.smooth(P, 210), R = S.map((_, i) => 1.15 * Math.min(1, 0.1 + i / 46));
+  tubeq(S, R, "tile", { tint: [1.9, 0.12, 0.16] }, 10);
+  const back = S.map((p, i) => [p[0], p[1] + R[i] + 0.08, p[2]]).filter((p, i) => i % 3 === 0 && p[1] > 0.6);
+  tubeq(K.smooth(back, 200), 0.07, "_w", { tint: [1.4, 0.9, 0.3] }, 4); rail(K.smooth(back, 200)); W.rails[W.rails.length - 1].legs = 1;
+  for (let i = 4; i < S.length - 3; i += 2) {
     const p = S[i], q = S[i + 1], d = V3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), s = V3().crossVectors(d, UP).normalize(), r = R[i];
-    for (const g of [1, -1]) tubeq([[p[0] + s.x * r * g * 0.7, p[1] + r * 0.6, p[2] + s.z * r * g * 0.7], [p[0] + s.x * r * g * 1.25 - d.x * 0.35, p[1] + r * 1.55, p[2] + s.z * r * g * 1.25 - d.z * 0.35]], [0.13, 0.01], "_w", { tint: BONE }, 4);
+    for (const g of [1, -1]) tubeq([[p[0] + s.x * r * g * 0.75, p[1] + r * 0.6, p[2] + s.z * r * g * 0.75], [p[0] + s.x * r * g * 1.35 - d.x * 0.7, p[1] + r * 1.5, p[2] + s.z * r * g * 1.35 - d.z * 0.7]], [0.26, 0.01], "_w", { tint: BONE }, 4);
+    q4("_w", [p[0] - s.x * r * 0.72, p[1] - r * 0.72, p[2] - s.z * r * 0.72], [p[0] + s.x * r * 0.72, p[1] - r * 0.72, p[2] + s.z * r * 0.72], [q[0] + s.x * r * 0.72, q[1] - r * 0.74, q[2] + s.z * r * 0.72], [q[0] - s.x * r * 0.72, q[1] - r * 0.74, q[2] - s.z * r * 0.72], 1, 1, { tint: [1.0, 0.62, 0.24] });
   }
-  { // its head: long jaw, horns, two lamps for eyes, whiskers
-    const h = S[S.length - 1], q = S[S.length - 6], d = V3(h[0] - q[0], 0, h[2] - q[2]).normalize(), s = V3(d.z, 0, -d.x), at = (f, u, l) => [h[0] + d.x * f + s.x * l, h[1] + u, h[2] + d.z * f + s.z * l];
-    tubeq([at(-0.3, 0, 0), at(0.5, 0.12, 0), at(1.3, 0.05, 0), at(2.2, -0.12, 0)], [0.46, 0.66, 0.5, 0.26], "tile", { tint: [1.9, 0.12, 0.16] }, 8);
-    tubeq([at(0.3, -0.45, 0), at(1.2, -0.72, 0), at(1.95, -0.72, 0)], [0.32, 0.28, 0.12], "_w", { tint: SC }, 6);
+  { // its head: long jaw, horns, two lamps for eyes, whiskers. It looks in over the wall
+    const h = S[S.length - 1], q = S[S.length - 6], d = V3(h[0] - q[0], 0, h[2] - q[2]).normalize(), s = V3(d.z, 0, -d.x), Z = 2.4, at = (f, u, l) => [h[0] + (d.x * f + s.x * l) * Z, h[1] + u * Z, h[2] + (d.z * f + s.z * l) * Z], w = (a) => a.map((v) => v * Z);
+    tubeq([at(-0.3, 0, 0), at(0.5, 0.12, 0), at(1.3, 0.05, 0), at(2.2, -0.12, 0)], w([0.46, 0.66, 0.5, 0.26]), "tile", { tint: [1.9, 0.12, 0.16] }, 10);
+    tubeq([at(0.3, -0.45, 0), at(1.2, -0.72, 0), at(1.95, -0.72, 0)], w([0.32, 0.28, 0.12]), "_w", { tint: SC }, 7);
     for (const g of [1, -1]) {
-      tubeq([at(0.3, 0.5, g * 0.3), at(-0.4, 1.3, g * 0.6), at(-1.3, 1.6, g * 0.85)], [0.15, 0.1, 0.01], "_w", { tint: BONE }, 5);
-      cone(...at(0.95, 0.38, g * 0.4), 0.15, 0.22, 7, "_w", { tint: [2.4, 1.5, 0.4], em: 1.7 }); W.halo.push([...at(0.95, 0.5, g * 0.4), [1.6, 0.6, 0.15]]);
-      tubeq([at(2.0, -0.05, g * 0.2), at(2.5, -0.7, g * 0.8), at(1.8, -1.5, g * 1.3)], [0.05, 0.04, 0.01], "_w", { tint: [1.4, 0.9, 0.3] }, 3);
-      for (const f of [1.2, 1.6, 2.0]) cone(...at(f, -0.34, g * 0.2), 0.02, 0.22, 4, "_w", { tint: BONE, r1: 0.07 });
+      tubeq([at(0.3, 0.5, g * 0.3), at(-0.4, 1.3, g * 0.6), at(-1.3, 1.6, g * 0.85)], w([0.15, 0.1, 0.01]), "_w", { tint: BONE }, 6);
+      cone(...at(0.95, 0.38, g * 0.4), 0.15 * Z, 0.22 * Z, 7, "_w", { tint: [2.4, 1.5, 0.4], em: 1.7 }); W.halo.push([...at(0.95, 0.5, g * 0.4), [1.6, 0.6, 0.15]]);
+      tubeq([at(2.0, -0.05, g * 0.2), at(2.5, -0.7, g * 0.8), at(1.8, -1.5, g * 1.3)], w([0.05, 0.04, 0.01]), "_w", { tint: [1.4, 0.9, 0.3] }, 4);
+      for (const f of [1.2, 1.6, 2.0]) cone(...at(f, -0.34, g * 0.2), 0.02, 0.24 * Z, 4, "_w", { tint: BONE, r1: 0.07 * Z });
     }
   }
-  for (const s of [1, -1]) links([s * 11, 8.4, -9.5], [s * 27, 7.6, -1.6], 1.6, 0.45);
-  hooks(6, 7.4, 9, 7, 0.2);
 });
 // ================================================================ The Vein: her spine comes out of the ground, goes once round the ribs, through one gap between them,
 // over the big spine on top and down to the far island. Nothing in the middle, nothing that ends in the air
@@ -134,10 +107,9 @@ more("vein", () => {
 });
 // ================================================================ Eclipse Keep: thorns of iron round the black sun, chains from tower to tower
 more("keep", () => {
-  for (const g of [1, -1]) coil({ rx: 12.6, y0: g > 0 ? 1 : 2.4, y1: 13.6, n: 1.7, g, r: 0.12 });
-  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { links([a * 23.6, 12.2, b * 27.4], [a * 23.6, 12.2, b * 12], 1.8, 0.62); ride([[a * 9, 13.8, b * 9], [a * 15, 11.4, b * 11], [a * 21, 7, b * 9], [a * 24, 3.4, b * 4]], 0.09, CH, 50); }
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) links([a * 23.6, 12.2, b * 27.4], [a * 23.6, 12.2, b * 12], 1.8, 0.62);
   for (const s of [1, -1]) crown(s * 14.6, 7.6, 0, 2.3, 17);
-  hooks(8, 15.4, 15.4, 8.4, 0.39);
+  hooks(4, 15.4, 15.4, 8.4, 0.785);
 });
 // ================================================================ The Block: a dead radio mast in the middle, and every roof hangs off it
 more("block", () => {
@@ -216,7 +188,6 @@ MAPS.freeway = {
       if (q % 2 === 0) { const p = R(8.2 - W_ / 2, -10.4); face("graf", q ? "e" : "w", p[0], p[1], 0.35, 5.4, 2, { off: 0.02 }); } else { const p = R(13.4, -5 + W_ / 2); face("graf", q === 1 ? "w" : "e", p[0], p[1], 0.5, 4, 1.6, { off: 0.02 }); }
       // from the lane up the corner, over the stack, and out to the crane
       rr([[2.6, 1, -18.6], [6.4, 1.8, -18.4], [11, 4.4, -19.8], [18, 8.9, -20.4], [20.4, 10.2, -17], [20.2, 10.6, -9], [17.4, 10.8, -3], [12.4, 11.2, -1.2]], 0.1, RED, 90);
-      rr([[20, 1, 3.6], [19, 2.2, -2.4], [15, 4.6, -7.6], [9.8, 6.4, -8.4], [5, 7.4, -7.4], [0.5, 8.4, -6.8]], 0.1, [1.2, 0.85, 0.35], 70);
       const l = R(19.8, -19.8); tubeq([[l[0], 0, l[1]], [l[0], 12.6, l[1]]], 0.16, "_w", { tint: IRON }, 5); const e = R(18.8, -18.8); box(e[0] - 0.7, 12.2, e[1] - 0.7, 1.4, 0.4, 1.4, "_w", { tint: [2.2, 1.6, 0.9], em: 1.5, nc: 1, cell: 9, u: 1 }); W.halo.push([e[0], 12, e[1], [1.6, 1, 0.5]]);
       const h = R(12.6, -9.2); hook(h[0], 8.6, h[1]); const g = R(5.4, -2.2); hook(g[0], 6.6, g[1]);
       // the wall: more boxes than anybody will ever come for
@@ -225,7 +196,6 @@ MAPS.freeway = {
     // the crane: four legs, a cab nobody comes down from, a coil round it
     for (const a of [1, -1]) for (const b of [1, -1]) { tubeq([[a * 3.1, 0, b * 3.1], [a * 1.5, 12.4, b * 1.5]], 0.2, "_w", { tint: RED }, 5); for (let i = 0; i < 3; i++) col(a * lerp(3.1, 1.5, i / 3) - 0.22, i * 4.1, b * lerp(3.1, 1.5, i / 3) - 0.22, a * lerp(3.1, 1.5, i / 3) + 0.22, i * 4.1 + 4.1, b * lerp(3.1, 1.5, i / 3) + 0.22, { nog: 1, thin: 1 }); }
     for (let i = 0; i < 5; i++) { const y = 1.6 + i * 2.1, p = lerp(3.1, 1.5, y / 12.4), q = lerp(3.1, 1.5, (y + 2.1) / 12.4); for (const g of [1, -1]) { tubeq([[-p, y, g * p], [q, y + 2.1, g * q]], 0.07, "_w", { tint: IRON }, 3); tubeq([[g * p, y, p], [g * q, y + 2.1, -q]], 0.07, "_w", { tint: IRON }, 3); } }
-    for (const g of [1, -1]) coil({ rx: 5.4, y0: g > 0 ? 1 : 2.4, y1: 11.6, n: 1.8, g });
     box(-3.4, 12.2, -3.4, 6.8, 0.35, 6.8, "metal", { m: 2, top: "grate", mt: 1 });
     for (const s of [1, -1]) { rail([[s * 3.4, 12.6, -3.3], [s * 3.4, 12.6, 3.3]]); rail([[-3.3, 12.6, s * 3.4], [3.3, 12.6, s * 3.4]]); }
     box(-1.5, 12.55, -1.5, 3, 2.5, 3, "k_cont", { m: 2.7, tint: CT[1] }); for (const f of ["n", "s", "e", "w"]) face("winP", f, f === "s" || f === "w" ? -1.5 : 1.5, 0, 13.1, 2, 1.3, { str: 1, em: 1.5 });
