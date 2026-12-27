@@ -3,8 +3,8 @@
 // Coins are game coins. There is no way to buy them or to cash them out.
 "use strict";
 const MARKET_HELPER = "https://red-bottoms-market.kirasuta.workers.dev/";
-// the server is not up yet: nobody sees the market until this is true
-const MARKET_ON = false || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// false hides the market everywhere, if the server ever has to be switched off
+const MARKET_ON = true;
 SCR.push("acc", "mkt");
 const MK = {
   url: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? SAVE.get("mkurl", "") || MARKET_HELPER : MARKET_HELPER,
