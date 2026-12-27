@@ -59,7 +59,7 @@ const HDYE = {
     for (const s of [1, -1]) { c.beginPath(); c.ellipse(51 * s, 18, 35, 38, 0.25 * s, 0, 7); c.fill(); }
     this.path(c, [[0, 56], [17, 92], [-17, 92]]); c.fill(); for (const a of [-40, -13, 14, 41]) c.fillRect(a - 4, 126, 8, 44);
     const D = c.getImageData(0, 0, 400, 400).data, R = this.rnd(11);
-    this.one(x, 205, 0.8, () => {
+    this.one(x, 610, 1.0, () => {
       for (let j = 0, b = -140; b < 180; b += 12, j++) for (let a = -140 + (j & 1) * 7; a < 140; a += 14) {
         if (D[(((b + 170) | 0) * 400 + ((a + 200) | 0)) * 4 + 3] < 128) continue;
         const v = R(), g = x.createRadialGradient(a - 2, b - 2, 0.5, a, b, 7.2);
@@ -82,12 +82,13 @@ const HDYE = {
   },
   crosses(x) {
     for (const [a, b, r] of [[384, 250, 128], [310, 560, 118], [474, 640, 118], [384, 900, 104], [140, 250, 92], [628, 250, 92]]) {
-      // black sprayed round a stencil. The cross itself is bleached, so it stands out on any hair
+      // a bleached cross with a dark edge, so it stands out on any hair
       const g = document.createElement("canvas"); g.width = 360; g.height = 440; const c = g.getContext("2d");
-      c.translate(180, 220); c.save(); c.scale(0.8, 1.12); const q = c.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.3); q.addColorStop(0, "#08060a"); q.addColorStop(0.5, "rgba(8,6,10,.94)"); q.addColorStop(1, "rgba(8,6,10,0)"); c.fillStyle = q; c.fillRect(-220, -220, 440, 440); c.restore();
+      c.translate(180, 220); 
       const s = r / 100, w = 15 * s, L = [];
       for (const [t, l] of [[0, 84], [1.5708, 66], [3.1416, 112], [4.7124, 66]]) for (const [u, v] of [[-w, w], [-w, l * s * 0.66], [-w * 2.1, l * s * 0.78], [-w * 0.9, l * s * 0.82], [0, l * s * 1.02], [w * 0.9, l * s * 0.82], [w * 2.1, l * s * 0.78], [w, l * s * 0.66], [w, w]]) L.push([u * Math.cos(t) + v * Math.sin(t), u * Math.sin(t) - v * Math.cos(t)]);
-      this.path(c, L); c.fillStyle = "#f4ead2"; c.fill();
+      // only a thin breath of black round its edge
+      this.path(c, L); c.shadowColor = "rgba(8,6,10,.9)"; c.shadowBlur = 20 * s; c.fillStyle = "#0a080c"; c.fill(); c.shadowBlur = 0; c.lineJoin = "round"; c.lineWidth = 9 * s; c.strokeStyle = "#0a080c"; c.stroke(); c.fillStyle = "#f4ead2"; c.fill();
       this.wrap(x, () => x.drawImage(g, a - 180, b - 220));
     }
   },

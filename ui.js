@@ -464,7 +464,7 @@ function outfits(c) {
     own = c.c && ownOk(),
     k = GIRLS[c.g].k,
     o = own
-      ? [["Change her", () => MINE.open(), 1]]
+      ? [["Change her", () => MINE.open(), 1, -1]]
       : Array.from({ length: nLook(k) }, (_, i) => [
           lookName(k, i),
           () => {
@@ -473,12 +473,17 @@ function outfits(c) {
             AU.play("reload", 0.4);
           },
           i === (c.o | 0),
+          i,
         ]);
   // hers first, the one she wears by default
   if (!own && out0(c.g) && o[out0(c.g)]) o.unshift(...o.splice(out0(c.g), 1));
   w.replaceChildren(
-    ...o.map(([t, go, on]) => {
-      const b = el("button", "", t);
+    ...o.map(([t, go, on, n]) => {
+      const b = el("button"),
+        q = el("i");
+      if (n < 0) q.append(el("em", "", "+"));
+      else q.style.backgroundImage = `url(faces/fit_${k}_${n}.webp)`;
+      b.append(q, el("b", "", t));
       b.onclick = go;
       if (on) {
         b.className = "on";
