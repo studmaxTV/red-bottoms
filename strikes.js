@@ -517,6 +517,6 @@ function flailTick(r) {
   for (let i = 0; i < H_.length - 1; i++) {
     const a = Math.max(0, 1 - (now - H_[i][2]) / 0.17) * (r === RG && fpv() ? 0.4 : 1);
     QA.add(H_[i][0], H_[i][1], H_[i + 1][1], H_[i + 1][0], a * 0.42, 0.17 * a, 0.2 * a);
-    beam(QO, H_[i][1], H_[i + 1][1], 0.018, 0.01, 0, 0.01);
+    if (r !== RG || !fpv()) beam(QO, H_[i][1], H_[i + 1][1], 0.018, 0.01, 0, 0.01);
   }
 }
