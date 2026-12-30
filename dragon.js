@@ -212,13 +212,18 @@ const WYRM = {
     // ---- the tail ends in a fan of flames
     { const C = this.clay(); for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.2832, c = Math.cos(a) * 0.6, s = Math.sin(a), l = (2.3 + (i % 3) * 0.7 + s * 0.8) * z; C.leaf([[c * 0.08, s * 0.08, 0.5 * z], [c * 0.5 * z, s * 0.6 * z, -l * 0.35], [c * 0.75 * z, s * 1.0 * z, -l * 0.7], [c * 0.5 * z, (s * 0.9 + 0.35) * z, -l]], 0.3 * z, i & 1 ? DR : BK, i % 3 ? RD : GO, [c, s, 0]); } w.tail = C.done(); }
     // the chain it carries
-    const n = Math.round((w.len * 0.46) / 0.62), g = new T3.TorusGeometry(0.2, 0.062, 5, 9).scale(1, 1.55, 1), m = new T3.InstancedMesh(g, new T3.MeshBasicMaterial({ color: 0x8a5a1e }), n);
+    const n = Math.round((w.len * 0.81) / 0.62), g = new T3.TorusGeometry(0.2, 0.062, 5, 9).scale(1, 1.55, 1), m = new T3.InstancedMesh(g, new T3.MeshBasicMaterial({ color: 0x8a5a1e }), n);
     m.frustumCulled = false; m.own = 1; W.obj.add(m); w.ch = m; w.chn = n;
   },
   lines(w) {
     const mk_ = (n, len, o) => { rail(Array.from({ length: n }, (_, i) => [0, 60, (i * len) / (n - 1)])); const r = W.rails[W.rails.length - 1]; Object.assign(r, { legs: 1, ck: 1, held: 1, cv: w.o.v, dyn: 1, top: 8.5 }, o); return r; };
     w.back = mk_(90, w.len * 0.86, { nh: 1 });
-    w.und = mk_(50, w.len * 0.46, { uo: 1 });
+    w.und = mk_(88, w.len * 0.81, { uo: 1 });
+    // two lines on one animal. From above you land on its back, from below you hook the chain, and the way from one to the other goes round its side
+    w.back.wy = w.und.wy = w; w.back.pair = w.und; w.und.pair = w.back;
+    w.back.e = [0.08, 0.94]; w.und.e = [0.12, 0.93];
+    w.mid = (p) => { let b = 1e9, y = 0; const S = w.sp; for (let i = 0; i <= w.NR; i++) { const d = (S[i * 3] - p.x) ** 2 + (S[i * 3 + 1] - p.y) ** 2 + (S[i * 3 + 2] - p.z) ** 2; if (d < b) (b = d), (y = S[i * 3 + 1]); } return y; };
+    w.side = (r, p) => (p.y > w.mid(p)) === (r === w.back);
   },
   // the frame at d metres along the path: forward, her right, up
   frame(w, d, f, s, u, p) { w.at(d, p); w.at(d + 0.6, f).sub(p).normalize(); s.crossVectors(f, UP).normalize(); u.crossVectors(s, f); },
@@ -238,7 +243,9 @@ const WYRM = {
         q.N[v] = n.x; q.N[v + 1] = n.y; q.N[v + 2] = n.z; q.P[v] = p.x + n.x * r; q.P[v + 1] = p.y + n.y * r * 1.06; q.P[v + 2] = p.z + n.z * r;
       }
       for (; fi < w.F.length && w.F[fi][0] === i; fi++) {
-        const l = w.F[fi][2], v = fi * 15, q = w.fin, sw = 0.12 * Math.sin(t * 3 + i * 0.5) * l;
+        // where she rides the comb lies down, or it would go through her legs
+        const pr = P.rail && P.rail.r === w.back ? Math.abs(e - lerp(0.08, 0.94, P.rail.s / w.back.len)) * len : 99;
+        const l = w.F[fi][2] * lerp(0.1, 1, sst(clamp((pr - 1.4) / 2.2, 0, 1))), v = fi * 15, q = w.fin, sw = 0.12 * Math.sin(t * 3 + i * 0.5) * l;
         // foot before, foot behind, two in the middle, the tip bent back
         [[0.62, 0.93, 0], [-0.55, 0.93, 0], [0.12, 1, 0.55], [-0.62, 1, 0.42], [-1.15, 1, 0.92]].forEach(([b, o, y], j) => { const h = r * o + l * y, m = j < 2 ? b : b * Math.max(0.6, l * 0.8); for (let x = 0; x < 3; x++) { const X = "xyz"[x]; q.P[v + j * 3 + x] = p[X] + u[X] * h * (j < 2 ? 1.06 : 1) + f[X] * m + s[X] * (j === 4 ? sw : 0); q.N[v + j * 3 + x] = s[X]; } });
       }
@@ -249,7 +256,7 @@ const WYRM = {
     for (const l of w.legs) set(l.g, h0 - len * (1 - l.f));
     // the lines that go with it
     const mv = (r, e0, e1, up) => { const N = r.p.length; r.b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; r.p.forEach((v, i) => { const e = lerp(e0, e1, i / (N - 1)), d = h0 - len * (1 - e); this.frame(w, d, f, s, u, p); v.copy(p).addScaledVector(u, wob(d) + (up > 0 ? w.r(e) * 1.06 + 0.02 : -w.r(e) - 0.72)); const b = r.b; b[0] = Math.min(b[0], v.x - 1.2); b[1] = Math.max(b[1], v.x + 1.2); b[2] = Math.min(b[2], v.z - 1.2); b[3] = Math.max(b[3], v.z + 1.2); b[4] = Math.min(b[4], v.y - 1.2); b[5] = Math.max(b[5], v.y + 1.3); }); for (let i = 1; i < N; i++) r.L[i] = r.L[i - 1] + r.p[i].distanceTo(r.p[i - 1]); r.len = r.L[N - 1]; };
-    mv(w.back, 0.08, 0.94, 1); mv(w.und, 0.36, 0.82, -1);
+    mv(w.back, 0.08, 0.94, 1); mv(w.und, 0.12, 0.93, -1);
     { const Q_ = this.q || (this.q = new T3.Quaternion()), o1 = this.o1 || (this.o1 = V3(1, 1, 1)), R_ = w.und; for (let i = 0; i < w.chn; i++) { const d = (i / (w.chn - 1)) * R_.len; railP(R_, d, p); railT(R_, Math.min(d, R_.len - 0.05), f); s.crossVectors(f, UP).normalize(); if (i & 1) s.crossVectors(s, f).normalize(); n.crossVectors(f, s).negate(); M.makeBasis(s, f, n); Q_.setFromRotationMatrix(M); w.ch.setMatrixAt(i, M.compose(p, Q_, o1)); } w.ch.instanceMatrix.needsUpdate = true; }
     if (dt > 0) this.solid(w);
   },

@@ -772,10 +772,16 @@
     INTRO.on = 1;
     INTRO.t = 0;
     INTRO.hit = 0;
+    INTRO.yw = P.yaw;
+    P.byaw = P.yaw + Math.PI;
+    RG.fl.forEach((L) => (L.on = 0)); // both feet are put down again where she faces now
     const h = typeof $ === "function" && $("hud");
     if (h) h.style.opacity = "0";
   };
   window.__storyIntro = startIntro;
+  window.INTRO_ = INTRO;
+  // how far she is turned from the way she will play: all the way round at first, back between 2.3 and 3.1 s
+  window.introTurn = () => (INTRO.on && state === "play" && P.alive && !fpv() ? Math.PI * (1 - mj((INTRO.t - 2.3) / 0.8)) : null);
   window.addEventListener("keydown", (e) => {
     if (INTRO.on && (e.code === "Space" || e.code === "Escape")) stopIntro();
   });
@@ -788,7 +794,7 @@
       // begin() rewrites the body class, which dropped the capture flag the checks set, so the story opening ran inside the gun-jump check and snapped the gun at frame 16
       const cap = document.body.classList.contains("cap");
       const r = begin0.call(this, m);
-      if (RD.mode === "waves" && !cap && !document.body.classList.contains("cap") && !window.CAPC && !fpv()) startIntro();
+      if (RD.mode === "waves" && (window.CDTEST || (!cap && !document.body.classList.contains("cap") && !window.CAPC)) && !fpv()) startIntro();
       else stopIntro();
       return r;
     };
@@ -836,7 +842,7 @@
       }
       // staging is built from her own facing, so it does not depend on the FOV setting:
       // F = where she faces in play (into the map). At the start she is turned round to face -F, camera close in front of her face.
-      const fx = Math.sin(P.byaw), fz = Math.cos(P.byaw), p = P.rp;
+      const yw = INTRO.yw, fx = Math.sin(yw), fz = Math.cos(yw), p = P.rp;
       const aspect = CAM.aspect || 1.6;
       // keep the same picture on tall screens: fixed vertical FOV, or wider if the screen is narrow
       const vfov = Math.max(IFOV, (2 * Math.atan(Math.tan((IFOV * D2R) / 2) / Math.min(aspect, 1.6))) / D2R);
@@ -857,10 +863,10 @@
         const ang = Math.PI + Math.PI * 2 * arc; // PI: on the -F side (in front of her face at the start)
         const rad = lerp(2.35, 3.3, back) + 0.9 * Math.sin(arc * Math.PI);
         const hy = lerp(1.5, 1.25, back) + 0.55 * Math.sin(arc * Math.PI) - 0.25 * Math.sin(clamp(u / 0.25, 0, 1) * Math.PI);
-        const cx = p.x + Math.sin(P.byaw + ang) * rad, cz = p.z + Math.cos(P.byaw + ang) * rad;
+        const cx = p.x + Math.sin(yw + ang) * rad, cz = p.z + Math.cos(yw + ang) * rad;
         pos = _ia.set(cx, p.y + hy, cz);
         // look: her face at first, then the map ahead of her as the camera comes round, then the normal view
-        const toMap = mj(clamp((u - 0.2) / 0.35, 0, 1));
+        const toMap = mj(clamp((u - 0.62) / 0.3, 0, 1)); // she stays in the picture while the camera goes round her
         look = _ib.set(lerp(p.x, p.x + fx * 6, toMap), lerp(p.y + 1.42, p.y + 1.1, toMap), lerp(p.z, p.z + fz * 6, toMap));
         roll = 0.22 * Math.sin(clamp(u / 0.45, 0, 1) * Math.PI) * (1 - mj(clamp((u - 0.45) / 0.3, 0, 1)));
         if (h) h.style.opacity = String(clamp((u - 0.45) / 0.45, 0, 1));
@@ -998,11 +1004,8 @@
         const t = INTRO.t;
         const aim = mj((t - 0.55) / 0.42) * (1 - mj((t - 2.15) / 0.4));
         const rec = t >= 1.92 ? Math.exp(-(t - 1.92) * 14) : 0;
-        // 180 at the start (facing the camera), turns back to her play facing between 2.3 and 3.1
-        const turn = 180 * (1 - mj((t - 2.3) / 0.8));
-        const walk = mj((t - 2.9) / 0.3) * (1 - mj((t - 4.25) / 0.5));
+        const walk = 0; // she waits for the count on the spot: no walking without getting anywhere
         const ph = (t - 2.9) * 8.2, sw = Math.sin(ph), cw = Math.cos(ph);
-        this.rot(B.root, 0, 1, 0, turn);
         this.rot(B.spine, 0, 1, 0, 6 * aim + 5 * sw * walk);
         this.rot(B.spine, 1, 0, 0, -9 * rec + 6 * walk);
         this.rot(B.chest, 0, 1, 0, 8 * aim - 6 * sw * walk);
@@ -1010,7 +1013,8 @@
         this.rot(B.head, 0, 1, 0, -6 * aim);
         this.rot(B.head, 1, 0, 0, -4 * walk);
         this.off.y -= 0.025 * Math.abs(cw) * walk;
-        if (aim > 0.01) {
+        if (t < 2.62) {
+          // the gun hangs at her side first and comes up from there, past her hip, not past her face
           this.limb(
             B.uaR,
             B.laR,
@@ -1018,7 +1022,7 @@
             [lerp(-0.2, -0.02, aim), lerp(-0.62, 0.14 + 0.42 * rec, aim), lerp(0.45, 0.98 - 0.18 * rec, aim)]
           );
           this.limb(B.uaL, B.laL, [0.46, -0.62, -0.12], [-0.15, -0.45, 0.48]);
-          this.gx = [[0, 0.06 + 0.34 * rec, 1], [0.2, -0.8, 0.2]];
+          this.gx = [[lerp(-0.12, 0.05, aim), lerp(-0.95, 0.07, aim) + 0.34 * rec, lerp(0.35, 1, aim)], [0.2, -0.8, 0.2]];
           this.nofore = 1;
         } else if (walk > 0.01) {
           // walking: arms swing opposite the legs
@@ -1092,7 +1096,7 @@
     if (P.tr && !(wings && I.jumpH && P.vel.y < 0.6) && !P.glide) return 0;
     if (P.glide) return 1;
     // no-direction jump drift: slow sideways speed, past the push of the jump
-    if (sp < 2.6 && P.airT > 0.22) return 1;
+    // (in the air with no direction she used to float here with her hands up. Now she falls: POSE.freefall)
     return 0;
   };
   const solveGlide = RP.solve;
@@ -1147,50 +1151,94 @@
     return solveGlide.call(this, dt, k, g);
   };
 
-  // ------------------------------------------------ multiplayer countdown: 3, 2, 1 before control and the match clock start. Story mode has none.
-  const CD = { on: 0, t: 0, shown: "", el: null, armed: 0 };
+  // ------------------------------------------------ countdown: 3, 2, 1, Fight. Campaign and multiplayer. Until it is over nobody moves, shoots or
+  // gets hurt, no enemy comes in and no clock runs. In the campaign the opening plays first
+  const CD = { on: 0, t: 0, shown: "", el: null, armed: 0, len: 3 };
+  window.COUNT = CD;
   const cdEl = () => {
     if (CD.el) return CD.el;
     const d = document.createElement("div");
     d.id = "rb_cd";
-    d.style.cssText = "position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);pointer-events:none;z-index:850;font:700 96px/1 inherit;color:#fff;text-shadow:0 0 2px #000,0 3px 0 #000;display:none";
+    d.className = "announce-mid cd";
+    d.setAttribute("role", "status");
+    d.style.cssText = "display:none;pointer-events:none;z-index:850";
     document.body.appendChild(d);
     return (CD.el = d);
   };
   const cdShow = (txt) => {
     const d = cdEl();
-    if (txt) { d.textContent = txt; d.style.display = "block"; } else d.style.display = "none";
+    d.textContent = txt || "";
+    d.style.display = txt ? "block" : "none";
+    CD.shown = txt;
+    document.body.classList.toggle("counting", !!txt);
   };
-  const mpMode = () => RD.mode === "brawl" || RD.mode === "coop";
+  const story = () => RD.mode === "waves";
+  const quiet = () => window.CAPC && !window.CDTEST; // the picture tools do not wait
+  const cdActive = () => (CD.on || INTRO.on) && state === "play";
+  const cdStart = () => {
+    if (quiet()) return;
+    CD.on = 1;
+    CD.t = CD.len;
+    CD.armed = 0;
+    CD.go = 0;
+    CD.hold = P.pos.clone();
+  };
+  CD.start = cdStart;
+  const cdStop = () => { CD.on = CD.armed = CD.go = 0; cdShow(""); };
   if (typeof begin === "function") {
     const beginCD = begin;
     begin = function (m) {
+      cdStop();
       const r = beginCD.apply(this, arguments);
-      CD.armed = mpMode() ? 1 : 0;
-      CD.on = 0;
-      cdShow("");
+      // online the count starts when the other one is there, see NET.round below
+      if (story() || RD.mode === "coop") CD.armed = 1;
       return r;
     };
   }
-  const cdActive = () => CD.on && state === "play";
-  const cdStart = () => {
-    CD.on = 1;
-    CD.t = 3.0;
-    CD.armed = 0;
-    CD.hold = P.pos.clone();
-  };
+  // every new place in the campaign counts down as well
+  if (typeof toStage === "function") {
+    const toStage0 = toStage;
+    toStage = function () { const r = toStage0.apply(this, arguments); if (story()) CD.armed = 1; return r; };
+  }
+  // a duel against the ai: every round counts down, and they step in on Fight
+  if (typeof duelRound === "function") {
+    const duel0 = duelRound;
+    duelRound = function () {
+      const r = duel0.apply(this, arguments);
+      if (!quiet()) { RD.bw = 0.02; P.hold = 0; cdStart(); }
+      return r;
+    };
+  }
   if (typeof updP === "function") {
     const updP0 = updP;
     updP = function (dt) {
-      if (CD.armed && state === "play" && mpMode() && !(RD.mode === "coop" && WV.sync > 0)) cdStart();
+      if (state === "play") {
+        // the last bit of the opening already counts
+        if (CD.armed && (!INTRO.on || INTRO.t > 3.3) && !(RD.mode === "coop" && WV.sync > 0)) cdStart();
+        if (CD.on && !P.alive) cdStop();
+        if (CD.on) {
+          CD.t -= dt;
+          if (CD.t <= 0) {
+            CD.on = 0;
+            CD.go = 0.7;
+            cdShow("Fight");
+            AU.play("bell", 0.8);
+          } else {
+            const txt = String(Math.max(1, Math.ceil(CD.t - 1e-6)));
+            if (txt !== CD.shown) { cdShow(txt); AU.play("tick", 0.6, 1 + 0.1 * (3 - +txt)); }
+          }
+        } else if (CD.go > 0 && (CD.go -= dt) <= 0) cdShow("");
+      }
       if (!cdActive()) return updP0.apply(this, arguments);
+      if (INTRO.on) P.yaw = INTRO.yw;
       const saved = {};
-      for (const k in I) { saved[k] = I[k]; if (k !== "jumpH") I[k] = 0; }
-      I.jumpH = 0;
+      for (const k in I) { saved[k] = I[k]; I[k] = 0; }
+      P.inv = Math.max(P.inv, 0.4);
       const r = updP0.apply(this, arguments);
-      for (const k in I) I[k] = saved[k];
-      // held on the spot until the count is over
-      if (CD.hold) { P.pos.x = CD.hold.x; P.pos.z = CD.hold.z; }
+      // what is held down stays held, what was tapped is forgotten
+      for (const k in I) I[k] = typeof EDGE !== "undefined" && EDGE[k] ? 0 : saved[k];
+      const h = CD.on ? CD.hold : null;
+      if (h) { P.pos.x = h.x; P.pos.z = h.z; }
       P.vel.x = 0; P.vel.z = 0;
       return r;
     };
@@ -1203,11 +1251,24 @@
     };
   }
   if (typeof NET !== "undefined" && NET.round) {
-    const nr0 = NET.round;
+    const nr0 = NET.round, ns0 = NET.start;
+    NET.start = function () {
+      const r = ns0.apply(this, arguments);
+      // the next game of the same room
+      if (RD.mode === "brawl" && this.pn > 0) cdStart();
+      return r;
+    };
     NET.round = function (dt) {
       if (cdActive()) return;
-      return nr0.apply(this, arguments);
+      const p0 = this.pn, f0 = this.full, r = nr0.apply(this, arguments);
+      // somebody walked in (or the fourth one in 2v2): both sides see that at the same moment
+      if ((p0 <= 0 && this.pn > 0) || (!f0 && this.full)) cdStart();
+      return r;
     };
+  }
+  if (typeof BOTS !== "undefined" && BOTS.tick) {
+    const bt0 = BOTS.tick;
+    BOTS.tick = function () { if (cdActive()) return; return bt0.apply(this, arguments); };
   }
   if (typeof WV !== "undefined" && WV.tick) {
     const wt0 = WV.tick;
@@ -1216,34 +1277,7 @@
       return wt0.apply(this, arguments);
     };
   }
-  // the count runs on real frame time, and holds the wave clock
-  if (typeof frame === "function") {
-    const frame0 = frame;
-    frame = function (now) {
-      const r = frame0.apply(this, arguments);
-      return r;
-    };
-  }
-  const solveCD = RP.solve;
-  let cdLast = 0;
-  RP.solve = function (dt, k, g) {
-    if (this === RG && cdActive()) {
-      const now = performance.now();
-      const step = cdLast ? Math.min(0.1, (now - cdLast) / 1000) : 0;
-      cdLast = now;
-      CD.t -= step;
-      if (CD.t <= 0) {
-        CD.on = 0;
-        cdShow("");
-      } else {
-        const n = Math.ceil(CD.t);
-        const txt = String(n);
-        if (txt !== CD.shown) { CD.shown = txt; AU.play("tick", 0.6, 1 + 0.1 * (3 - n)); }
-        cdShow(txt);
-      }
-    } else if (this === RG) cdLast = 0;
-    return solveCD.call(this, dt, k, g);
-  };
+  addEventListener("visibilitychange", () => { if (state !== "play") cdShow(""); });
 
 
   // --------------------------------------------------- Max, 28 Dec: movement changes he asked for. These do change play.
@@ -1268,9 +1302,9 @@
     };
   }
 
-  // Shift dash wait and F grab: the later notes of 28 Dec win (two dashes, one back every half second; F takes what the crosshair is on), they are in play.js
+  // Shift dash wait and F grab: the later notes of 28 Dec win (F takes what the crosshair is on), they are in play.js
 
-  // Emergency air dash: double-tap W, A, S or D in the air, once per airtime, only when the normal dash has no charge left.
+  // The hidden dash: double-tap W, A, S or D in the air, once per airtime, only when the normal dash is used up. Nothing on screen tells about it.
   // Double-tap on the ground stays the normal dash. Does not use or start the Shift dash cooldown.
   const AIRDASH_DIST = 5.2;
   const AIRDASH_TIME = 0.16;

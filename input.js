@@ -412,7 +412,19 @@ function camera(dt) {
       }
       cs.pv.y = clamp(cs.pv.y, p.y - 1.25, p.y + 1.6);
     }
-    const pv = V3(cs.pv.x, cs.pv.y + cs.h, cs.pv.z),
+    const pv = V3(cs.pv.x, cs.pv.y + cs.h, cs.pv.z);
+    // the point the camera hangs on trails behind her: it may not trail into a wall
+    {
+      const a = V3(p.x, p.y + Math.min(cs.h, P.h < 1 ? 0.7 : 1.35), p.z),
+        v = pv.clone().sub(a),
+        l = v.length();
+      if (l > 0.02) {
+        v.multiplyScalar(1 / l);
+        const g = ray(a, v, l + 0.2, 1).t - 0.2;
+        if (g < l) pv.copy(a).addScaledVector(v, Math.max(0, g));
+      }
+    }
+    const
       so = DU ? 1.0 : P.zm > 0.4 ? 0.5 : pt ? 0.46 : 0.7,
       s = ray(pv, r, so + 0.3, 1);
     cs.so = lerp(cs.so, Math.min(so, Math.max(0, s.t - 0.3)), 1 - Math.exp(-dt * 12));
@@ -431,7 +443,12 @@ function camera(dt) {
     d = Math.min(d, hd);
     const zk = P.zm > 0.4 ? 14 : 3.5;
     P.camD = d < P.camD ? Math.max(lerp(P.camD, d, 1 - Math.exp(-dt * 9)), P.camD - dt * 15) : lerp(P.camD, d, 1 - Math.exp(-dt * zk));
-    if (P.camD > hd) P.camD = Math.max(hd, P.camD - dt * 15);
+    if (P.camD > hd) P.camD = hd; // never one picture from inside a wall
+    if (window.CAMT) {
+      P.camD = CAMT.fit(pv, f, P.camD);
+      // no room beside her at all: for that moment the camera is her eyes
+      if (P.camD < 0) (P.camD = 0), pv.set(p.x, p.y + Math.min(cs.h, 1.5), p.z);
+    }
     CAM.position.copy(pv).addScaledVector(f, -P.camD);
   }
   if (W.pool === null && CAM.position.y < 0.15 + (W.M.pit || 0)) CAM.position.y = 0.15 + (W.M.pit || 0);
@@ -452,9 +469,10 @@ function camera(dt) {
     FXV.ab = Math.max(FXV.ab, (0.35 + 0.35 * Math.sin(a * 1.7)) * cs.dr);
   }
   if (full) CAM.rotateX(full);
-  const zz = 1 + rnd(-k, k) * 0.05;
+  const zz = 1 + rnd(-k, k) * 0.05,
+    rb = P.rail && P.rbT !== undefined ? clamp(1.1 - (G.time - P.rbT), 0, 1) ** 0.8 : 0; // a second of blur after a dash on a rail
   const base = fp ? (pt ? opt.fov - 4 : opt.fov * 0.8) : (pt ? 80 : 66) * (opt.fov / 92),
-    fv = sc ? ZOOM.of(P.gk) : base * (P.zm > 0.01 ? lerp(1, GN.scope ? 0.7 : ZOOM.of(P.gk), P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13));
+    fv = sc ? ZOOM.of(P.gk) : base * (P.zm > 0.01 ? lerp(1, GN.scope ? 0.7 : ZOOM.of(P.gk), P.zm) : 1) + (P.dashT > 0 ? 10 : clamp((sp - 9) * 1.25, 0, 13) + rb * 9);
   cs.fov = lerp(cs.fov, fv, 1 - Math.exp(-dt * (P.zm > 0.01 || sc ? 26 : 9)));
   CAM.fov = cs.fov * zz * (1 + 0.05 * (cs.dr || 0) * Math.sin(G.time * 1.3));
   CAM.updateProjectionMatrix();
@@ -471,7 +489,7 @@ function camera(dt) {
     FXV.my = sc || DU ? 0 : cs.my * opt.blur;
     if (PO && PO.fi.uniforms.mv) PO.fi.uniforms.mv.value.set(FXV.mx, FXV.my);
   }
-  FXV.spd = state === "play" && !sc ? clamp((sp - 12.5) / 9, 0, 1) * 0.9 : 0;
+  FXV.spd = state === "play" && !sc ? clamp((sp - 12.5) / 9, 0, 1) * 0.9 + rb * 2 * Math.min(1, opt.blur) : 0;
   // first person: your real arms, locked to the view
   const rt = RG.root;
   if (fp) {

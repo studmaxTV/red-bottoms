@@ -122,15 +122,26 @@
     const me = RD.me | 0, them = RD.them | 0;
     if (RD.mode === "duel" && RD.foe) {
       if (me > wm) hudKilled(RD.foe.n);
-      if (them > wt) hudTaunt(RD.foe.n);
     }
     wm = me; wt = them;
   }, 60);
+  // back on your feet, or a new round: whatever was still up goes away
+  if (typeof resetP === "function") {
+    const reset0 = resetP;
+    resetP = function () {
+      const r = reset0.apply(this, arguments);
+      clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+      ta.className = sl.className = "";
+      return r;
+    };
+  }
   // count your own deaths in every mode (display only)
   let wasAlive = true;
   setInterval(() => {
     if (typeof P === "undefined") return;
     if (wasAlive && !P.alive && state === "play") stats.deaths = (stats.deaths | 0) + 1;
+    // in an ai duel the message comes when you go down, not when the next round is already on
+    if (wasAlive && !P.alive && state === "play" && RD.mode === "duel" && RD.foe) hudTaunt(RD.foe.n);
     wasAlive = !!P.alive;
   }, 60);
 })();

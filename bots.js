@@ -60,7 +60,7 @@ class Bot {
   got(from, t, d) {
     if (t === "k") {
       if (d[0] === this.id) {
-        this.k++;
+        if (NET.code[0] !== "H") this.k++;
         this.hp = Math.min(100, this.hp + 40);
       }
     } else if (t === "D") this.send("Z", from, [0]);

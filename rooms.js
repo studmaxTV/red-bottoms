@@ -3,7 +3,7 @@
 "use strict";
 const GUNG = () => RD.mode === "brawl" && NET.code[0] === "G",
   TEAM = () => RD.mode === "brawl" && NET.code[0] === "T",
-  modeName = () => ({ D: "1v1", T: "2v2", G: "Gun game" })[NET.code[0]] || "FFA";
+  modeName = () => ({ D: "1v1", T: "2v2", G: "Gun game", H: "The Games" })[NET.code[0]] || "FFA";
 // ---------------------------------------------------------------- gun game: every kill hands you the next gun. The same row for everybody, a new one every match
 const RUNGS = [
   ["smg", "drumblick"], ["shotgun", "coachgun"], ["rifle", "nailer"], ["blick", "pblick", "pbblick"], ["sweeper", "gatling"],

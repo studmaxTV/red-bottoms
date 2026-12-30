@@ -533,7 +533,7 @@ const GIFTS = {
 };
 const has = (k) => P.gifts.includes(k),
   // two dashes and a double jump
-  dashMax = () => (has("shadow") ? 3 : 2),
+  dashMax = () => (has("shadow") ? 2 : 1),
   djMax = () => (has("wings") ? 2 : 1),
   hpMax = () => (has("heart") ? 70 : 100);
 function dress() {
@@ -611,7 +611,8 @@ function setGun(i) {
 function wear(i) {
   CI = clamp(i | 0, 0, CLS.length - 1);
   saveCls();
-  setGirl(kitOf(CLS[CI]));
+  wear.on = state === "menu";
+  try { setGirl(kitOf(CLS[CI])); } finally { wear.on = false; }
 }
 function settle(r, k, gnd) {
   r.warm = 0;
@@ -639,6 +640,8 @@ function poseNow() {
 function setGirl(c) {
   ME = c;
   const id = skinId(c);
+  // picking somebody in the menu: the one before stays until this outfit is here, instead of a second in the wrong one
+  const hold = wear.on && RG && !A[id];
   if (!A[id])
     loadBody(id)
       .then(() => {
@@ -652,7 +655,14 @@ function setGirl(c) {
           setGun(g);
         }
       })
-      .catch((e) => console.log("outfit", e.message));
+      .catch((e) => { console.log("outfit", e.message); if (hold && ME === c && skinOf(c) !== id) setGirl(c); });
+  if (hold) {
+    P.guns = [...c.guns];
+    P.brk = 0;
+    setGun(0);
+    P.am = P.guns.map((g) => GUNS[g].mag);
+    return;
+  }
   if (RG) {
     SC.remove(RG.root);
     RG.dispose();
@@ -678,7 +688,7 @@ function resetP() {
     ground: true,
     ph: 0,
     dashT: 0,
-    dashN: 2,
+    dashN: 1,
     dashCd: 0,
     dj: 1,
     air: 0,
@@ -902,10 +912,21 @@ function rescue(dt) {
   const p = P.pos, B = W.b;
   if (SAFE.map !== W.map) (SAFE.map = W.map), (SAFE.bad = 0), SAFE.p.set(W.M.spawn[0], 3, W.M.spawn[1]);
   if (!P.alive || P.rail || P.grab || DU || !B) return void (SAFE.bad = 0);
-  const inn = (r) => near(p.x, p.z).some((b) => p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r && p.y + 1.2 > b.y0 && p.y + 0.5 < b.y1) || W.ramps.some((c) => inR(c, p.x, p.z) && p.y >= c.b - 0.3 && rampY(c, p.x, p.z) - p.y > 0.65),
+  const inn = (r) => near(p.x, p.z).some((b) => p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r && p.y + 1.2 > b.y0 && p.y + 0.5 < b.y1) || W.ramps.some((c) => inR(c, p.x, p.z) && p.y >= rampB(c, p.x, p.z) - 0.3 && rampY(c, p.x, p.z) - p.y > 0.65),
     out = !(p.x > B[0] && p.x < B[1] && p.z > B[2] && p.z < B[3]);
   // a slot: walls on both sides of her, too narrow to be a place
   const shut = () => [[1, 0], [0, 1]].every(([x, z]) => [1, -1].every((g) => ray(chest(), V3(x * g, 0, z * g), 0.9).hit));
+  // inside a staircase or a slope: up onto it, long before anybody is sent back
+  const st = out ? null : W.ramps.find((c) => inR(c, p.x, p.z) && p.y >= rampB(c, p.x, p.z) - 0.3 && rampY(c, p.x, p.z) - p.y > 0.65 && rampY(c, p.x, p.z) - p.y < 3.8);
+  if (st && SAFE.bad > 0.1) {
+    const y = rampY(st, p.x, p.z);
+    if (!near(p.x, p.z).some((b) => p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && y + 1.6 > b.y0 && y + 0.5 < b.y1)) {
+      p.y = y + 0.02;
+      if (P.vel.y < 0) P.vel.y = 0;
+      SAFE.bad = 0;
+      return;
+    }
+  }
   if (out || inn(-0.05) || shut()) {
     if ((SAFE.bad += dt) > 0.6) {
       SAFE.bad = 0;
@@ -1074,7 +1095,9 @@ function findRail(go) {
   let b = null,
     bd = 1.05;
   for (const r of W.rails) {
-    if (P.pos.x < r.b[0] || P.pos.x > r.b[1] || P.pos.z < r.b[2] || P.pos.z > r.b[3] || P.pos.y < r.b[4] || P.pos.y > r.b[5]) continue;
+    const hy = P.pos.y + (r.wy && r.uo ? HG : 0); // the chain under the dragon: her hands reach it, not her feet
+    if (P.pos.x < r.b[0] || P.pos.x > r.b[1] || P.pos.z < r.b[2] || P.pos.z > r.b[3] || hy < r.b[4] || hy > r.b[5]) continue;
+    if (r.wy && !r.wy.side(r, chest())) continue;
     for (let i = 0; i < r.p.length - 1; i++) {
       const a = r.p[i],
         c = r.p[i + 1],
@@ -1082,8 +1105,8 @@ function findRail(go) {
         ux = (c.x - a.x) / l,
         uy = (c.y - a.y) / l,
         uz = (c.z - a.z) / l,
-        k = clamp((P.pos.x - a.x) * ux + (P.pos.y - a.y) * uy + (P.pos.z - a.z) * uz, 0, l),
-        dy = P.pos.y - (a.y + uy * k),
+        k = clamp((P.pos.x - a.x) * ux + (hy - a.y) * uy + (P.pos.z - a.z) * uz, 0, l),
+        dy = hy - (a.y + uy * k),
         d = Math.hypot(P.pos.x - (a.x + ux * k), dy * (dy < 0 ? 1.15 : 0.85), P.pos.z - (a.z + uz * k));
       if (go && r.edge && Math.abs(P.vel.x * ux + P.vel.z * uz) < Math.max(4, Math.hypot(P.vel.x, P.vel.z) * 0.7)) continue;
       if (d < bd) {
@@ -1161,7 +1184,8 @@ function railNear(r, o) {
   return [Math.sqrt(bd), bs];
 }
 // F takes the nearest thing in front of her. Close by she may look well past it, further off she has to face it
-const HR = 14,
+const HR0 = 14, // how far the hook reaches
+  HR1 = 8.5, // and with the dash used up
   hookCone = (l) => lerp(0.75, 0.4, clamp((l - 3) / 9, 0, 1)); // how far off the crosshair a thing may be
 // pillars, posts and trunks: nothing to climb, nothing to run along
 // the round towers of the garden and the keep count as well
@@ -1169,6 +1193,7 @@ const slim = (b) => b.rd || (b.x1 !== undefined && W.rnd && W.rnd.some((c) => Ma
 const _gc = [];
 function findGrab() {
   const p = P,
+    HR = p.dashN > 0 ? HR0 : HR1,
     f = aimDir(V3()),
     me = chest(),
     v = wish(),
@@ -1186,6 +1211,7 @@ function findGrab() {
   };
   for (const r of W.rails) {
     if ((r === p.gr0 && G.time - p.grT < 0.35) || (p.rail && r === p.rail.r) || me.x < r.b[0] - HR || me.x > r.b[1] + HR || me.z < r.b[2] - HR || me.z > r.b[3] + HR) continue;
+    if (r.wy && !r.wy.side(r, me)) continue;
     const n0 = C.length;
     for (let i = 0; i < r.p.length - 1; i++) {
       const a = r.p[i], c = r.p[i + 1], l = r.L[i + 1] - r.L[i], n = Math.min(40, Math.ceil(l / 0.6));
@@ -1198,9 +1224,10 @@ function findGrab() {
     if (C.length > n0 + 3) C.splice(n0, C.length - n0, ...C.slice(n0).sort((a, b) => a.s - b.s).filter((_, i) => i === 0 || i === 3 || i === 7));
   }
   for (const c of W.chains) if (c.cd <= 0) put(c.x, c.y, c.z, -0.5, { c });
-  const h = ray(me, f, 9),
+  const hw = Math.min(9, HR * 0.7),
+    h = ray(me, f, hw),
     H = h.hit;
-  if (h.t < 9 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6)
+  if (h.t < hw && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6)
     C.push({ s: h.t * 0.15 + 2.5, x: me.x + f.x * (h.t - 0.45), y: me.y + f.y * (h.t - 0.45), z: me.z + f.z * (h.t - 0.45), q: { b: H.b, n: V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0) } });
   C.sort((a, b) => a.s - b.s);
   for (const c of C) {
@@ -1361,12 +1388,13 @@ function railBoost() {
   P.dashCd = 0.5;
   q.boost = 1.1;
   q.v = Math.min(30, q.v + 9);
+  P.rbT = G.time; // the camera blurs for a second (input.js)
   AU.play("dash", 0.7, 1.15);
   FXV.shake += 0.05;
 }
 function railFlip() {
   const q = P.rail;
-  if (!q || q.fl) return;
+  if (!q || q.fl || q.ar) return;
   // looking back the way she came: turn round instead of going over or under
   const T = railT(q.r, q.s, V3()).multiplyScalar(q.dir),
     f = flat(),
@@ -1379,6 +1407,16 @@ function railFlip() {
     AU.play("whoosh", 0.6, 1.1);
     style("Switch", 12, 0.6);
     return;
+  }
+  if (q.r.pair) {
+    // on the dragon: over his side, from his back to the chain or up again
+    const a = q.r, b = a.pair, e = lerp(a.e[0], a.e[1], q.s / a.len), w = wish(), sd = w.x * -T.z + w.z * T.x;
+    const s = ((e - b.e[0]) / (b.e[1] - b.e[0])) * b.len;
+    if (s < 0.8 || s > b.len - 0.8) return void AU.play("tick", 0.4, 0.8);
+    Object.assign(q, { r: b, s, u: b.uo ? 1 : 0, tk: null, ft: 0, ox: undefined, ar: { t: 0, d: 0.6, sd: Math.abs(sd) > 0.2 ? Math.sign(sd) : 1 } });
+    P.hk = b.uo ? 1 : 0;
+    AU.play("whoosh", 0.6, b.uo ? 0.85 : 1.15);
+    return void style(b.uo ? "Under the dragon" : "On the dragon", 20, 0.6);
   }
   const to = q.u > 0.5 ? 0 : 1;
   if (!to && q.r.uo) return void AU.play("tick", 0.4, 0.8); // nothing to stand on up there
@@ -1447,7 +1485,7 @@ function railTick(dt) {
       dir = Math.abs(v) > 2 ? Math.sign(v) : l >= 0 ? 1 : -1,
       at = dir > 0 ? f.r.len - f.s : f.s;
     if (at < 0.6) return;
-    const u = 0;
+    const u = f.r.wy && f.r.uo ? 1 : 0;
     p.hk = f.r.uo ? 1 : 0;
     p.rail = {
       r: f.r,
@@ -1523,7 +1561,12 @@ function railTick(dt) {
     q.pw += (-(lg ? 13 : 24) * (q.ph + 13) - (lg ? 0.75 : 1.9) * q.pw + T.y * 60) * dt;
     q.ph += q.pw * dt;
   }
-  if (q.r.top) q.v = Math.min(q.v, q.r.top);
+  // on something that flies the speed is counted from its back. Against its flight she needs more, or she hangs still in the air, and a dash goes over the limit
+  if (q.r.top && q.boost <= 0 || q.r.top && q.boost === undefined) {
+    const mx = q.dir < 0 ? (q.r.cv || 0) + 13 : q.r.top;
+    if (q.v > mx) q.v = Math.max(mx, lerp(q.v, mx, 1 - Math.exp(-dt * 5)) - dt * 2);
+    else if (q.dir < 0) q.v = Math.min(mx, q.v + dt * 40);
+  }
   // a rail that moves takes her along, and she keeps that speed when she lets go
   p.vel.copy(T).multiplyScalar(q.v + (q.r.cv || 0) * q.dir);
   q.hl = lerp(q.hl ?? hookL(), hookL(), 1 - Math.exp(-dt * 9));
@@ -1544,6 +1587,18 @@ function railTick(dt) {
     Y = lerp(q.oy, Y, k);
     Z_ = lerp(q.oz, Z_, k);
   } else q.ox = undefined;
+  if (q.ar && q.r.wy) {
+    const a = q.ar, w = q.r.wy, r = w.r(lerp(q.r.e[0], q.r.e[1], q.s / q.r.len)), k = clamp((a.t += dt) / a.d, 0, 1),
+      all = r * 2.06 + 0.74 + HG + q.hl, h = (r + 0.8) * Math.min(1, 1.55 * Math.sin(Math.PI * k)) * a.sd, l = Math.hypot(T.x, T.z) || 1;
+    X += (-T.z / l) * h;
+    Z_ += (T.x / l) * h;
+    Y += (q.r.uo ? 1 : -1) * all * (1 - sst(k));
+    if (k >= 1) {
+      q.ar = null;
+      if (q.r.uo) hookOn(q, t4);
+      else squash(-6), sparks(t4, 16), AU.play("land", 0.45, 1.25);
+    }
+  } else q.ar = null;
   p.pos.set(X, Y, Z_);
   p.ground = false;
   p.air = 0.5;
@@ -2849,7 +2904,7 @@ const spreadNow = () => {
   return s * (P.zm > 0.5 ? 0.45 : 1) * (GN.pel ? 1 : 1 + Math.min(0.35, v * 0.02)) * (P.rail || P.tr ? 1.1 : 1);
 };
 // near misses bend onto the body. Never onto the head: that part is on you
-function track(o, d, max) {
+function track(o, d, max, nr = 0) {
   let b = null;
   const hs = [];
   for (const e of EN) {
@@ -2863,7 +2918,9 @@ function track(o, d, max) {
     if (e.dead || e.pop > 0.25) continue;
     const dist = e.c().distanceTo(o);
     if (dist > 85) continue;
-    const pad = (0.26 + Math.min(0.62, dist * 0.02)) * Math.max(0.5, GN.mg) * aid,
+    const q0 = 0.26 + Math.min(0.62, dist * 0.02),
+      far = Math.min(2.2, 1 + nr / Math.max(1, dist)), // how much further the camera is from him than she is
+      pad = (q0 * Math.max(0.5, GN.mg) * aid + 0.34) * far - 0.34,
       h = e.rayHit(o, d, max, pad);
     if (h) {
       const c = h.c || e.c(),
@@ -2959,7 +3016,7 @@ function shoot() {
     // the camera line can come out on the far side of a wall she is hugging: then the shot starts at her
     if (!los(chest(), o)) o.copy(chest());
     let { t } = ray(o, f, 120);
-    const h = track(o, f, t).sort((a, b) => a.t - b.t)[0],
+    const h = track(o, f, t, near_).sort((a, b) => a.t - b.t)[0],
       tg = h ? h.bent || o.clone().addScaledVector(f, h.t) : o.clone().addScaledVector(f, t),
       tg_ = tg.distanceTo(mz),
       d = tg.sub(mz).normalize(),
@@ -2984,10 +3041,10 @@ function shoot() {
         .addScaledVector(rt, Math.cos(a) * q)
         .addScaledVector(up, Math.sin(a) * q)
         .normalize(),
-      o = o0.clone().addScaledVector(d, near_);
+      o = o0.clone().addScaledVector(f, near_); // the spread opens at her, not at the camera behind her
     if (!los(chest(), o)) o.copy(chest());
     let { t, hit } = ray(o, d, 150);
-    const hs = track(o, d, t);
+    const hs = track(o, d, t, near_);
     let bx = null;
     for (const p of PR)
       if (p.k === "jack") {
@@ -2996,6 +3053,7 @@ function shoot() {
         if (k > 0 && k < t && v.addScaledVector(d, -k).length() < 0.5) bx = p;
       }
     if (bx) bx.t = 9;
+    if (!hs.length) t = WRATH.shot(o, d, t); // the dragon stops a bullet, and remembers it
     hs.sort((a, b) => a.t - b.t);
     const use = GN.pierce ? hs : hs.slice(0, 1);
     let end = o.clone().addScaledVector(d, use.length && !GN.pierce ? use[0].t : t);
@@ -3005,7 +3063,7 @@ function shoot() {
       any = true;
       let dm = GN.dmg * (h.head ? (GN.hs || 1.8) * (has("eye") ? 1.6 : 1) : 1) * boost * (sc ? 1.35 : 1);
       if (GN.pel) dm *= clamp(1.55 - h.t / 18, 0.25, 1);
-      if (/^(smg|dpblick|blick|drumblick|nailer)$/.test(P.gk)) dm *= clamp(1.45 - h.t / 45, 0.5, 1);
+      if (/^(dpblick|blick|nailer)$/.test(gunBase(P.gk))) dm *= clamp(1.45 - h.t / 45, 0.5, 1);
       if (h.head) head = true;
       const hp = h.bent || o.clone().addScaledVector(d, h.t);
       h.e.hit(dm, d.clone(), { head: h.head, p: hp, gun: 1, big: bigF });
@@ -3017,7 +3075,7 @@ function shoot() {
       }
     }
     if (!use.length && hit) {
-      for (const y of W.eyes) if (y.mad && y.g.position.distanceTo(end) < y.r * 2) y.mad(end.clone(), d);
+      for (const y of W.eyes) if (y.mad && y.g.position.distanceTo(end) < y.r * 2) y.mad(end.clone(), d), WRATH.eye(y);
       sparks(end, GN.pel ? 2 : 4, d.clone().negate());
       spray(end, 3, { v: 2, l: 0.5, s: 0.06, c: [0.1, 0.08, 0.13], g: 2 });
     }
@@ -3239,9 +3297,10 @@ function updP(dt) {
   p.op.copy(p.pos);
   for (const k of ["shotCd", "dashCd", "inv", "rage", "swapT", "mute", "stunT", "flapT", "chainT", "upCd", "aimT", "roll", "fwd"]) if (p[k] > 0) p[k] -= dt;
   p.sig = Math.max(0, p.sig - dt);
-  // a dash comes back every half second, in the air too
-  p.dashRe = p.dashN < dashMax() ? (p.dashRe || 0) + dt : 0;
-  if (p.dashRe >= 0.5) (p.dashRe = 0), p.dashN++;
+  // one dash, and only the ground gives it back. Rails, walls, hooks and kills do not
+  if (p.ground) p.dashN = dashMax();
+  else if (p.alive && p.dashN > (p.dashK ?? 9)) p.dashN = p.dashK;
+  p.dashK = p.alive ? p.dashN : 9;
   if (p.brk > 0 && (p.brk -= dt) <= 0) {
     p.brk = 0;
     arm(RG, p.gk, ME, false);
@@ -3319,7 +3378,7 @@ function updP(dt) {
     if (I.swap) {
       const n = I.swap === 3 ? 1 - p.gi : I.swap - 1;
       I.swap = 0;
-      if (n !== p.gi && !GUNG()) {
+      if (n !== p.gi && !GUNG() && !(ME.hg && (p.hgn || 0) < 2)) {
         setGun(n);
         AU.play("ui", 0.5);
       }
@@ -3559,7 +3618,10 @@ function updP(dt) {
     }
     // after a while in open air you get heavy; a wall, a rail or a chain gives your legs back
     if (p.wallT > 0) p.airT = Math.min(p.airT, 3);
-    if (p.pos.y > 28) p.airT = Math.max(p.airT, 6 + (p.pos.y - 28) * 0.3);
+    {
+      const hi = W.M.air || 28;
+      if (p.pos.y > hi) p.airT = Math.max(p.airT, 6 + (p.pos.y - hi) * 0.3);
+    }
     const tr = p.ground ? 0 : clamp((p.airT - 4.5) / 3, 0, 1);
     if (tr > 0) {
       gr = Math.max(gr, 33 + 8 * tr);
@@ -3819,7 +3881,9 @@ function animP(dt, w, sp) {
   p.turn = mv <= 1 && !aiming && Math.abs(wrapA(want - p.byaw)) > 0.12;
   if (!p.tr || aiming) p.byaw += wrapA(want - p.byaw) * (1 - Math.exp(-dt * (melee ? 30 : gb ? 18 : aiming ? 16 : p.turn ? 8 : 11)));
   if (fp) p.byaw = p.yaw;
-  const tw = clamp(wrapA(p.yaw - p.byaw), -1.7, 1.7),
+  const itn = window.introTurn ? introTurn() : null; // the story opening turns the whole of her, arms and gun included
+  if (itn !== null) p.byaw = p.yaw + itn;
+  const tw = itn !== null ? 0 : clamp(wrapA(p.yaw - p.byaw), -1.7, 1.7),
     td = tw * 57.3;
   r.tw = aiming && !melee && !p.block && !gb ? tw : 0;
   r.root.rotation.set(0, p.byaw, 0);
@@ -4124,7 +4188,7 @@ function animP(dt, w, sp) {
       if (G.time - (p.fallAt ?? -9) > 0.15) p.fallT = 0;
       p.fallAt = G.time;
       p.fallT += dt;
-      p.fallK = lerp(p.fallT > dt ? p.fallK || 0 : 0, sst((p.fallT - 0.3) / 0.4) * sst((1.5 - vy) / 5) * sst((p.pos.y - floorY(p.pos) - 1.2) / 1.6) * (p.dashT > 0 ? 0 : 1), 1 - Math.exp(-dt * 7));
+      p.fallK = lerp(p.fallT > dt ? p.fallK || 0 : 0, sst((p.fallT - (sp < 4 ? 0.1 : 0.3)) / 0.3) * sst(((sp < 4 ? 4 : 1.5) - vy) / 5) * sst((p.pos.y - floorY(p.pos) - 1.2) / 1.6) * (p.dashT > 0 ? 0 : 1), 1 - Math.exp(-dt * 7));
       POSE.freefall(r, G.time, p.fallK * (1 - tk));
       if (vy < -2.5 && rd > 0) {
         const f = floorY(p.pos),
@@ -4504,7 +4568,7 @@ function updB(dt) {
           .distanceTo(t2.set(c.x, y, c.z));
       if (q < b.r + 0.36 && P.alive) {
         const face_ = V3().subVectors(b.p, P.pos).setY(0).normalize().dot(flat());
-        if (P.block && !b.heavy && face_ > 0 && (G.time - P.blockT < 0.26 || has("tongue")) && P.inv <= 0) {
+        if (P.block && !b.heavy && face_ > 0 && (G.time - P.blockT < 0.34 || has("tongue")) && P.inv <= 0) {
           b.p.copy(nx);
           parry(b);
           continue;

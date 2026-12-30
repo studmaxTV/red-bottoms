@@ -678,6 +678,37 @@ const GUNS_NEW = {
   },
 }; // dps 228(r), ttk one hit
 Object.assign(GUNS, GUNS_NEW);
+// one gun, several looks: the guns that were only a weaker copy of another one are styles of it now. A style keeps its model, its hold, its sound and
+// its colour, and shoots exactly like the gun it belongs to. Take a line out here and that gun is its own again
+const STYLES = {
+  revolver: ["handcannon"],
+  blick: ["drumblick"],
+  dpblick: ["smg"],
+  nailer: ["pbblick"],
+  dmr: ["rifle", "lever"],
+  lmg: ["gatling"],
+  sweeper: ["bellgun"],
+  harpoon: ["stake", "bonebow"],
+  flare: ["organ", "jackgun", "eyegun"],
+};
+for (const b in STYLES)
+  for (const s of STYLES[b]) {
+    const o = GUNS[s];
+    GUNS[s] = { ...GUNS[b], n: o.n, pose: o.pose, m: o.m, mz: o.mz, col: o.col, fx: o.fx, pm: GUNS[b].proj === "stake" ? o.pm || "spikep" : undefined, style: b, t: "A style of " + GUNS[b].n + ". Shoots the same" };
+  }
+const gunBase = (k) => (GUNS[k] && GUNS[k].style) || k;
+// the strongest thing every girl can carry: two guns for two distances and a blade that suits what she does
+const BEST = {
+  ribs: ["dpblick", "coachgun", "katana"],
+  vesper: ["harpoon", "dpblick", "cross"],
+  mask: ["coachgun", "sniper", "kunai"],
+  riot: ["coachgun", "dpblick", "tomb"],
+  knox: ["flare", "coachgun", "fists"],
+  spine: ["dmr", "dpblick", "micstand"],
+  fang: ["dpblick", "coachgun", "kunai"],
+  ash: ["sniper", "coachgun", "katana"],
+  encore: ["lmg", "coachgun", "micstand"],
+};
 const GK = Object.keys(GUNS),
   HD_ = B.head,
   CH_ = B.chest;
@@ -1227,7 +1258,7 @@ const CLS = (() => {
     n = ["Bad habit", "Black mass", "Last breath", "Mercy kill", "Blood money", "Slow burn", "Kiss of death"];
   return n.map((t, i) => {
     const g = GIRLS[i];
-    return okCls(s[i]) ? { ...s[i], n: typeof s[i].n === "string" && s[i].n && !/^(First|Second|Third|Fourth|Fifth|Sixth|Last) sin$/.test(s[i].n) ? s[i].n : t, o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: [...g.guns], b: g.blade };
+    return okCls(s[i]) ? { ...s[i], n: typeof s[i].n === "string" && s[i].n && !/^(First|Second|Third|Fourth|Fifth|Sixth|Last) sin$/.test(s[i].n) ? s[i].n : t, o: s[i].o | 0 } : { n: t, g: i, o: 0, guns: BEST[g.k] ? BEST[g.k].slice(0, 2) : [...g.guns], b: BEST[g.k] ? BEST[g.k][2] : g.blade };
   });
 })();
 let CI = clamp(SAVE.get("ci", 1) | 0, 0, CLS.length - 1);

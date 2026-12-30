@@ -91,7 +91,7 @@ const THEATER = {
     const L = await this.all();
     $("flm").replaceChildren(...L.map((m) => {
       const e = el("div", "fl"), b = el("button"), p = el("i"), x = el("button", "sm", "Delete"), n = new Set(m.who.map((q) => q.id)).size, d = new Date(m.id);
-      p.style.backgroundImage = `url(mpc_${m.map}.webp?v=141)`;
+      p.style.backgroundImage = `url(mpc_${m.map}.webp?v=158)`;
       b.append(p, el("b", "", MAPS[m.map].n), el("span", "", m.mode + ", " + this.clock(m.len) + ", " + n + " players"), el("span", "", d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
       b.onclick = () => this.play(m);
       x.setAttribute("aria-label", "Delete " + MAPS[m.map].n);

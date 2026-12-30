@@ -9,16 +9,20 @@ const MPICK = {
     duel: ["Duel", "Start", () => openStory()],
     train: ["Training", "Start", () => openStory()],
     duo: ["1v1", "Open the room", () => openOnline()],
-    coop: ["Co-op", "Open the room", () => openOnline()],
+    coop: ["Co-op", "Open the room", () => openCoop()],
+    hunger: ["Hunger Games", "Start", () => openStory()],
     ffa: ["Free for all", "Open the room", () => openOnline()],
     team: ["2v2", "Open the room", () => openOnline()],
     gun: ["Gun game", "Open the room", () => openOnline()],
+    hung: ["The Games", "Open the room", () => openOnline()],
   },
   open(m) {
     this.mode = m;
     const st = STAGES.map((s, i) => ({ k: s.m, n: MAPS[s.m].n, s: i, t: i ? "Skip ahead to stage " + (i + 1) : "From the beginning" })),
       all = MAPL().map((k) => ({ k, n: MAPS[k].n, t: "" }));
     this.L = m === "story" || m === "coop" ? st : m === "train" ? [{ k: "gym", n: "The gym", t: "Dummies, every gun, and a clock if you want one" }] : /^(ffa|team|gun)$/.test(m) ? all : [{ k: "", n: "Any map", t: "Let the devil pick" }, ...all];
+    if (m === "hung") this.L = [{ k: "games", n: "The Games", t: "One life a round, bare fists. Find your weapons in the arena" }];
+    if (m === "hunger") this.L = [{ k: "games", n: "The Games", t: "Against bots. Bare fists: weapons and heals lie in the arena" }];
     this.at = 0;
     this.want = "";
     this.ok = 0;
@@ -29,17 +33,25 @@ const MPICK = {
     // how many she is up against in Duel the AI
     let db = $("sg-dbot");
     if (!db) {
-      db = Object.assign(el("button", ""), { id: "sg-dbot", onclick: () => { SAVE.set("duelbots", (duelBots() % 8) + 1); db.textContent = "Opponents: " + duelBots(); AU.play("tick", 0.22, 1.5); } });
+      db = Object.assign(el("button", ""), { id: "sg-dbot", onclick: () => { const h = MPICK.mode === "hunger"; SAVE.set(h ? "hgbots" : "duelbots", (duelBots(h) % 8) + 1); db.textContent = "Opponents: " + duelBots(h); AU.play("tick", 0.22, 1.5); } });
       $("sg-mgo").before(db);
     }
-    db.textContent = "Opponents: " + duelBots();
-    db.style.display = m === "duel" ? "" : "none";
+    db.textContent = "Opponents: " + duelBots(m === "hunger");
+    db.style.display = m === "duel" || m === "hunger" ? "" : "none";
+    let ab = $("sg-ally");
+    if (!ab) {
+      ab = Object.assign(el("button", ""), { id: "sg-ally", onclick: () => { const q = ab.dataset.m; SAVE.set("allies", (ALLY.n(q) + 1) % (ALLY.max(q) + 1)); ab.textContent = "Teammate bots: " + ALLY.n(q); AU.play("tick", 0.22, 1.5); } });
+      $("sg-mgo").before(ab);
+    }
+    ab.dataset.m = m;
+    ab.textContent = "Teammate bots: " + ALLY.n(m);
+    ab.style.display = m === "story" || m === "coop" ? "" : "none";
     $("pkl").className = "sg-box sg-g" + (this.L.length < 9 ? " few" : "") + (this.L.length < 2 ? " one" : "");
     $("pkl").replaceChildren(
       ...this.L.map((q, i) => {
         const b = el("button"), p = el("i");
         // the picture as it is: squeezing it into big pixels made it look cheap
-        p.style.cssText = `background:#1c0206 url(mpc_${q.k || "any"}.webp?v=141) center/cover no-repeat;image-rendering:auto`;
+        p.style.cssText = `background:#1c0206 url(mpc_${q.k || "any"}.webp?v=159) center/cover no-repeat;image-rendering:auto`;
         b.append(p, el("b", "", (q.s === undefined ? "" : q.s + 1 + ". ") + q.n));
         b.setAttribute("aria-label", q.n);
         b.onfocus = () => this.sel(i);
@@ -61,7 +73,7 @@ const MPICK = {
     $("sg-mtx").textContent = q.t || "";
     const p = $("sg-mpic");
     // straight to the real map. Only "any map" has nothing to fly through
-    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp?v=141)";
+    p.style.backgroundImage = q.k ? "none" : "url(mpc_any.webp?v=159)";
     p.classList.toggle("gone", !!q.k && this.ok2 === 1);
     this.ok2 = q.k ? 1 : 0;
     this.want = q.k;
@@ -103,11 +115,13 @@ const MPICK = {
     this.want = ""; CAM.clearViewOffset();
     if (m === "story") { window.__s = q.s; return begin("waves"); }
     if (m === "train") return begin("train");
-    if (m === "duel") { RD.pm = q.k; return begin("duel"); }
+    if (m === "duel") { RD.pm = q.k; RD.hg = false; return begin("duel"); }
+    if (m === "hunger") { RD.pm = "games"; RD.hg = true; return begin("duel"); }
     if (m === "duo") return startDuo(q.k);
     await openOnline();
     if (!NET.base) return;
     if (m === "coop") { window.__s = q.s; return goOnline(newCode(1), 1); }
+    if (m === "hung") return goOnline(newCode("H"), 1);
     // which map a free for all starts on is worked out from the code, so look for a code that lands on this one
     const K = { team: "T", gun: "G" }[m];
     let c = newCode(K), was = NET.code;
@@ -179,7 +193,7 @@ const SGO = {
   at: 0,
   // name, saved as, least, most, step, how many times bigger it reads, what follows it, what it falls back to
   P: [
-    ["Aim", ["Left and right speed", "sx", 0.1, 5, 0.01, 1, "", 1], ["Up and down speed", "sy", 0.1, 5, 0.01, 1, "", 1], ["Aiming speed", "sads", 0.1, 3, 0.01, 1, "", 1], ["Scope speed", "sscp", 0.1, 3, 0.01, 1, "", 1, "Turn the mouse wheel while you aim to zoom. Every gun keeps its own."], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
+    ["Aim", ["X", "sx", 0.1, 5, 0.01, 1, "", 1], ["Y", "sy", 0.1, 5, 0.01, 1, "", 1], ["Aiming speed", "sads", 0.1, 3, 0.01, 1, "", 1], ["Scope speed", "sscp", 0.1, 3, 0.01, 1, "", 1, "Turn the mouse wheel while you aim to zoom. Every gun keeps its own."], ["Field of view", "fov", 70, 115, 1, 1, "\u00b0", 92], ["Aim help", "aid", 0, 1.6, 0.1, 100, "%", 0, "Story and co-op only. 1v1 and FFA are the same for everyone."]],
     ["Play", ["Difficulty", "diff", ["Easy", "Normal", "Sinister"]], ["View", "fp", ["Third person", "First person"]], ["Hook key also dashes", "fd", ["Off", "On"]], ["Hit words", "nums", ["Off", "On"]], ["Grab marker", "hint", ["Off", "On"]]],
     ["Sound", ["Music", "mus", 0, 1, 0.05, 100, "%", 0.5], ["Sounds", "sfx", 0, 1, 0.05, 100, "%", 0.8]],
     ["Picture", ["Sharpness", "px3", 180, 600, 20, 1, " lines", 440], ["Screen shake", "shake", 0, 1.5, 0.1, 100, "%", 1]],
@@ -233,11 +247,12 @@ const SGO = {
 // ---------------------------------------------------------------- online: choose what to play, then open a room or walk into one
 const SGN = {
   m: "coop",
-  ids: { coop: "ocw", duo: "odu", team: "otm", ffa: "omk", gun: "ogg" },
+  ids: { duo: "odu", team: "otm", ffa: "omk", gun: "omk", hung: "ohg" },
   pick(m) {
     this.m = m;
-    if ($("sg-bot")) $("sg-bot").style.visibility = /ffa|team|gun/.test(m) ? "" : "hidden";
-    for (const [k, id] of Object.entries(this.ids)) { $(id).classList.toggle("on", k === m); $(id).setAttribute("aria-pressed", k === m); }
+    if ($("sg-bot")) $("sg-bot").style.visibility = /ffa|team|gun|hung/.test(m) ? "" : "hidden";
+    for (const [k, id] of Object.entries(this.ids)) { const on = id === this.ids[m]; $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); }
+    for (const e of $("omk").querySelectorAll("[data-k]")) e.classList.toggle("no", /ffa|gun/.test(m) && e.dataset.k !== m);
   },
   // a cursor you can see: a red block that sits on the letter you are about to type
   cur(i) {
@@ -251,7 +266,11 @@ const SGN = {
     const b = $("online").querySelector(".bt2"), nm = b.querySelector('label[for="onm"]'), cd = b.querySelector('label[for="ocd"]'), jn = $("ojn"), h = el("div", "sg-host sg-box"), j = el("div", "sg-join sg-box");
     nm.firstChild.textContent = "Your name";
     cd.firstChild.textContent = "Got a code?";
-    for (const [id, t, p] of [["ocw", "Co-op", "4 players"], ["odu", "1v1", "First to 5"], ["otm", "2v2", "Teams"], ["omk", "FFA", "8 players"], ["ogg", "Gun game", "8 players"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
+    for (const [id, t, p] of [["ocw", "Co-op", "4 players"], ["odu", "1v1", "First to 5"], ["otm", "2v2", "Teams"], ["omk", "", "8 players"], ["ohg", "The Games", "Last one standing"]]) $(id).replaceChildren(el("i", "can on"), el("b", "", t), el("span", "", p));
+    // one card for two: click the one you want, or the card again to change over
+    $("omk").querySelector("b").replaceChildren(...["ffa", "gun"].map((k, i) => { const s = el("em", "", i ? "Gun game" : "FFA"); s.dataset.k = k; return s; }));
+    $("omk").querySelector("em").after(" / ");
+    for (const id of ["ocw", "ogg"]) $(id).hidden = true;
     $("orow").className = "sg-cards sg-box";
     const go_ = Object.assign(el("button", "big", "Pick the map"), { id: "sg-ogo", onclick: () => MPICK.open(this.m) });
     const bo = Object.assign(el("button", "", BOTS.label()), { id: "sg-bot", onclick: () => { BOTS.next(); bo.textContent = BOTS.label(); AU.play("tick", 0.22, 1.5); } });
@@ -262,9 +281,19 @@ const SGN = {
     this.cur($("onm"));
     this.cur($("ocd"));
     for (const [k, id] of Object.entries(this.ids)) $(id).onclick = () => { this.pick(k); AU.play("tick", 0.22, 1.5); };
-    this.pick("coop");
+    $("omk").onclick = (e) => { this.pick((e.target.dataset && e.target.dataset.k) || (this.m === "ffa" ? "gun" : "ffa")); AU.play("tick", 0.22, 1.5); };
+    this.pick("duo");
   },
 };
+// co-op has a page of its own under Story: your name, open a room, or a friend's code
+function coopPage(on) {
+  $("online").classList.toggle("co", on);
+  $("online").querySelector("h2").textContent = on ? "Co-op" : "Online";
+  $("ox").onclick = on ? openStory : toMenu;
+  if (on) SGN.pick("coop");
+  else if (SGN.m === "coop") SGN.pick("duo");
+}
+function openCoop() { coopPage(true); return openOnline(); }
 function sigWire() {
   document.body.classList.add("sg");
   $("picker").insertAdjacentHTML("afterbegin", '<div id="sg-mpic"></div><div id="sg-msh"></div>');
@@ -275,6 +304,8 @@ function sigWire() {
   SGN.build();
   $("sca").onclick = () => MPICK.open("story");
   $("str").onclick = () => { window.__s = 0; begin("train"); };
-  $("dco").onclick = () => { SGN.pick("coop"); openOnline(); };
+  $("dco").onclick = openCoop;
+  $("go3").onclick = () => { coopPage(false); openOnline(); };
+  $("shg").onclick = () => MPICK.open("hunger");
   $("ojn").onclick = () => { window.__s = 0; goOnline($("ocd").value); };
 }

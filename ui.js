@@ -238,6 +238,7 @@ function bindUi() {
   $("grain").style.background = "url(" + c.toDataURL() + ")";
 }
 const toMenu = () => {
+  if (typeof HGR !== "undefined" && HGR.back) HGR.back(); // your own blade again
   UI.keep = "menu";
   show(["menu"]);
   card();
@@ -515,6 +516,19 @@ function card() {
     ARM.strip();
   }
   $("cmk").textContent = "Make a new girl";
+  {
+    let b = $("cbest");
+    if (!b) $("pwl").after((b = Object.assign(el("button", "sm"), { id: "cbest" })));
+    const k = GIRLS[c.g].k, B_ = BEST[k], on = B_ && c.guns[0] === B_[0] && c.guns[1] === B_[1] && c.b === B_[2];
+    b.style.display = B_ ? "" : "none";
+    b.disabled = !!on;
+    b.textContent = on ? "Strongest weapons on" : "Give her the strongest weapons";
+    b.onclick = () => {
+      [c.guns[0], c.guns[1], c.b] = B_;
+      wearNow();
+      AU.play("reload", 0.5);
+    };
+  }
   document.documentElement.style.setProperty("--fl", `rgb(${ME.fl.map((v) => Math.round(Math.min(1, v * 1.15) ** 0.8 * 255)).join()})`);
 }
 // ---------------------------------------------------------------- the armory: every number is worked out from GUNS and BLADES with the game's own clock
@@ -637,7 +651,7 @@ const ARM = {
         let d = 1;
         while (
           d < 120 &&
-          (g.pel ? clamp(1.55 - d / 18, 0.25, 1) : /^(smg|dpblick|blick|drumblick|nailer)$/.test(k) ? clamp(1.45 - d / 45, 0.5, 1) : 1) *
+          (g.pel ? clamp(1.55 - d / 18, 0.25, 1) : /^(dpblick|blick|nailer)$/.test(gunBase(k)) ? clamp(1.45 - d / 45, 0.5, 1) : 1) *
             Math.min(1, (0.4 / Math.max(1e-6, s * d)) ** 2) >=
             0.5
         )
@@ -697,7 +711,8 @@ const ARM = {
     return t ? t[0].toUpperCase() + t.slice(1) : "";
   },
   slotOf(c, k) {
-    return c.guns[0] === k ? 0 : c.guns[1] === k ? 1 : c.b === k ? 2 : -1;
+    const f = gunBase(k);
+    return gunBase(c.guns[0]) === f ? 0 : gunBase(c.guns[1]) === f ? 1 : c.b === k ? 2 : -1;
   },
   now() {
     return this.brw ? "" : UI.slot > 1 ? CLS[CI].b : CLS[CI].guns[UI.slot];
@@ -791,7 +806,7 @@ const ARM = {
       return;
     }
     if (s < 2) {
-      if (c.guns[1 - s] === k) c.guns[1 - s] = c.guns[s];
+      if (gunBase(c.guns[1 - s]) === gunBase(k)) c.guns[1 - s] = gunBase(c.guns[s]) === gunBase(k) ? c.guns.find((q) => gunBase(q) !== gunBase(k)) || (k === "sniper" ? "dmr" : "sniper") : c.guns[s];
       c.guns[s] = k;
     } else c.b = k;
     wearNow(s);
@@ -834,12 +849,12 @@ const ARM = {
       b = this.brw;
     this.strip.cl = !b && $("gst").parentNode === $("classes");
     $("gst").classList.toggle("brw", !!b);
-    $("gtt").textContent = b ? "Armory" : c.n;
+    $("gtt").textContent = b ? "Skins" : c.n;
     $("gcp").style.display = $("gcx").style.display = b ? "none" : "";
     $("gld").replaceChildren(
       ...(b
         ? [
-            ["Guns", Object.keys(GUNS).length, 0],
+            ["Guns", Object.keys(GUNS).filter((k) => !GUNS[k].style).length, 0],
             ["Blades", Object.keys(BLADES).length, 2],
           ].map(([n, q, s]) => {
             const e = el("button", "tab");
@@ -870,7 +885,7 @@ const ARM = {
     const S = STAT[this.set()],
       sh = SHORT[this.set()],
       rk = this.rk,
-      K = Object.keys(this.tbl()).filter((k) => !this.kind || this.role(k) === this.kind),
+      K = Object.keys(this.tbl()).filter((k) => !(GUNS[k] && GUNS[k].style) && (!this.kind || this.role(k) === this.kind)),
       num = (k, i) => {
         const v = this.stats(k)[S[i][0]];
         return v == null ? "none" : this.fmt(v, S[i]) + sh[i][1];
@@ -1109,6 +1124,27 @@ const ARM = {
       b.classList.toggle("pkd", !!(this.brw && this.mul && this.mul.has(b._k)));
     }
   },
+  // ---- the looks of one gun, next to each other. They all shoot the same
+  styles(k) {
+    let w = $("gsty");
+    if (!w) $("gdt").after((w = Object.assign(el("div"), { id: "gsty" })));
+    const b = gunBase(k), L = STYLES[b] && GUNS[k] ? [b, ...STYLES[b]] : [];
+    w.style.display = L.length ? "" : "none";
+    w.replaceChildren(
+      ...L.map((q) => {
+        const e = el("button", q === k ? "on" : "");
+        e.append(pic(el("i", "pic"), q), el("span", "", GUNS[q].n));
+        e.onclick = () => {
+          if (q === this.sel) return this.brw ? 0 : this.take();
+          const c = CLS[CI], s = UI.slot, worn = !this.brw && s < 2 && gunBase(c.guns[s]) === b;
+          this.tell(q);
+          if (worn) this.take();
+          else AU.play("tick", 0.3, 1.3);
+        };
+        return e;
+      }),
+    );
+  },
   // ---- the one in your hand
   tell(k) {
     if (!this.tbl()[k]) return;
@@ -1121,11 +1157,12 @@ const ARM = {
       this.sel = k;
       UI.turn = 0;
     }
-    for (const b of $("gl").querySelectorAll("button")) b.classList.toggle("sel", b._k === k);
+    for (const b of $("gl").querySelectorAll("button")) b.classList.toggle("sel", b._k === gunBase(k));
     this.skins(k);
+    this.styles(k);
     const c = CLS[CI],
       s = this.slotOf(c, k),
-      here = !this.brw && s === UI.slot;
+      here = !this.brw && s === UI.slot && this.now() === k;
     $("gdk").textContent = ro[1] + (s >= 0 && !this.brw ? ", " + (here ? "in " : "already in ") + SLOT[s] : "");
     $("gdn").textContent = this.name(k);
     $("gdt").textContent = this.line(k);
@@ -2127,8 +2164,8 @@ const OPT = [
     "Play",
     ["Difficulty", "diff", ["Easy", "Normal", "Sinister"]],
     ["View", "fp", ["Third person", "First person"]],
-    ["X sensitivity", "sx", 0.1, 5, 0.01, 1],
-    ["Y sensitivity", "sy", 0.1, 5, 0.01, 1],
+    ["X", "sx", 0.1, 5, 0.01, 1],
+    ["Y", "sy", 0.1, 5, 0.01, 1],
     ["Aiming speed", "sads", 0.1, 3, 0.01, 1],
     ["Scope speed", "sscp", 0.1, 3, 0.01, 1],
     ["Hook key also dashes", "fd", ["Off", "On"]],
@@ -2319,7 +2356,7 @@ function drawLobby() {
   st.classList.toggle("wt", !ok && NET.state === "wait");
   st.textContent = ok
     ? UI.inv
-      ? (UI.inv[0] === "D" ? "You are invited to a 1v1" : UI.inv[0] === "W" ? "You are invited to co-op" : UI.inv[0] === "T" ? "You are invited to a 2v2" : UI.inv[0] === "G" ? "You are invited to a gun game" : "You are invited to an FFA") + ". Put your name in, then press Join."
+      ? (UI.inv[0] === "D" ? "You are invited to a 1v1" : UI.inv[0] === "W" ? "You are invited to co-op" : UI.inv[0] === "T" ? "You are invited to a 2v2" : UI.inv[0] === "G" ? "You are invited to a gun game" : UI.inv[0] === "H" ? "You are invited to The Games" : "You are invited to an FFA") + ". Put your name in, then press Join."
       : "The invite link gets copied for you."
     : NET.state === "wait"
       ? "Connecting"
@@ -2327,7 +2364,7 @@ function drawLobby() {
   if (UI.inv && ok) {
     $("ocd").value = UI.inv;
     if (!TOUCH) $("ojn").focus();
-  } else if (ok && !TOUCH && !typing(document.activeElement) && !$("online").contains(document.activeElement)) $("ocw").focus();
+  } else if (ok && !TOUCH && !typing(document.activeElement) && !$("online").contains(document.activeElement)) $(SIG.on ? "sg-ogo" : "odu").focus();
 }
 async function openOnline() {
   AU.init();
@@ -2414,7 +2451,7 @@ async function invite(e) {
 // a code that starts with W is a co-op room, so a friend only needs the code
 const CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
   newCode = (co) =>
-    (typeof co === "string" ? co : co ? "W" : "ABCEFHJKMNPQRSUVXYZ"[(Math.random() * 19) | 0]) + Array.from({ length: 3 }, () => CODE[(Math.random() * CODE.length) | 0]).join("");
+    (typeof co === "string" ? co : co ? "W" : "ABCEFJKMNPQRSUVXYZ"[(Math.random() * 18) | 0]) + Array.from({ length: 3 }, () => CODE[(Math.random() * CODE.length) | 0]).join("");
 // fullscreen also lets the page keep Ctrl+W, so holding Control to slide can't close the tab
 async function full() {
   try {
@@ -2478,6 +2515,7 @@ function wire() {
     ocw: () => goOnline(newCode(1), 1),
     otm: () => goOnline(newCode("T"), 1),
     ogg: () => goOnline(newCode("G"), 1),
+    ohg: () => goOnline(newCode("H"), 1),
     odu: () => pickMap(),
     dco: openOnline,
     ojn: () => goOnline($("ocd").value),

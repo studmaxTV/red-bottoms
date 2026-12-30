@@ -639,6 +639,6 @@ MAPS.cross = {
 };
 }
 // Crooked Town, Purple Hollow and Coffin Yard are inside Midnight Cross now. Empty this list and all three are back everywhere
-const MAPOFF = ["roofs", "hollow", "yard"];
+const MAPOFF = ["roofs", "hollow", "yard", "glass"];
 const MAPL = () => MAPK.filter((k) => !MAPOFF.includes(k));
 MAPK.push("cross");

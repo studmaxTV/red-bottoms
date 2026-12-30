@@ -264,7 +264,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 /* ---- online */
 .sig #online .bt2 { top: 17vh; bottom: 0; display: grid; grid-template: auto auto auto / minmax(0, 1fr) minmax(0, 1fr); width: min(50em, 60vw); margin-left: 6.5vw; padding: 0 0 2em; align-content: center; justify-content: start; align-items: stretch; gap: 1.6em 2.4em; }
 .sig #online .hd2 { padding-left: 1.6em; }
-.sig .sg-cards { grid-column: 1/3; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.7em !important; }
+.sig .sg-cards { grid-column: 1/3; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.7em !important; }
 .sig .scr .sg-cards button { display: grid; grid-template: auto auto / 1fr auto; align-content: end; justify-items: start; gap: 0.3em; width: auto; margin: 0; min-height: 8.2em; padding: 0.9em 1em 1em; background: #1c0305; box-shadow: none; text-transform: none; white-space: normal; font-size: 1em; text-shadow: none; }
 .sig .sg-cards b { font: 400 min(3em, 2.9vw + 6px)/1 Jq, serif; text-align: left; } .sig #ocw b { white-space: nowrap; } .sig .scr .sg-cards button { position: relative; grid-template-columns: minmax(0, 1fr); }
 .sig .sg-cards span { grid-column: 1; font: 400 max(16px, 1.05em)/1.15 T5; color: var(--mut); text-align: left; }
@@ -294,7 +294,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 /* short cards, everything close together */
 .sig #online .bt2 { align-content: start; gap: 1.5em 2.4em; top: max(7.4em, 20vh); }
 .sig .scr .sg-cards button { min-height: 0; padding: 0.7em 0.9em 0.75em; gap: 0.15em; align-content: center; }
-.sig .sg-cards b { font-size: min(2.1em, 1.9vw + 6px); white-space: nowrap; } .sig .sg-cards .can { width: 1.5em; height: 1.5em; right: 0.35em; top: 0.35em; }
+.sig .sg-cards b { font-size: min(1.7em, 1.35vw + 5px); white-space: nowrap; } .sig .sg-cards .can { width: 1.5em; height: 1.5em; right: 0.35em; top: 0.35em; }
 .sig #ost { min-height: 1.2em; margin: 0; }
 /* one list from top to bottom: quit sits right under the keybinds */
 .sig #pause .ls { display: grid !important; grid-template-columns: max-content !important; } .sig #pause .ls button { order: 0 !important; }
@@ -438,7 +438,7 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
   .sig #gds { gap: 0.3em 1em; margin-top: 0.3em; }
   .sig #sg-vsb { left: 0; right: 0; bottom: 60px; } .sig #sg-cmp { padding: 1em; } .sig #sg-cmp .r { grid-template-columns: minmax(0, 1fr) 7em minmax(0, 1fr); } .sig #sg-cmp .r i { display: none; } .sig #sg-cmp .r > div:is(:first-child, :last-child) { grid-template-columns: 1fr 1fr; } .sig #sg-cmp .vs .can { width: 2.4em; height: 2.4em; } .sig #sg-cmp h2 { font-size: 1.8em; }
   .sig #ob .o, .sig #ob .o.n { grid-template-columns: minmax(0, 1fr) 7em; padding: 0.4em 0; } .sig #ob .o.n input[type="range"] { grid-column: 1/3; grid-row: 2; } .sig .sg-seg { grid-column: 1/3; justify-content: flex-start; } .sig .sg-tabs button { font-size: 16px; }
-  .sig #online .bt2 { width: auto; margin: 0; padding: 0 1.2em 1.4em; grid-template: none / minmax(0, 1fr); } .sig .sg-cards, .sig #ost { grid-column: 1; } .sig .sg-cards { grid-template-columns: 1fr 1fr; } .sig .scr #ogg { grid-column: 1/3; } .sig .sg-cards b { font-size: 34px; } .sig .scr .sg-cards button { min-height: 0; }
+  .sig #online .bt2 { width: auto; margin: 0; padding: 0 1.2em 1.4em; grid-template: none / minmax(0, 1fr); } .sig .sg-cards, .sig #ost { grid-column: 1; } .sig .sg-cards { grid-template-columns: 1fr 1fr; } .sig .sg-cards b { font-size: 34px; } .sig .scr .sg-cards button { min-height: 0; }
   .sig #dif .bt2 { padding: 0 1.4em 1.4em; grid-template: none / minmax(0, 1fr); } .sig #dif .tx { grid-column: 1; }
   .sig #sg-msh { background: linear-gradient(0deg, #000 46%, #0000 62%), linear-gradient(180deg, #000000d0, #0000 20%); }
   .sig #picker .bt2 { left: 0.8em; right: 0.8em; width: auto; top: 58%; bottom: 0; } .sig #sg-mft { left: 1em; right: 1em; bottom: 43%; } .sig #sg-mnm { font-size: 2.4em !important; } .sig #sg-mgo { font-size: 1.3em !important; }
@@ -490,3 +490,12 @@ html:not(.sig) :is(#sg-mft, #sg-mpic, #sg-msh, #sg-vsb, #sg-cmp) { display: none
 .sig #classes #gld .skc button:is(:hover, :focus-visible)::after { background: var(--bone); }
 .sig #classes #gld .wsl > span { position: absolute; left: 0.5em; top: 0; font: 400 16px/1.2 T5, monospace; color: #fff; background: var(--rd); padding: 0.1em 0.45em; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 2; }
 .sig #classes #gld .wsl.sh > span { opacity: 1; }
+
+/* online: four cards, one of them for two modes. Co-op uses the same page without the cards */
+.sig .sg-cards { grid-template-columns: 1fr 1fr 1.5fr 1.25fr; }
+.sig .scr .sg-cards button[hidden], .sig #online.co #orow, .sig #online.co #sg-bot { display: none !important; }
+.sig .sg-cards b { white-space: nowrap; font-size: min(2.3em, 2.1vw + 4px); }
+.sig .sg-cards b em { font-style: normal; }
+.sig .sg-cards .on b em.no { opacity: 0.45; }
+.sig .sg-cards b em:hover { text-decoration: underline; }
+.sig .scr #omk .can { display: none; }

@@ -101,3 +101,17 @@
 
 /* keep the map/round title clear of a banner or the waiting message shown at the same time */
 #hud:has(#bn.on) #mt, #hud:has(#wtg.on) #mt { top: 60% !important; }
+
+/* while it counts 3, 2, 1 the name of who you fight stands above the number, the map below it */
+body.counting #hud #bn { top: 14% !important; }
+body.counting #rb_cd { top: 47% !important; }
+
+/* a soft black glow behind everything that pops up over the fight, so it stands off from what is going on in the back */
+#hud #bn, #hud #mt, #rb_cd, #taunt, #slain, #hud #pw.on {
+  background: radial-gradient(closest-side, #050002d9 0%, #050002a6 45%, #05000200 100%) center / 100% 100% no-repeat;
+}
+#hud #bn { padding: 0.5em 4.5em; }
+#hud #mt { padding: 0.25em 1.1em; }
+#rb_cd { padding: 0.12em 0.75em; }
+#taunt, #slain { padding: 0.35em 2em; }
+#hud #bn #bnt, #hud #mt, #rb_cd, #taunt, #slain, #hud #pw { text-shadow: var(--hud-shadow), 0 0.05em 0.1em #000, 0 0 0.4em #000, 0 0 0.8em #000c !important; }

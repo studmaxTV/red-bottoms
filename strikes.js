@@ -291,22 +291,28 @@ POSE.airDir = (r, dt, mx, mz, sp, vy, k) => {
     r.blend(w, (z) => lay(z, o));
   }
 };
-// a real drop: belly to the wind, arms wide and fighting the air, knees bent and kicking slowly. k 0..1: how much of it
+// a real drop: nothing under her and she fights it. The arms go round like a windmill, one after the other, the legs run on nothing, and her body
+// twists against both. k 0..1: how much of it
 POSE.freefall = (r, t, k) => {
   if (k < 0.02) return;
-  const s = Math.sin(t * 7.3), c = Math.cos(t * 6.1), q = Math.sin(t * 3.4);
+  const p = t * 9.2 + 0.7 * Math.sin(t * 2.3), g = t * 8.1 + 0.5 * Math.sin(t * 1.7);
   r.blend(Math.min(1, k), (z) => {
-    z.rot(B.root, 1, 0, 0, 24 + 3 * q);
-    z.rot(B.root, 0, 0, 1, 4 * Math.sin(t * 2.2));
-    z.rot(B.spine, 1, 0, 0, -12);
-    z.rot(B.chest, 1, 0, 0, -12);
-    z.rot(B.head, 1, 0, 0, -16);
-    z.limb(B.uaL, B.laL, [1, 0.22 + 0.2 * s, 0.05], [0.55, 0.75 + 0.22 * c, 0.3]);
-    z.limb(B.uaR, B.laR, [-1, 0.22 + 0.2 * c, 0.05], [-0.55, 0.75 + 0.22 * s, 0.3]);
-    z.limb(B.ulL, B.llL, [0.3, -0.85, 0.3 + 0.28 * q], [0.22, -0.55, -0.8 + 0.2 * s]);
-    z.limb(B.ulR, B.llR, [-0.32, -0.92, -0.1 - 0.28 * q], [-0.22, -0.4, -0.92 - 0.2 * s]);
-    z.foot(B.ftL, 38);
-    z.foot(B.ftR, 48);
+    z.rot(B.root, 1, 0, 0, 13 + 6 * Math.sin(t * 2.6));
+    z.rot(B.root, 0, 0, 1, 7 * Math.sin(t * 3.1));
+    z.rot(B.spine, 0, 1, 0, 13 * Math.sin(p));
+    z.rot(B.chest, 0, 1, 0, 11 * Math.sin(p - 0.5));
+    z.rot(B.chest, 1, 0, 0, 5 * Math.cos(g));
+    z.rot(B.head, 1, 0, 0, 12);
+    z.rot(B.head, 0, 1, 0, -15 * Math.sin(p - 0.3));
+    for (const s of [1, -1]) {
+      // the upper arm draws a circle beside her, the forearm hangs behind it like a whip
+      const a = p + (s > 0 ? 0 : 2.6), f = a - 0.75, S = Math.sin(a), C = Math.cos(a);
+      z.limb(s > 0 ? B.uaL : B.uaR, s > 0 ? B.laL : B.laR, [s * (0.62 - 0.18 * C), 0.1 + 0.95 * S, 0.1 + 0.85 * C], [s * (0.35 + 0.15 * Math.sin(f)), 0.15 + 0.95 * Math.sin(f), 0.2 + 0.9 * Math.cos(f)]);
+      // pedalling: knee up in front, then the foot kicks out and falls back
+      const l = g + (s > 0 ? 0 : Math.PI), u = Math.sin(l), v = Math.sin(l - 1.1);
+      z.limb(s > 0 ? B.ulL : B.ulR, s > 0 ? B.llL : B.llR, [s * 0.24, -0.8, 0.25 + 1.15 * u], [s * 0.08, -0.7, -0.55 + 1.0 * v]);
+      z.foot(s > 0 ? B.ftL : B.ftR, 28 + 14 * v);
+    }
   });
 };
 // straight down: knees up, both fists over her head, then all of it through the floor

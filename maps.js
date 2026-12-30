@@ -1796,7 +1796,7 @@ function loadMap(scene, k) {
   const M = MAPS[k];
   P.drunk = 0;
   _s = k.length * 977 + 7;
-  Object.assign(W, { rnd: [], col: [], ramps: [], lamps: [], q: {}, cars: [], chains: [], rails: [], halo: [], mov: [], eyes: [], hang: [], pool: null, map: k, M, obj: new T3.Group() });
+  Object.assign(W, { loot: [], flip: [], turn: null, tanks: [], belts: [], rnd: [], col: [], ramps: [], lamps: [], q: {}, cars: [], chains: [], rails: [], halo: [], mov: [], eyes: [], hang: [], pool: null, map: k, M, obj: new T3.Group() });
   scene.add(W.obj);
   setSky(M.sky);
   M.build();
@@ -1807,6 +1807,8 @@ function loadMap(scene, k) {
   finish(M);
   lampHooks();
   for (const q of W.cars) if (q.b1) q.b1.car = q;
+  typeof MEND !== "undefined" && MEND.run(k);
+  typeof ARENA !== "undefined" && ARENA.post && ARENA.post();
   bake(W.q, W.obj);
   W.q = {};
   const s = W.sk,
@@ -1854,9 +1856,9 @@ function worldTick(dt) {
 }
 // ---------------------------------------------------------------- collision: boxes bucketed on a 4 m grid
 const GR = 4,
-  GDN = 40;
+  GDN = 90;
 let GB = [];
-const gi = (v) => clamp(Math.floor((v + 80) / GR), 0, GDN - 1);
+const gi = (v) => clamp(Math.floor((v + 180) / GR), 0, GDN - 1);
 function grid() {
   GB = Array.from({ length: GDN * GDN }, () => []);
   for (const b of W.col) {
@@ -1927,7 +1929,7 @@ function ray(o, d, max, cam) {
       const x = o.x + d.x * q,
         z = o.z + d.z * q;
       if (q > t) break;
-      if (r.a === "c" ? !inR(r, x, z) : x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) {
+      if (r.a === "c" || r.f ? !inR(r, x, z) : x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) {
         last = null;
         continue;
       }
@@ -1952,15 +1954,20 @@ const coneT = (r, x, z) => {
   }
   return t;
 };
+// a hill: soft at the foot, soft at the top
+const hillT = (t) => t * t * (3 - 2 * t);
+// r.f: a floor of any shape, height by place. r.in says where it is
+const rampB = (r, x, z) => (r.f ? r.f(x, z) - 1 : r.b);
 const rampY = (r, x, z) =>
-  r.a === "c" ? r.y0 + r.h * Math.max(0, coneT(r, x, z)) :
+  r.f ? r.f(x, z) :
+  r.a === "c" ? r.y0 + r.h * (r.dm ? hillT(Math.max(0, coneT(r, x, z))) : Math.max(0, coneT(r, x, z))) :
   r.a === "x" ? lerp(r.y0, r.y1, clamp((x - r.x0) / (r.x1 - r.x0), 0, 1)) : lerp(r.y0, r.y1, clamp((z - r.z0) / (r.z1 - r.z0), 0, 1));
 const los = (a, b) => {
   const d = V3().subVectors(b, a),
     l = d.length();
   return ray(a, d.multiplyScalar(1 / l), l).t >= l - 0.05;
 };
-const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (r.a !== "c" || coneT(r, x, z) > 0);
+const inR = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && (r.f ? r.in(x, z) : r.a !== "c" || coneT(r, x, z) > 0);
 // a ride, a grab or a throw can leave her a little inside a wall: the shortest way out first, or the long walls send her to their far end
 function unstick(e) {
   for (let k = 0; k < 3; k++) {
@@ -2006,6 +2013,13 @@ function moveBody(e, dt) {
           hi = ax === "x" ? x1 : z1,
           p = e.pos[ax],
           side = p - lo < hi - p ? -1 : 1;
+        // deep in it is never a wall she walked into, it is a floor her head came up under (off a rail beside the stairs). Out through its far edge threw her metres away
+        if (Math.min(p - lo, hi - p) > 0.9) {
+          if (old > lo && old < hi) continue;
+          e.pos[ax] = old;
+          e.vel[ax] = 0;
+          continue;
+        }
         e.pos[ax] = side < 0 ? lo : hi;
         if (!e.wall || up > 1.2) e.wall = { x: ax === "x" ? side : 0, z: ax === "z" ? side : 0, top: b.y1, b };
         if (e.vel[ax] * side < 0) e.vel[ax] = 0;
@@ -2013,7 +2027,7 @@ function moveBody(e, dt) {
       for (const r of W.ramps)
         if (inR(r, e.pos.x, e.pos.z)) {
           const y = rampY(r, e.pos.x, e.pos.z);
-          if (y - e.pos.y > 0.62 && e.pos.y >= r.b - 0.3) {
+          if (y - e.pos.y > 0.62 && e.pos.y >= rampB(r, e.pos.x, e.pos.z) - 0.3) {
             e.pos[ax] = old;
             const sd = e.vel[ax] > 0 ? -1 : 1;
             if (!e.wall) e.wall = { x: ax === "x" ? sd : 0, z: ax === "z" ? sd : 0, top: y, b: r };
@@ -2039,12 +2053,12 @@ function moveBody(e, dt) {
       if (inR(r, e.pos.x, e.pos.z)) {
         const y = rampY(r, e.pos.x, e.pos.z);
         // jumping while you run up a roof: stay on the outside of it
-        if (e.vel.y > 1.2 && e.pos.y < y && e.pos.y > y - 0.9 && e.pos.y >= r.b - 0.05 && r.b > 1) e.pos.y = y;
+        if (e.vel.y > 1.2 && e.pos.y < y && e.pos.y > y - 0.9 && e.pos.y >= rampB(r, e.pos.x, e.pos.z) - 0.05 && (r.f || r.b > 1)) e.pos.y = y;
         if (e.pos.y < y + 0.16 && e.pos.y > y - 0.9 && e.vel.y <= 1.2) {
           e.pos.y = y;
           e.vel.y = 0;
           g = true;
-          if (r.a === "c") {
+          if (r.a === "c" || r.f) {
             e.slope = [clamp((rampY(r, e.pos.x - 0.2, e.pos.z) - rampY(r, e.pos.x + 0.2, e.pos.z)) / 0.4, -1, 1), clamp((rampY(r, e.pos.x, e.pos.z - 0.2) - rampY(r, e.pos.x, e.pos.z + 0.2)) / 0.4, -1, 1)];
             continue;
           }
@@ -2107,7 +2121,7 @@ function navInit() {
           }
           if (q.y0 >= y + 1.75) ce = Math.min(ce, q.y0);
         }
-        for (const r of W.ramps) if (r !== b && inR(r, x, z) && rampY(r, x, z) > y + 0.5 && y >= r.b - 0.4) ok = false;
+        for (const r of W.ramps) if (r !== b && inR(r, x, z) && rampY(r, x, z) > y + 0.5 && y >= rampB(r, x, z) - 0.4) ok = false;
         if (!b.a && b.x0 !== undefined && (x < b.x0 + 0.02 || x > b.x1 - 0.02 || z < b.z0 + 0.02 || z > b.z1 - 0.02) && y > 0.3) ok = false;
         if (ok && !c.some((n) => Math.abs(L[n].y - y) < 0.4)) {
           L.push({ x, z, y, ce, i, j });

@@ -225,7 +225,8 @@ const tank = (x, y, z, r = 1.7, o = {}) => {
   cone(x, y + L + h, z, r * 1.14, r * 0.95, 12, "tile", { uw: 2, vh: 1.4 });
   for (const [a, b] of [[0.92, 0.38], [0.7, 0.7], [0.38, 0.92]]) col(x - r * a, y + L - 0.16, z - r * b, x + r * a, y + L + h, z + r * b);
   for (const a of [1, -1]) for (const b of [1, -1]) col(x + a * r * 0.76 - 0.12, y, z + b * r * 0.76 - 0.12, x + a * r * 0.76 + 0.12, y + L, z + b * r * 0.76 + 0.12, { nog: 1, thin: 1 });
-  if (o.coil) { const g = coil({ x, z, rx: r * 1.55, y0: y + 0.9, y1: y + L + h + 0.5, n: o.coil, a: o.a || 0 }); for (const q of g) for (let i = 3; i < q.length; i += 7) tubeq([[lerp(x, q[i][0], 0.64), q[i][1], lerp(z, q[i][2], 0.64)], q[i]], 0.04, "_w", { tint: IRON }, 3); }
+  if (o.coil) (W.tanks = W.tanks || []).push({ x, z, r, a: o.a || 0, n: o.coil, y0: y + 0.9, y1: y + L + h + 0.5, floor: y });
+  if (0) { const g = coil({ x, z, rx: r * 1.55, y0: y + 0.9, y1: y + L + h + 0.5, n: o.coil, a: o.a || 0 }); for (const q of g) for (let i = 3; i < q.length; i += 7) tubeq([[lerp(x, q[i][0], 0.64), q[i][1], lerp(z, q[i][2], 0.64)], q[i]], 0.04, "_w", { tint: IRON }, 3); }
 };
 const mast = (x, y, z, h, n = 3) => {
   tubeq([[x, y, z], [x, y + h, z]], [0.07, 0.03], "_w", { tint: IRON }, 4);

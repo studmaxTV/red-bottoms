@@ -79,7 +79,9 @@ const MPLUS = { paths: {} };
 
   // ================================================================ Main Event
   // everybody who paid to be here. Four kinds of people, one draw call each; they move in the shader, on the clock that everybody shares
-  const crowd = (L) => {
+  // o.cell: the ones behind bars. They wait at the back with red eyes and come to the bars when you pass
+  const PP = { value: V3(0, -99, 0) }; // where you are
+  const crowd = (L, o = {}) => {
     const kinds = [], BK = [0.05, 0.035, 0.055], RD = [0.42, 0.02, 0.04], BO = [0.66, 0.56, 0.44], SK = [0.4, 0.24, 0.19], SK2 = [0.17, 0.09, 0.075], GO = [0.62, 0.36, 0.1], HR = [0.02, 0.012, 0.02];
     const body = (coat, shirt, skin, hair, arm, prop) => {
       const p = [], c = [], g = [];
@@ -92,15 +94,15 @@ const MPLUS = { paths: {} };
           p.push(X.getX(i), X.getY(i), X.getZ(i)); c.push(col[0] * k + 0.008, col[1] * k, col[2] * k); g.push(a);
         }
       };
-      const limb = (a, b, r0, r1, col, w, n = 5) => { const A = V3(...a), d = V3(...b).sub(A), l = d.length(), q = new T3.CylinderGeometry(r1, r0, l, n, 1, true).translate(0, l / 2, 0); q.applyQuaternion(new T3.Quaternion().setFromUnitVectors(UP, d.normalize())); q.translate(...a); add(q, col, w); };
+      const limb = (a, b, r0, r1, col, w, n = 4) => { const A = V3(...a), d = V3(...b).sub(A), l = d.length(), q = new T3.CylinderGeometry(r1, r0, l, n, 1, true).translate(0, l / 2, 0); q.applyQuaternion(new T3.Quaternion().setFromUnitVectors(UP, d.normalize())); q.translate(...a); add(q, col, w); };
       for (const s of [1, -1]) limb([s * 0.13, 0, 0], [s * 0.1, 0.85, 0], 0.1, 0.13, BK, 0);
       add(new T3.CylinderGeometry(0.27, 0.2, 0.68, 7, 1).scale(1, 1, 0.68).translate(0, 1.13, 0), coat);
       add(new T3.PlaneGeometry(0.17, 0.52).translate(0, 1.16, 0.192), shirt);
       limb([0, 1.44, 0], [0, 1.58, 0.01], 0.075, 0.07, skin, 0);
-      add(new T3.SphereGeometry(0.145, 7, 6).scale(0.88, 1.12, 1).translate(0, 1.7, 0.02), skin);
+      add(new T3.SphereGeometry(0.145, 6, 5).scale(0.88, 1.12, 1).translate(0, 1.7, 0.02), skin);
       add(new T3.BoxGeometry(0.21, 0.05, 0.05).translate(0, 1.725, 0.138), HR);
-      add(new T3.SphereGeometry(0.168, 7, 5, 0, TAU, 0, 1.75).rotateX(-0.42).scale(0.95, 1.08, 1).translate(0, 1.73, -0.01), hair);
-      arm.forEach(([a, b], i) => { const s = i ? -1 : 1, w = b[1] > 1.6 ? 1 : 0.25; limb([s * 0.27, 1.4, 0], [s * a[0], a[1], a[2]], 0.085, 0.07, coat, w * 0.5); limb([s * a[0], a[1], a[2]], [s * b[0], b[1], b[2]], 0.068, 0.045, w === 1 ? coat : skin, w); add(new T3.SphereGeometry(0.072, 5, 4).translate(s * b[0], b[1] + 0.03, b[2]), skin, w); });
+      add(new T3.SphereGeometry(0.168, 6, 4, 0, TAU, 0, 1.75).rotateX(-0.42).scale(0.95, 1.08, 1).translate(0, 1.73, -0.01), hair);
+      arm.forEach(([a, b], i) => { const s = i ? -1 : 1, w = b[1] > 1.6 ? 1 : 0.25; limb([s * 0.27, 1.4, 0], [s * a[0], a[1], a[2]], 0.085, 0.07, coat, w * 0.5); limb([s * a[0], a[1], a[2]], [s * b[0], b[1], b[2]], 0.068, 0.045, w === 1 ? coat : skin, w); add(new T3.SphereGeometry(0.072, 4, 3).translate(s * b[0], b[1] + 0.03, b[2]), skin, w); });
       prop && prop(add);
       const q = new T3.BufferGeometry(); q.setAttribute("position", new T3.Float32BufferAttribute(p, 3)); q.setAttribute("color", new T3.Float32BufferAttribute(c, 3)); q.setAttribute("aw", new T3.Float32BufferAttribute(g, 1));
       return q;
@@ -113,24 +115,67 @@ const MPLUS = { paths: {} };
         add(new T3.BoxGeometry(0.82, 0.54, 0.03).translate(0, 2.18, 0.27), BO, 1);
         add(s([[-0.3, 0.17], [-0.17, 0.19], [0.02, 0.0], [0.3, -0.17], [0.02, -0.17], [-0.12, -0.02], [-0.2, 0.0], [-0.22, -0.18], [-0.26, -0.18], [-0.27, 0.02]]), [0.75, 0.015, 0.035], 1);
       }));
+    if (o.far) {
+      // the ones high up are small on the screen: same people, few corners, no legs behind the row in front
+      const far = (coat, shirt, skin, hair, arms, card) => {
+        const p = [], c = [], g = [], tri = (P_, col, w, l) => P_.forEach((v) => { p.push(...v); c.push(col[0] * l + 0.008, col[1] * l, col[2] * l); g.push(w); });
+        const quad = (a, b, d, e, col, w = 0, l = 1) => { tri([a, b, d], col, w, l); tri([a, d, e], col, w, l); };
+        const ring_ = (n, y0, r0, y1, r1, zc, col, kz) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, q = (t, r, y) => [Math.sin(t) * r, y, zc + Math.cos(t) * r * kz], l = 0.3 + 0.9 * Math.max(0, Math.cos((a + b) / 2)); quad(q(a, r0, y0), q(b, r0, y0), q(b, r1, y1), q(a, r1, y1), col, 0, l); } };
+        ring_(5, 0.55, 0.2, 1.46, 0.27, 0, coat, 0.68); quad([-0.09, 0.9, 0.2], [0.09, 0.9, 0.2], [0.09, 1.42, 0.2], [-0.09, 1.42, 0.2], shirt);
+        ring_(5, 1.5, 0.08, 1.7, 0.135, 0.02, skin, 1); ring_(5, 1.7, 0.15, 1.88, 0.05, 0, hair, 1);
+        for (const s of [1, -1]) { const [e, h] = arms[s > 0 ? 0 : 1], w = h[1] > 1.6 ? 1 : 0.25; quad([s * 0.2, 1.42, 0.04], [s * 0.33, 1.34, 0.04], [s * (e[0] + 0.06), e[1], e[2]], [s * (e[0] - 0.06), e[1], e[2]], coat, w * 0.5, 0.8); quad([s * (e[0] - 0.05), e[1], e[2]], [s * (e[0] + 0.05), e[1], e[2]], [s * (h[0] + 0.05), h[1] + 0.06, h[2]], [s * (h[0] - 0.05), h[1] + 0.06, h[2]], skin, w, 1); }
+        if (card) { quad([-0.4, 1.92, 0.28], [0.4, 1.92, 0.28], [0.4, 2.44, 0.28], [-0.4, 2.44, 0.28], BO, 1); tri([[-0.28, 2.32, 0.3], [0.28, 2.02, 0.3], [0.02, 2.02, 0.3]], [0.75, 0.015, 0.035], 1, 1); tri([[-0.28, 2.32, 0.3], [-0.2, 2.02, 0.3], [-0.26, 2.02, 0.3]], [0.75, 0.015, 0.035], 1, 1); }
+        const q = new T3.BufferGeometry(); q.setAttribute("position", new T3.Float32BufferAttribute(p, 3)); q.setAttribute("color", new T3.Float32BufferAttribute(c, 3)); q.setAttribute("aw", new T3.Float32BufferAttribute(g, 1));
+        return q;
+      };
+      kinds.splice(0, 4, far(BK, RD, SK, HR, [up, up]), far([0.5, 0.025, 0.045], BK, SK2, HR, [up, fold]), far([0.13, 0.08, 0.11], BO, SK, [0.3, 0.02, 0.035], [yell, up]), far([0.1, 0.05, 0.06], GO, SK2, HR, [up2, up2], 1));
+    }
+    if (o.cell) {
+      kinds.length = 0;
+      const DK = [0.05, 0.02, 0.03], SU = [0.2, 0.035, 0.045], PALE = [0.16, 0.09, 0.09];
+      const eyes = (add) => { for (const s of [1, -1]) { const g = new T3.SphereGeometry(0.05, 6, 4).scale(1.25, 0.8, 0.8).translate(s * 0.062, 1.735, 0.15), q = g.toNonIndexed(); add(q, [0, 0, 0]); } };
+      const reach = [[0.34, 1.42, 0.34], [0.3, 1.5, 0.72]], grip = [[0.42, 1.25, 0.2], [0.34, 1.62, 0.34]], low = [[0.4, 1.16, 0.05], [0.42, 0.84, 0.16]];
+      for (const a of [[reach, grip], [grip, grip], [low, reach]]) kinds.push(body(SU, DK, PALE, DK, a, eyes));
+      for (const g of kinds) {
+        // the eyes are the only thing in there with a light of its own
+        const X = g.attributes.position, c = g.attributes.color;
+        for (let i = 0; i < X.count; i++) if (X.getZ(i) > 0.105 && X.getY(i) > 1.69 && X.getY(i) < 1.78 && Math.abs(X.getX(i)) < 0.13 && c.getY(i) < 0.001) c.setXYZ(i, 3.2, 0.1, 0.08);
+      }
+    }
     const M4 = new T3.Matrix4(), Q_ = new T3.Quaternion(), T_ = { value: 0 }, of = kinds.map(() => []);
-    L.forEach((p, i) => { const k = (i * 7 + ((i * i) >> 3)) % 13; of[k < 5 ? 0 : k < 8 ? 1 : k < 12 ? 2 : 3].push(p); });
+    L.forEach((p, i) => { const k = (i * 7 + ((i * i) >> 3)) % 13; of[o.cell ? k % 3 : k < 4 ? 0 : k < 7 ? 1 : k < 12 ? 2 : 3].push(p); });
     kinds.forEach((g, k) => {
       const mat = new T3.MeshBasicMaterial({ vertexColors: true, side: T3.DoubleSide });
       mat.onBeforeCompile = (s) => {
-        s.uniforms.zT = T_;
-        s.vertexShader = "attribute float aw;uniform float zT;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-          float zp=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453),zw=4.2+zp*2.6,za=zT*zw+zp*6.283;
-          float zc=.5+.5*sin(zT*.55-atan(instanceMatrix[3].z,instanceMatrix[3].x)*2.);
-          transformed.y+=pow(abs(sin(za*.5)),1.4)*(.03+.13*zc);transformed.x+=sin(za*.5)*.05*transformed.y;
-          transformed.x+=aw*sin(za)*.09;transformed.y+=aw*(sin(za+1.)*.07+zc*.08);`);
+        s.uniforms.zT = T_; s.uniforms.zP = PP;
+        s.vertexShader = "attribute float aw;uniform float zT;uniform vec3 zP;\n" + s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec3 zi=instanceMatrix[3].xyz;float zp=fract(sin(dot(zi.xz,vec2(12.9898,78.233)))*43758.5453),zd=distance(zi+vec3(0.,1.,0.),zP),zn=1.-smoothstep(${o.cell ? "3.,9." : "1.6,5."},zd);
+          ${o.cell
+            // they rock in the dark. Near you they throw themselves at the bars and shake them
+            ? `float za=zT*(1.3+zp*1.2+zn*0.)+zp*6.283,zb=zT*(9.+zp*4.);
+          transformed.x+=sin(za)*.05*transformed.y+zn*sin(zb)*.03*transformed.y;
+          transformed.z+=mix(-.75-.25*zp,.12,zn)+zn*abs(sin(zb*.5))*.07*transformed.y;
+          if(color.r>2.){vec3 ec=vec3(sign(position.x)*.062,1.735,.15);transformed+=(position-ec)*clamp((distance(zi,cameraPosition)-5.)/7.,0.,2.6);}
+          transformed.y+=aw*zn*sin(zb+1.)*.08;transformed.z+=aw*zn*(.1+.12*sin(zb));`
+            // fists, all of them leaning in. A wave of shouting runs round the hall, and next to you they get worse
+            : `float zw=6.6+zp*3.2+zn*0.,za=zT*zw+zp*6.283,zc=.5+.5*sin(zT*.9-atan(zi.z,zi.x)*2.),ze=.35+.65*max(zc,zn);
+          transformed.y+=pow(abs(sin(za*.5)),1.4)*(.03+.17*ze)*step(.3,zp);transformed.x+=sin(za*.5)*.05*transformed.y;
+          transformed.z+=transformed.y*transformed.y*(.05+.05*sin(za)*ze+.12*zn);
+          transformed.x+=aw*sin(za)*.1;transformed.y+=aw*(sin(za+1.)*.17*ze+ze*.06);transformed.z+=aw*(.14+.2*sin(za+1.))*ze;`}
+          transformed*=step(1.15,distance(zi+vec3(0.,1.3,0.),cameraPosition));`); // nobody stands inside the lens
       };
-      const m = new T3.InstancedMesh(g, mat, of[k].length);
-      of[k].forEach(([x, y, z, a, s], i) => { m.setMatrixAt(i, M4.compose(V3(x, y, z), Q_.setFromAxisAngle(UP, a), V3(s, s, s))); m.setColorAt(i, new T3.Color().setScalar(0.62 + ((i * 37) % 11) * 0.055)); });
-      m.frustumCulled = false; m.own = 1; W.obj.add(m);
+      // one lot for each side of the hall, so the sides behind you cost nothing
+      for (let side = 0; side < 4; side++) {
+        const S = of[k].filter(([x, , z]) => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 0 : 1) : z > 0 ? 2 : 3) === side);
+        if (!S.length) continue;
+        const m = new T3.InstancedMesh(g, mat, S.length);
+        S.forEach(([x, y, z, a, s], i) => { m.setMatrixAt(i, M4.compose(V3(x, y, z), Q_.setFromAxisAngle(UP, a), V3(s, s, s))); m.setColorAt(i, new T3.Color().setScalar(o.cell ? 1 : 0.7 + ((i * 37) % 11) * 0.055)); });
+        m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; m.own = side === 0 ? 1 : 0; W.obj.add(m);
+      }
     });
-    wyH3().fx.push((t) => { T_.value = t % 3600; });
+    wyH3().fx.push((t) => { T_.value = t % 3600; if (P.alive && state === "play") PP.value.copy(P.pos).setY(P.pos.y + 1); else PP.value.set(0, -99, 0); });
   };
+  MPLUS.crowdOf = crowd;
   after("ring", () => {
     // the old stands were four loose blocks with a hole in every corner, and their lines ran into each other's walls
     const zone = (x, y, z) => { const a = Math.max(Math.abs(x), Math.abs(z)); return a > 13.85 && a < 23.62 && y < 6.35 && y > -0.05; };
@@ -154,17 +199,18 @@ const MPLUS = { paths: {} };
       }
       P_.push(P_[0].slice());
       tubeq(P_, 0.08, "_w", { tint }, 5); rail(P_); Object.assign(last(), { held: 1, ck: 1, zloop: 1 });
-      // people stand at the back of a row, so the lip stays free
-      if (i) for (let k = 0; k < 4; k++) {
-        const u = (k * TAU) / 4, w = a + 1.62, n = Math.floor((w * 2) / 0.92);
+      // two ranks on every row, shoulder to shoulder, the front one with gaps. The lip itself stays free
+      for (const [back, gap, skip] of [[1.92, 0.86, 0.04], [1.2, 0.98, i ? 0.36 : 0.5]]) for (let k = 0; k < 4; k++) {
+        const u = (k * TAU) / 4, w = a + back, n = Math.floor((w * 2) / gap);
         for (let j = 0; j < n; j++) {
-          if (sr() < (i === 1 ? 0.45 : 0.1)) continue;
-          const x = -w + (j + 0.5) * ((w * 2) / n) + sr(-0.16, 0.16), z = -w + sr(-0.28, 0.28);
+          if (sr() < skip) continue;
+          const x = -w + (j + 0.5) * ((w * 2) / n) + sr(-0.16, 0.16), z = -w + sr(-0.14, 0.14);
           const X = x * Math.cos(u) - z * Math.sin(u), Z = x * Math.sin(u) + z * Math.cos(u);
-          L.push([X, h, Z, Math.atan2(-X, -Z) + sr(-0.2, 0.2), sr(0.94, 1.1)]);
+          L.push([X, h, Z, Math.atan2(-X, -Z) + sr(-0.2, 0.2), sr(0.94, 1.12)]);
         }
       }
     }
+    MPLUS.fans = L;
     crowd(L); MPLUS.crowd = L.length;
     // the top rope: four lines with a post in every corner between them. Now one, and it turns on the inside of the post
     W.rails = W.rails.filter((r) => !(Math.abs(r.p[0].y - 2.85) < 0.01 && r.len > 13 && r.len < 15));

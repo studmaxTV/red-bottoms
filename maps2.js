@@ -94,6 +94,18 @@ function moveTo(m, t, first) {
     b.z1 = l[5] + z;
   }
   for (const r of m.rl) {
+    // a turning thing takes its lines round with it
+    if (m.turn) {
+      const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+      r.p.forEach((v, i) => {
+        v.copy(r.l[i]).applyEuler(m.g.rotation).add(m.p);
+        b[0] = Math.min(b[0], v.x - 1.2); b[1] = Math.max(b[1], v.x + 1.2);
+        b[2] = Math.min(b[2], v.z - 1.2); b[3] = Math.max(b[3], v.z + 1.2);
+        b[4] = Math.min(b[4], v.y - 1.2); b[5] = Math.max(b[5], v.y + 1.3);
+      });
+      r.b = b;
+      continue;
+    }
     r.p.forEach((v, i) => v.copy(r.l[i]).add(m.p));
     const q = r.lb;
     r.b = [q[0] + x, q[1] + x, q[2] + z, q[3] + z, q[4] + y, q[5] + y];
@@ -109,7 +121,10 @@ function ride(e, dt) {
   const b = e.on,
     m = b.mv;
   if (m) {
-    e.pos.add(m.d);
+    e.pos.x += m.d.x;
+    e.pos.z += m.d.z;
+    // on its top, not one step ahead of it: that cost her the floor every other frame on the way up
+    e.pos.y = Math.abs(b.y1 - e.pos.y) < 0.8 ? b.y1 : e.pos.y + m.d.y;
     if (m.dr) {
       const x = e.pos.x - m.p.x,
         z = e.pos.z - m.p.z,
@@ -575,6 +590,7 @@ function edges() {
   for (const s of O) put(...(s.ax ? [[s.a, s.y + 0.05, s.c], [s.b, s.y + 0.05, s.c]] : [[s.c, s.y + 0.05, s.a], [s.c, s.y + 0.05, s.b]]));
   // roofs: the ridge and the gutters
   for (const r of W.ramps) {
+    if (r.dm) continue; // a hill has no gutter
     if (r.a === "c") {
       // the gutter of a pointed roof goes all the way round
       const P = [];

@@ -140,6 +140,7 @@ function place() {
   navFlood(P.pos);
 }
 function rounds(dt) {
+  typeof ARENA !== "undefined" && ARENA.tick && ARENA.tick(dt);
   if (RD.mode === "train") {
     TRAIN.tick(dt);
     return;
@@ -328,7 +329,7 @@ function advReal() {
     startRound();
   }
 }
-const duelBots = () => clamp(+SAVE.get("duelbots", 1) || 1, 1, 8) | 0;
+const duelBots = (hg = RD.hg) => clamp(+SAVE.get(hg ? "hgbots" : "duelbots", hg ? 5 : 1) || 1, 1, 8) | 0;
 function duelRound() {
   clearFoes();
   LIVE.dress();
@@ -1034,6 +1035,7 @@ function dealTick(dt) {
 }
 // ---------------------------------------------------------------- start, pause, end
 function clearFoes() {
+  typeof ALLY !== "undefined" && ALLY.clear && ALLY.clear();
   for (const e of EN) if (!e.net) e.remove();
   for (const n of HD.nums || []) n.el.remove();
   HD.nums = [];
@@ -1233,6 +1235,7 @@ function step(dt) {
       if (!NV.job) NV.t = 0.2;
       navFlood(P.pos, 1600);
     }
+    typeof ALLY !== "undefined" && ALLY.tick && ALLY.tick(dt);
     for (let i = EN.length - 1; i >= 0; i--) {
       const e = EN[i];
       if (e && e.tick(dt)) {

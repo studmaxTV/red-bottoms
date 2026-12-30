@@ -1,9 +1,9 @@
 // net.js: online matches. Everyone sends where they are and what they did about 20 times a second.
 // You decide when you got hurt; the attacker only claims it. Events ride along in a short replay list, so a lost message costs nothing.
 "use strict";
-const VER = 45,
+const VER = 47,
   DUO = () => NET.code[0] === "D",
-  WINS = () => (DUO() ? 5 : TEAM() ? 15 : 10),
+  WINS = () => (DUO() ? 5 : TEAM() ? 15 : NET.code[0] === "H" ? 3 : 10),
   r2 = (v) => Math.round(v * 100) / 100;
 const lcg = (s) => () => {
   s = (s * 48271) % 2147483647;
@@ -312,7 +312,7 @@ const NET = {
       g.die_();
       const me = d[0] === this.me;
       if (me) {
-        this.k++;
+        if (this.code[0] !== "H") this.k++; // in The Games only rounds count
         AU.play("bell", 0.6, 1.6);
         HD.banner("You got " + g.nm, "clear");
         stats.kills++;
