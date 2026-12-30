@@ -106,3 +106,59 @@ const RACK = {
     return true;
   };
 }
+
+// The Bloody Habit apron is listed under Accessories > Extra, not as its own tab.
+{
+  const show0 = RACK.show;
+  RACK.show = function (s) {
+    show0.call(this, s);
+    const g = $("mgd");
+    if (s.k !== "extra") {
+      g.querySelectorAll("[data-apron]").forEach((b) => b.remove());
+      return;
+    }
+    const ap = CP.slots.find((q) => q.k === "apron");
+    if (!ap) return;
+    if (!g.querySelector("[data-apron]")) {
+      g.append(el("h4", "", "Apron"));
+      g.lastChild.setAttribute("data-apron", "h");
+      ap.opts.forEach((q, i) => {
+        const b = el("button");
+        b._i = -1;
+        b.dataset.apron = String(i);
+        if (q.k !== "none") {
+          const m = el("img");
+          m.alt = "";
+          m.loading = "lazy";
+          m.onerror = () => (m.style.visibility = "hidden");
+          m.src = fv("itm/top_habit.webp");
+          b.append(m);
+        }
+        b.append(el("b", "", q.k === "none" ? "No apron" : q.n));
+        b.onclick = () => {
+          if ((MINE.spec.apron | 0) === i) return;
+          MINE.snap("apron");
+          MINE.spec.apron = i;
+          MINE.mark();
+          MINE.apply();
+          AU.play("tick", 0.3, 1.2);
+        };
+        g.append(b);
+      });
+    }
+    const v = MINE.spec.apron | 0;
+    for (const b of g.querySelectorAll("button[data-apron]")) {
+      const on = +b.dataset.apron === v;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+    }
+  };
+  const col0 = MINE.colours;
+  MINE.colours = function (T) {
+    if (this.slot().k === "extra" && (this.spec.apron | 0)) {
+      const more = [1, 2].map((i) => CP.slots.find((q) => q.k === "apron_" + i)).filter(Boolean);
+      T = [...T, ...more];
+    }
+    col0.call(this, T);
+  };
+}

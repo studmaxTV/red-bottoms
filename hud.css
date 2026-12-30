@@ -1,0 +1,103 @@
+/* hud.css: HUD refresh. Black and red HUD, centered big announcements, hold-Tab scoreboard, death taunt. */
+:root { --hud-red: #e0182e; --hud-red2: #ff3346; --hud-ink: #070204; --hud-bone: #f6e8dc; }
+
+/* ---- black and red theme (top-left panel and layout stay where they are) */
+#hud { color: var(--hud-bone); }
+#hud #tm, #hud #sc, #hud #rc { color: #fff1e6; }
+#hud #tm.hot { color: var(--hud-red2); }
+#board {
+  padding: 0.35em 0.7em 0.45em;
+  background: linear-gradient(180deg, #0b0306e6, #070204d8);
+  border-left: 3px solid var(--hud-red);
+  box-shadow: 0 0 0 1px #e0182e40, 0 4px 14px #000a;
+  color: var(--hud-bone);
+}
+#board .me { color: #ff6a70; }
+#board .tt { color: #ffb3a8; }
+#feed div { color: #f3d9d2; }
+#feed div:first-child { color: #fff1e6; }
+#rgt #rc { color: #ff8a86; }
+#rlb, #rkl { border-color: #e0182e99; background: #070204c0; }
+#rl, #rkb { background: linear-gradient(90deg, #8a0b1c, #ff3346); }
+.key, #sgk b { background: #0b0306; border-color: #e0182eaa; }
+#tags i { box-shadow: 0 0 0 1px #070204, 0 0 0 2px #e0182eaa, 0 0 0 3px #070204; }
+
+/* ---- big announcements in the middle of the screen.
+   Any element with .announce-mid is centered, so a new countdown (3, 2, 1) only needs this class. */
+.announce-mid,
+#hud #bn,
+#hud #mt,
+#wtg {
+  position: fixed !important;
+  left: 50% !important;
+  top: 44% !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  text-align: center;
+  width: max-content;
+  max-width: 90vw;
+  z-index: 4;
+}
+#hud #bn { display: grid; justify-items: center; }
+#hud #bn #bnt { font-size: 3.4em; color: #fff1e6; text-shadow: 0 0.06em 0 #070204, 0 0 0.35em #070204, 0 0 0.6em #000; }
+#hud #mt { top: 57% !important; font-size: min(9vw, 4.6em); color: #fff1e6; }
+#hud #mt::after { background: linear-gradient(90deg, #7d0716, #ff3346, #7d0716); }
+#wtg { background: linear-gradient(90deg, #0000, #070204ee 18% 82%, #0000); border-top: 2px solid #e0182e; border-bottom: 2px solid #e0182e; }
+#wtg b { color: #fff1e6; }
+.announce-mid.cd, .announce-mid .cd { font: 400 min(16vw, 7em)/1 var(--bl); color: #fff1e6; }
+
+/* ---- menu look: Old English from the main menu (Bc, with the readable digits), bone white, a red offset shadow, white corners */
+:root { --hud-menu: Bc, "Old English Text MT", serif; --hud-shadow: 0.06em 0 0 #a5060c, -0.03em 0 0 #1d5cff55, 0 0.08em 0 #000; }
+#hud #bn #bnt, #hud #mt, #wtg, #wtg b { font-family: var(--hud-menu) !important; text-shadow: var(--hud-shadow) !important; }
+
+/* ---- hold-Tab scoreboard */
+#sb {
+  --c: #f6e8dc;
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6;
+  display: none; min-width: min(38em, 90vw); padding: 1.3em 1.6em 1.4em;
+  color: var(--c); font: 400 clamp(15px, 2.7vh, 28px)/1.3 var(--hud-menu);
+  pointer-events: none; text-shadow: var(--hud-shadow);
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / 26px 3px, linear-gradient(var(--c) 0 0) 0 0 / 3px 26px,
+    linear-gradient(var(--c) 0 0) 100% 0 / 26px 3px, linear-gradient(var(--c) 0 0) 100% 0 / 3px 26px,
+    linear-gradient(var(--c) 0 0) 0 100% / 26px 3px, linear-gradient(var(--c) 0 0) 0 100% / 3px 26px,
+    linear-gradient(var(--c) 0 0) 100% 100% / 26px 3px, linear-gradient(var(--c) 0 0) 100% 100% / 3px 26px,
+    #000000ee;
+  background-repeat: no-repeat;
+}
+#sb.on { display: block; }
+/* the faint red code from the menu, down the left side */
+#sb::before {
+  content: "63.8607\A 67%2346#\A 77EB C472\A NO SIGNAL\A B078 4260\A 17DC4170\A 6C7B C%E2\A 3DFR 38C7";
+  white-space: pre; position: absolute; right: calc(100% + 0.6em); top: 0;
+  font: 400 0.7em/1.5 var(--hud-menu); color: #a5060c; opacity: 0.7; text-shadow: none;
+}
+#sb h3 { margin: 0 0 0.35em; font: 400 2.3em/1 var(--hud-menu); text-align: left; color: var(--c); text-shadow: var(--hud-shadow); }
+#sb h3 small { display: block; font-size: 0.42em; line-height: 1.5; color: #e0182e; text-shadow: none; }
+#sb table { width: 100%; border-collapse: collapse; }
+#sb th { font-weight: 400; font-size: 0.85em; color: #e0182e; text-shadow: none; text-align: right; padding: 0.2em 0.6em; border-bottom: 2px solid #a5060c; }
+#sb td { text-align: right; padding: 0.25em 0.6em; }
+#sb th:first-child, #sb td:first-child, #sb th:nth-child(2), #sb td:nth-child(2) { text-align: left; }
+#sb td.nm { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sb tr.me td { background: #a5060c; color: #fff; text-shadow: 0 0.08em 0 #000; }
+
+/* ---- "X got you": big in the middle, then it drops to the bottom as "Killed by X". "You killed X" shows at the bottom */
+#taunt, #slain {
+  position: fixed; left: 50%; transform: translate(-50%, -50%); z-index: 5;
+  text-align: center; white-space: nowrap; pointer-events: none; opacity: 0;
+  color: #f6e8dc; font-family: var(--hud-menu); text-shadow: var(--hud-shadow), 0 0 0.3em #000;
+}
+#taunt { top: 34%; font-size: min(8vw, 4em); transition: top 0.35s ease-in, font-size 0.35s ease-in, opacity 0.25s; }
+#taunt.on { opacity: 1; }
+#taunt b { display: block; font-weight: 400; line-height: 1.1; }
+#taunt span { display: block; font-size: 0.45em; }
+#taunt.low { top: 80%; font-size: min(5vw, 2em); }
+#taunt.low span { display: none; }
+#slain { top: 73%; font-size: min(5vw, 2.1em); transition: opacity 0.2s; }
+#slain.on { opacity: 1; }
+#slain i { font-style: normal; color: #ff3346; }
+
+/* keep the map/round title clear of a banner or the waiting message shown at the same time */
+#hud:has(#bn.on) #mt, #hud:has(#wtg.on) #mt { top: 60% !important; }

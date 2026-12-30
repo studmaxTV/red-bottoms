@@ -6,6 +6,77 @@ const flatD = (e) => {
   return d;
 };
 // MAW: a flower that learned to chew. Rooted, long reach, spits seeds
+// the back of its head. The jaws were two open shells. Each one now runs on to the stem from its own edge, with its own skin, and moves with it
+const MAWB = {};
+function mawBack(jaw, k) {
+  const m = new T3.Mesh(MAWB[k] || (MAWB[k] = mawBackG(jaw.geometry, k === "maw")), jaw.material);
+  m.frustumCulled = false;
+  jaw.add(m);
+}
+function mawBackG(src, top) {
+  const p = src.attributes.position, nr = src.attributes.normal, A = src.attributes.acol, U = src.attributes.uv, P = [], N = [], K = [], T = [], I = [];
+  // the open edge of the shell, right half, from the corner of the mouth to the middle. The left half is its mirror
+  const E = top ? [[0.46, -0.05, 0.1], [0.45, 0.08, 0.1], [0.39, 0.21, 0.1], [0.29, 0.31, 0.1], [0.16, 0.38, 0.1], [0.15, 0.38, 0.16], [0.11, 0.38, 0.2], [0.06, 0.38, 0.23], [0, 0.38, 0.24]]
+    : [[0.44, 0.02, 0.1], [0.42, -0.09, 0.1], [0.32, -0.18, 0.1], [0.17, -0.24, 0.1], [0.16, -0.24, 0.16], [0.12, -0.24, 0.21], [0.07, -0.24, 0.24], [0, -0.24, 0.26]];
+  const near = ([x, y, z], skin) => {
+    let b = 0, bd = 9;
+    for (let i = 0; i < p.count; i++) {
+      if (skin !== (A.getX(i) - A.getY(i) > 0.45)) continue;
+      const d = Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - z);
+      if (d < bd) (bd = d), (b = i);
+    }
+    return b;
+  };
+  const L = [...E, ...E.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])], R = top ? 0.36 : 0.35, cy = 0.02;
+  // f < 0 closes the flat hole in the shell first, then it rounds off to the stem
+  const at = (c, f, k) => {
+    const h = Math.max(0, f), up = 0.025 * clamp(1 - Math.abs(c.x) / 0.16, 0, 1) * (f < 0 ? 0 : 1), z = f < 0 ? c.z : 0.1;
+    return V3(c.x * k * Math.cos(h), cy + (c.y - cy + Math.sign(c.y - cy) * up) * k * Math.cos(h), 0.02 + (z - 0.02) * Math.cos(h) - R * k * Math.sin(h));
+  };
+  const push = (v, n, c, u) => { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); K.push(...c); T.push(U.getX(u), U.getY(u)); };
+  const NV = 12;
+  for (const skin of [true, false]) {
+    const o = P.length / 3, k = skin ? 1 : 0.92;
+    L.forEach((e, j) => {
+      const i = near(e, true), q = near(e, skin), c = V3().fromBufferAttribute(p, i), n0 = V3().fromBufferAttribute(nr, i).normalize();
+      if (n0.x * c.x + n0.y * (c.y - cy) < 0) n0.negate();
+      const n1 = V3(c.x / 0.21, (c.y - cy) / 0.13, 0).normalize();
+      for (let v = 0; v <= NV; v++) {
+        const f = v ? ((v - 1) / (NV - 1)) * Math.PI * 0.5 : -1, h = Math.max(0, f), n = n0.clone().lerp(n1, clamp(h / 0.7, 0, 1)).normalize().multiplyScalar(Math.cos(h)).add(V3(0, 0, -Math.sin(h))).normalize();
+        // starts as exactly the jaw's colour, gets darker and veined on the way to the stem
+        const s = Math.sin(h), d = skin ? 1 - 0.42 * s * s - (j % 2 ? 0.22 * s * (1 - s * 0.7) : 0) : 1;
+        push(at(c, f, k), skin ? n : n.negate(), [A.getX(q) * d, A.getY(q) * d, A.getZ(q) * d, A.getW(q)], q);
+      }
+    });
+    for (let j = 0; j < L.length - 1; j++) for (let v = 0; v < NV; v++) { const a = o + j * (NV + 1) + v, b = a + NV + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
+  // the pale warts go on over the back
+  let w = 0;
+  for (let i = 0; i < A.count; i++) if (Math.min(A.getX(i), A.getY(i), A.getZ(i)) > Math.min(A.getX(w), A.getY(w), A.getZ(w))) w = i;
+  for (const [j, f, q] of top ? [[2, 0.35, 0.052], [5, 0.75, 0.045], [9, 0.4, 0.056], [12, 0.8, 0.05], [14, 0.3, 0.046]] : [[1, 0.6, 0.046], [4, 0.55, 0.05], [10, 0.7, 0.052], [12, 0.35, 0.044]]) {
+    const c = V3().fromBufferAttribute(p, near(L[j], true)), v = at(c, f, 1), n = v.clone().sub(V3(0, cy, 0.02)).normalize(), a = V3(0, 1, 0).cross(n).normalize(), b = n.clone().cross(a), o = P.length / 3;
+    for (let r = 0; r <= 3; r++) for (let u = 0; u <= 8; u++) {
+      const g = (r / 3) * Math.PI * 0.5, h = (u / 8) * Math.PI * 2, x = Math.cos(g) * Math.cos(h), y = Math.cos(g) * Math.sin(h), z = Math.sin(g);
+      push(v.clone().addScaledVector(a, x * q).addScaledVector(b, y * q).addScaledVector(n, z * q * 0.6 - 0.006), V3().addScaledVector(a, x).addScaledVector(b, y).addScaledVector(n, z).normalize(), [A.getX(w), A.getY(w), A.getZ(w), A.getW(w)], w);
+    }
+    for (let r = 0; r < 3; r++) for (let u = 0; u < 8; u++) { const s = o + r * 9 + u, t = s + 9; I.push(s, s + 1, t, s + 1, t + 1, t); }
+  }
+  // the shader turns the light around on back faces, so every triangle has to face the way its skin does
+  const X = V3(), Y = V3(), Z = V3(), Q = V3();
+  for (let t = 0; t < I.length; t += 3) {
+    X.fromArray(P, I[t] * 3); Y.fromArray(P, I[t + 1] * 3).sub(X); Z.fromArray(P, I[t + 2] * 3).sub(X);
+    Q.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) for (const a of ["x", "y", "z"]) Q[a] += N[I[t + k] * 3 + "xyz".indexOf(a)];
+    if (Y.cross(Z).dot(Q) < 0) [I[t + 1], I[t + 2]] = [I[t + 2], I[t + 1]];
+  }
+  const g = new T3.BufferGeometry();
+  g.setAttribute("position", new T3.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T3.Float32BufferAttribute(N, 3));
+  g.setAttribute("acol", new T3.Float32BufferAttribute(K, 4));
+  g.setAttribute("uv", new T3.Float32BufferAttribute(T, 2));
+  g.setIndex(I);
+  return g;
+}
 class Maw extends Foe {
   constructor(p) {
     super(p);
@@ -19,6 +90,8 @@ class Maw extends Foe {
     this.up = prop("maw");
     this.lo = prop("mawl");
     this.hd = new T3.Group();
+    mawBack(this.up, "maw");
+    mawBack(this.lo, "mawl");
     this.hd.add(this.up, this.lo);
     this.g.add(this.hd);
     this.lv = [0, 1, 2, 3, 4].map((i) => {
@@ -139,9 +212,8 @@ class Maw extends Foe {
     this.g.position.copy(this.pos);
     this.hd.position.copy(this.hp3).sub(this.pos);
     this.hd.lookAt(eyeOn(this));
-    this.hd.rotateY(Math.PI);
-    this.up.rotation.x = this.op * 0.55;
-    this.lo.rotation.x = -this.op * 0.75;
+    this.up.rotation.x = -this.op * 0.55;
+    this.lo.rotation.x = this.op * 0.75;
     let a = this.pos.clone().setY(this.pos.y + 0.05);
     const mid = this.pos
       .clone()

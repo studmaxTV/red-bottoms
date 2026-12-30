@@ -175,7 +175,7 @@ const cpOpt = (s, k) => {
       0,
       CP.slots.find((a) => a.k === k).opts.findIndex((a) => a.k === o),
     );
-const cpFix = (s) => {
+var cpFix = (s) => {
   const o = {};
   for (const q of CP.slots) {
     const v = s && s[q.k];
@@ -188,10 +188,14 @@ const CP_AZ = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const cpCode = (s) => {
   const f = cpFix(s);
   const c = CP.slots.map((q) => CP_AZ[f[q.k]]).join("");
-  return "a" + c.slice(0, CP.n0) + c.slice(CP.n0).replace(/0+$/, "");
+  const ai = CP.slots.findIndex((q) => q.k === "apron");
+  let tail = c.slice(CP.n0).replace(/0+$/, "");
+  // codes written since the apron became its own piece start with b and always say whether she wears it
+  if (ai > CP.n0) tail = tail.padEnd(ai - CP.n0 + 1, "0");
+  return (ai > CP.n0 ? "b" : "a") + c.slice(0, CP.n0) + tail;
 };
-const cpParse = (c) => {
-  if (typeof c !== "string" || c.length > CP.slots.length + 1 || c.length < 16 || !/^a[0-9a-zA-Z]+$/.test(c)) return null;
+var cpParse = (c) => {
+  if (typeof c !== "string" || c.length > CP.slots.length + 1 || c.length < 16 || !/^[ab][0-9a-zA-Z]+$/.test(c)) return null;
   const o = {};
   // codes saved before a slot existed are shorter: she wears nothing there
   for (let i = 0; i < CP.slots.length; i++) {
@@ -531,7 +535,7 @@ const cpRandom = () => {
 };
 // ---------------------------------------------------------------- the shared files, fetched the first time somebody needs them
 let CPD = null;
-const cpFiles = () =>
+var cpFiles = () =>
   CPD ||
   (CPD = Promise.all([getJ("cp_g.json"), cpImg("cp_c.webp"), cpImg("cp_m.webp"), ...["cp2", ...(cpFiles.more || [])].flatMap((p) => [getJ(p + "_g.json"), cpImg(p + "_c.webp"), cpImg(p + "_m.webp")])])
     .then((L) => {
@@ -959,6 +963,11 @@ async function cpBuild(D, s, only) {
     if (p && p.n && (k === "bottom" || k === "outer")) cpEven(p);
     if (p && p.n) L.push({ k, id, p, t1: k === "body" ? rgb("skin") : k === "hair" && !/^nun|veil/.test(kR) ? rgb("hairc") : m1, t2: m2 });
   }
+  // the Bloody Habit apron, its own accessory (apron.js), over the top and the outer layer
+  if (s.apron && (!only || only === "apron")) {
+    const p = cpPart(D, "apron" + s.apron);
+    if (p && p.n) L.push({ k: "apron", id: "apron" + s.apron, p, t1: m1, t2: m2 });
+  }
   // baby hairs along the edge of every style, but not under a nun's linen or on a shaved head
   if (!only && !/^(nunb?|veil|shaved|hawk|gas)$/.test(kR) && kH !== "gas") {
     const p = cpPart(D, "lace0");
@@ -1201,7 +1210,7 @@ async function cpBuild(D, s, only) {
       }
     }
     const d = l.k === "body" ? 0.005 : 0.0042,
-      lift = /^lace[1-3]/.test(l.id) ? 0 : { bottom: 0.006, top: 0.0075, outer: 0.014, gloves: 0.0045, shoes: 0.0085, hair: 0.004 }[l.k] || 0;
+      lift = /^lace[1-3]/.test(l.id) ? 0 : { bottom: 0.006, top: 0.0075, outer: 0.014, apron: 0.019, gloves: 0.0045, shoes: 0.0085, hair: 0.004 }[l.k] || 0;
     // cloth sits on her, not in her
     if (lift) for (let i = 0; i < n * 3; i++) P[i] += (p.N[i] / 127) * lift;
     for (let i = 0; i < n; i++) if (near[i]) for (let k = 0; k < 3; k++) P[i * 3 + k] -= (p.N[i * 3 + k] / 127) * d;

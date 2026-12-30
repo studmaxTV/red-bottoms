@@ -3,7 +3,7 @@
 "use strict";
 const CP_OWN = ["top", "bottom", "outer", "gloves", "shoes", "mask", "extra", "extra2", "head", "hair", "paint"];
 // pieces nobody can pick any more. They keep their place in the lists, because saved codes point at positions
-const CP_GONE = { mask: ["rounds", "slims"], hair: ["blunt", "fwave", "shaved", "crop", "bun", "nun", "nunb"] };
+const CP_GONE = { mask: ["rounds", "slims"], hair: ["blunt", "fwave", "shaved", "crop", "bun", "nun", "nunb"], top: ["halter", "slip", "latex", "ringsuit", "fishtop", "lacesuit", "tank", "braces"] };
 const cpGone = (k, o) => !!(o && (o.gone || (CP_GONE[k] && CP_GONE[k].includes(o.k))));
 // called at the end of the list of slots: two colours per piece, then her lips. New ones only ever go behind these
 const cpOwnSlots = () => {

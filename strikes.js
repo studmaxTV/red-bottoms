@@ -291,6 +291,24 @@ POSE.airDir = (r, dt, mx, mz, sp, vy, k) => {
     r.blend(w, (z) => lay(z, o));
   }
 };
+// a real drop: belly to the wind, arms wide and fighting the air, knees bent and kicking slowly. k 0..1: how much of it
+POSE.freefall = (r, t, k) => {
+  if (k < 0.02) return;
+  const s = Math.sin(t * 7.3), c = Math.cos(t * 6.1), q = Math.sin(t * 3.4);
+  r.blend(Math.min(1, k), (z) => {
+    z.rot(B.root, 1, 0, 0, 24 + 3 * q);
+    z.rot(B.root, 0, 0, 1, 4 * Math.sin(t * 2.2));
+    z.rot(B.spine, 1, 0, 0, -12);
+    z.rot(B.chest, 1, 0, 0, -12);
+    z.rot(B.head, 1, 0, 0, -16);
+    z.limb(B.uaL, B.laL, [1, 0.22 + 0.2 * s, 0.05], [0.55, 0.75 + 0.22 * c, 0.3]);
+    z.limb(B.uaR, B.laR, [-1, 0.22 + 0.2 * c, 0.05], [-0.55, 0.75 + 0.22 * s, 0.3]);
+    z.limb(B.ulL, B.llL, [0.3, -0.85, 0.3 + 0.28 * q], [0.22, -0.55, -0.8 + 0.2 * s]);
+    z.limb(B.ulR, B.llR, [-0.32, -0.92, -0.1 - 0.28 * q], [-0.22, -0.4, -0.92 - 0.2 * s]);
+    z.foot(B.ftL, 38);
+    z.foot(B.ftR, 48);
+  });
+};
 // straight down: knees up, both fists over her head, then all of it through the floor
 POSE.pound = (r, t) => {
   const e = sst(clamp(t / 0.18, 0, 1));

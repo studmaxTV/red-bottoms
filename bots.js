@@ -101,7 +101,7 @@ class Bot {
       this.dead = rnd(2.4, 3.6);
       this.d++;
       this.sl = this.rl = this.gr = this.bf = this.spin = null;
-      this.send("k", 0, [from]);
+      this.send("k", 0, [from || (this.bfBy && G.time - this.bfByT <= 5 ? this.bfBy : "")]);
     } else if (Math.random() < lerp(0.12, 0.45, this.s)) this.evade(q, 0);
     return true;
   }
@@ -325,7 +325,7 @@ class Bot {
     if ((W.pool !== null && this.pos.y < W.pool) || this.pos.y < -8 || !Number.isFinite(this.pos.y)) {
       if (!Number.isFinite(this.pos.y + this.pos.x + this.pos.z)) this.pos.set(0, 3, 0);
       this.inv = 0;
-      this.hurt(this.by && this.by !== this.id && Math.random() < 0.5 ? this.by : "", 999, 8);
+      this.hurt("", 999, 8);
       return;
     }
     this.face(dt, q, x, y, z, l, fight);
@@ -913,6 +913,6 @@ const BOTS = {
   label: () => "Bots: " + (BOTS.num() || "none"),
   next() {
     const n = this.num();
-    this.set(n >= 8 ? 0 : n + 2 - (n % 2));
+    this.set(n >= 8 ? 0 : n + 1);
   },
 };

@@ -174,6 +174,11 @@ const LIMB = [
   [[B.llL, B.ftL], B.llL],
   [[B.llR, B.ftR], B.llR],
 ];
+// a blast does not go through walls: it has to see her chest, or failing that her head
+const blastSees = (p, c) => {
+  const a = p.clone().setY(p.y + 0.12);
+  return los(a, c) || los(a, c.clone().setY(c.y + 0.5));
+};
 function boom(p, r, dmg, o = {}) {
   AU.play("boom", 1, o.pitch || 1, p);
   flash(p, [3, 1.1, 0.4], r * 3, 0.3);
@@ -183,14 +188,14 @@ function boom(p, r, dmg, o = {}) {
   FXV.shake += 0.22 * clamp(1.4 - p.distanceTo(P.pos) / 24, 0, 1);
   if (o.foe) {
     const d = P.pos.distanceTo(p);
-    if (d < r) hurtP(dmg * (1.1 - d / r), p);
+    if (d < r && blastSees(p, chest())) hurtP(dmg * (1.1 - d / r), p);
     return;
   }
   for (const e of EN) {
     if (e.dead) continue;
     const c = e.c(),
       d = Math.max(0, c.distanceTo(p) - e.r);
-    if (d < r) {
+    if (d < r && blastSees(p, c)) {
       // full force up close, only a shove further out
       const k = o.in ? Math.max(1.1 - d / o.in, 0.16) : 1.1 - d / r;
       e.hit(dmg * k, V3().subVectors(c, p).normalize(), { ex: 1, p: c });
@@ -527,8 +532,8 @@ const GIFTS = {
   skin: { g: "Double style", l: "Pills", m: "skullshot" },
 };
 const has = (k) => P.gifts.includes(k),
-  // one dash and a double jump
-  dashMax = () => (has("shadow") ? 2 : 1),
+  // two dashes and a double jump
+  dashMax = () => (has("shadow") ? 3 : 2),
   djMax = () => (has("wings") ? 2 : 1),
   hpMax = () => (has("heart") ? 70 : 100);
 function dress() {
@@ -879,9 +884,15 @@ function hurtP(d, from, o = {}) {
     P.dd = from ? V3().subVectors(P.pos, from).setY(0).normalize() : V3();
     P.boom = 1;
     const m = RD.mode;
-    setTimeout(() => {
-      if (RD.mode === m && m !== "coop") m === "brawl" ? REPLAY.start(o.src) : m === "train" ? TRAIN.back() : endGame(false);
-    }, m === "brawl" ? REPLAY.AFTER * 1000 : 2000);
+    // paused while she lay there: what comes after her death waits for him to resume, it is never dropped
+    const died = (P.died = (P.died || 0) + 1),
+      after = () => {
+        if (RD.mode !== m || m === "coop" || P.alive || P.died !== died) return;
+        if (m === "brawl") return REPLAY.start(o.src);
+        if (state === "pause") return void setTimeout(after, 250);
+        if (state === "play") m === "train" ? TRAIN.back() : endGame(false);
+      };
+    setTimeout(after, m === "brawl" ? REPLAY.AFTER * 1000 : 2000);
   }
   return true;
 }
@@ -1019,7 +1030,9 @@ function spinTurn(dt) {
   style("360", 30);
 }
 function doDash() {
-  if (P.dashCd > 0 || P.dashN <= 0 || P.stunT > 0 || P.rail) return;
+  // on a rail the same key is a shove along it
+  if (P.rail) return railBoost();
+  if (P.dashCd > 0 || P.dashN <= 0 || P.stunT > 0) return;
   let w = wish();
   if (w.lengthSq() < 0.05) w = flat();
   w.normalize();
@@ -1029,7 +1042,7 @@ function doDash() {
   P.dashN--;
   P.inv = Math.max(P.inv, 0.16);
   P.dset = new Set();
-  P.vel.set(w.x * 22, P.airT > 7 ? Math.min(0, P.vel.y) : Math.max(P.vel.y * 0.2, P.ground ? 0 : 1.6), w.z * 22);
+  P.vel.set(w.x * 26, P.airT > 7 ? Math.min(0, P.vel.y) : Math.max(P.vel.y * 0.2, P.ground ? 0 : 1.6), w.z * 26);
   if (P.slash && P.slash.hit) P.slash = null;
   P.tr = null;
   AU.play("dash", 0.6);
@@ -1148,8 +1161,8 @@ function railNear(r, o) {
   return [Math.sqrt(bd), bs];
 }
 // F takes the nearest thing in front of her. Close by she may look well past it, further off she has to face it
-const HR = 11,
-  hookCone = (l) => (l < 4.6 ? 1.72 : lerp(1.2, 0.62, clamp((l - 2) / 7, 0, 1))); // right over her head counts as well
+const HR = 14,
+  hookCone = (l) => lerp(0.75, 0.4, clamp((l - 3) / 9, 0, 1)); // how far off the crosshair a thing may be
 // pillars, posts and trunks: nothing to climb, nothing to run along
 // the round towers of the garden and the keep count as well
 const slim = (b) => b.rd || (b.x1 !== undefined && W.rnd && W.rnd.some((c) => Math.abs((b.x0 + b.x1) / 2 - c[0]) < 0.2 && Math.abs((b.z0 + b.z1) / 2 - c[1]) < 0.2 && b.x1 - b.x0 < c[2] * 2.3 && b.x1 - b.x0 > c[2] * 1.2)) || (b.x1 !== undefined && Math.max(b.x1 - b.x0, b.z1 - b.z0) < 1.35);
@@ -1162,13 +1175,14 @@ function findGrab() {
     C = _gc;
   if (v.lengthSq() < 0.05) v.copy(f).setY(0).normalize();
   C.length = 0;
-  // how far, and a little for how far off to the side
+  // what the crosshair is on comes first, how far away it is only breaks ties. Seen from the camera, where the crosshair is
   const put = (x, y, z, far, q) => {
     gv.set(x - me.x, y - me.y, z - me.z);
     const l = gv.length();
     if (l > HR || l < 0.9) return;
-    const an = Math.acos(clamp(gv.dot(f) / l, -1, 1));
-    if (an < hookCone(l)) C.push({ s: l * (1 + an * 0.45) + far, x, y, z, q });
+    gw.set(x - CAM.position.x, y - CAM.position.y, z - CAM.position.z);
+    const an = Math.acos(clamp(gw.dot(f) / gw.length(), -1, 1));
+    if (an < hookCone(l)) C.push({ s: an * 16 + l * 0.15 + far * 0.4, x, y, z, q });
   };
   for (const r of W.rails) {
     if ((r === p.gr0 && G.time - p.grT < 0.35) || (p.rail && r === p.rail.r) || me.x < r.b[0] - HR || me.x > r.b[1] + HR || me.z < r.b[2] - HR || me.z > r.b[3] + HR) continue;
@@ -1184,10 +1198,10 @@ function findGrab() {
     if (C.length > n0 + 3) C.splice(n0, C.length - n0, ...C.slice(n0).sort((a, b) => a.s - b.s).filter((_, i) => i === 0 || i === 3 || i === 7));
   }
   for (const c of W.chains) if (c.cd <= 0) put(c.x, c.y, c.z, -0.5, { c });
-  const h = ray(me, f, 7),
+  const h = ray(me, f, 9),
     H = h.hit;
-  if (h.t < 7 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6)
-    C.push({ s: h.t + 4, x: me.x + f.x * (h.t - 0.45), y: me.y + f.y * (h.t - 0.45), z: me.z + f.z * (h.t - 0.45), q: { b: H.b, n: V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0) } });
+  if (h.t < 9 && h.t > 1 && H && H.ax !== 1 && H.b && !H.b.edge && !slim(H.b) && H.b.y1 - p.pos.y > 2.6)
+    C.push({ s: h.t * 0.15 + 2.5, x: me.x + f.x * (h.t - 0.45), y: me.y + f.y * (h.t - 0.45), z: me.z + f.z * (h.t - 0.45), q: { b: H.b, n: V3(H.ax === 0 ? -Math.sign(f.x) : 0, 0, H.ax === 2 ? -Math.sign(f.z) : 0) } });
   C.sort((a, b) => a.s - b.s);
   for (const c of C) {
     const to = V3(c.x, c.y, c.z);
@@ -1340,9 +1354,32 @@ function grabHint(dt) {
   }
 }
 // on a rail the same key flips her over it or under it
+const REV_T = 0.42;
+function railBoost() {
+  const q = P.rail;
+  if (!q || P.dashCd > 0 || P.stunT > 0) return;
+  P.dashCd = 0.5;
+  q.boost = 1.1;
+  q.v = Math.min(30, q.v + 9);
+  AU.play("dash", 0.7, 1.15);
+  FXV.shake += 0.05;
+}
 function railFlip() {
   const q = P.rail;
   if (!q || q.fl) return;
+  // looking back the way she came: turn round instead of going over or under
+  const T = railT(q.r, q.s, V3()).multiplyScalar(q.dir),
+    f = flat(),
+    l = Math.hypot(T.x, T.z);
+  if (l > 0.2 && (T.x * f.x + T.z * f.z) / l < -0.35) {
+    if (q.rev && G.time - q.rev < REV_T) return;
+    q.rev = G.time;
+    q.dir = -q.dir;
+    q.tk = null;
+    AU.play("whoosh", 0.6, 1.1);
+    style("Switch", 12, 0.6);
+    return;
+  }
   const to = q.u > 0.5 ? 0 : 1;
   if (!to && q.r.uo) return void AU.play("tick", 0.4, 0.8); // nothing to stand on up there
   if (to && !canHang(q.r, q.s, q.dir)) {
@@ -1443,7 +1480,8 @@ function railTick(dt) {
   q.t += dt;
   const T = railT(q.r, q.s, t3).multiplyScalar(q.dir),
     w = wish();
-  q.v = lerp(q.v, (p.sprint ? 19 : 15) - T.y * 9, 1 - Math.exp(-dt * 1.6));
+  if (q.boost > 0) q.boost -= dt;
+  q.v = lerp(q.v, (q.boost > 0 ? 28 : p.sprint ? 19 : 15) - T.y * 9, 1 - Math.exp(-dt * 1.6));
   q.s += q.v * q.dir * dt;
   // a line that closes on itself has no end: round and round until she jumps
   if ((q.s <= 0 || q.s >= q.r.len) && q.r.len > 6 && q.r.p[0].distanceTo(q.r.p[q.r.p.length - 1]) < 0.3) q.s = (q.s + q.r.len) % q.r.len;
@@ -1610,7 +1648,8 @@ function doSlash(up) {
     cold = !cont && !up && !ME.arm && !ME.fist && !P.block && !fpv() && P.brk <= 0 && G.time - (P.drew ?? -9) > 1.4;
   P.drew = G.time;
   if (cold) AU.play("tick", 0.5, 0.7);
-  if (!cont) P.combo = 0;
+  // a fresh swing starts on the other of the first two, so the same cut never comes twice in a row
+  if (!cont) P.combo = P.alt = P.alt ? 0 : 1;
   if (lean) P.combo = 1;
   P.bsh = 0;
   const i = P.combo % ME.combo.length,
@@ -2917,6 +2956,8 @@ function shoot() {
     boost = (P.rage > 0 ? 2 : 1) * (combo ? 1.5 : 1);
   if (GN.proj) {
     const o = o0.clone().addScaledVector(f, near_);
+    // the camera line can come out on the far side of a wall she is hugging: then the shot starts at her
+    if (!los(chest(), o)) o.copy(chest());
     let { t } = ray(o, f, 120);
     const h = track(o, f, t).sort((a, b) => a.t - b.t)[0],
       tg = h ? h.bent || o.clone().addScaledVector(f, h.t) : o.clone().addScaledVector(f, t),
@@ -2944,6 +2985,7 @@ function shoot() {
         .addScaledVector(up, Math.sin(a) * q)
         .normalize(),
       o = o0.clone().addScaledVector(d, near_);
+    if (!los(chest(), o)) o.copy(chest());
     let { t, hit } = ray(o, d, 150);
     const hs = track(o, d, t);
     let bx = null;
@@ -3197,6 +3239,9 @@ function updP(dt) {
   p.op.copy(p.pos);
   for (const k of ["shotCd", "dashCd", "inv", "rage", "swapT", "mute", "stunT", "flapT", "chainT", "upCd", "aimT", "roll", "fwd"]) if (p[k] > 0) p[k] -= dt;
   p.sig = Math.max(0, p.sig - dt);
+  // a dash comes back every half second, in the air too
+  p.dashRe = p.dashN < dashMax() ? (p.dashRe || 0) + dt : 0;
+  if (p.dashRe >= 0.5) (p.dashRe = 0), p.dashN++;
   if (p.brk > 0 && (p.brk -= dt) <= 0) {
     p.brk = 0;
     arm(RG, p.gk, ME, false);
@@ -3218,6 +3263,14 @@ function updP(dt) {
   }
   if (p.ff && (p.ff.t += dt) >= p.ff.d) p.ff = null;
   const free = p.alive && state === "play";
+  // the intro: she can look round, nothing else
+  if (p.hold > 0 && p.alive) {
+    p.hold -= dt;
+    for (const k of ["dash", "up", "slash", "sig", "fin", "rel", "swap", "grab", "jump", "fire", "block"]) if (I[k]) I[k] = 0;
+    p.vel.set(0, 0, 0);
+    animP(dt, V3(), 0);
+    return;
+  }
   if (DU) {
     duelTick(dt);
     animP(dt, V3(), 0);
@@ -3274,8 +3327,8 @@ function updP(dt) {
     if (I.grab) {
       I.grab = 0;
       if (p.rail) railFlip();
-      else if (findRail(1)) p.railQ = 0.35;
       else if (doGrab());
+      else if (findRail(1)) p.railQ = 0.35;
       else if (findRail()) p.railQ = 0.35;
       else if ((p.railQ = 0.3)) opt.fd ? (I.dash = 1) : AU.play("tick", 0.35, 0.8);
     }
@@ -3374,8 +3427,8 @@ function updP(dt) {
     if (p.sigA && p.sigA.k !== "mask");
     else if (p.dashT > 0) {
       p.dashT -= dt;
-      p.vel.x = p.dashD.x * 22;
-      p.vel.z = p.dashD.z * 22;
+      p.vel.x = p.dashD.x * 26;
+      p.vel.z = p.dashD.z * 26;
       if (has("horns"))
         for (const e of EN)
           if (!e.dead && !p.dset.has(e) && e.c().distanceTo(chest()) < e.r + 1.4) {
@@ -3981,6 +4034,7 @@ function animP(dt, w, sp) {
         r.hgl = m === 4 ? Math.max(0.2, q.hl || 0) / BIG : 0;
         hangPose(r, m, G.time, q.ph, q.b, am || melee || p.block, BIG);
         if (am && m !== 3) {
+          r.tw = tw; // the hang pose clears the twist: put it back or the gun arm stays with her hips, off to the side or behind
           r.limb(B.uaL, B.laL, [0.2, ay - 0.05, az], [-0.02, ay + r.recR, az]);
           r.aim1 = 1;
         }
@@ -3990,6 +4044,9 @@ function animP(dt, w, sp) {
         rtb = POSE.railTrick(r, q.tk.n, q.tk.t / q.tk.d, q.t, q.b);
         k = 26;
       } else railDir(r, p.vel, p.byaw), POSE.grind(r, q.t, q.b);
+      // the turn round is a full roll
+      const rv = (G.time - (q.rev ?? -9)) / REV_T;
+      if (rv >= 0 && rv < 1) (r.rot(B.root, 0, 0, 1, 360 * sst(rv)), (k = 40));
     } else if (p.emo) {
       const e = EMO[p.emo.i];
       // whatever she was toying with is put away first. This was why her arms did not follow and why a blade was in the way
@@ -4063,6 +4120,12 @@ function animP(dt, w, sp) {
         tk = POSE.flight(r, { dt, vy, st: p.ast, lead: p.lead, run: go && vy > -13, ph: p.fph, n: T ? T.n : -1, u: T ? T.u : 0, mx: T ? T.mx : 0, mz: T ? T.mz : 1 }),
         rd = T ? sst((T.u - 0.8) / 0.18) : 1;
       POSE.airDir(r, dt, mx, mz, sp, vy, 1 - tk);
+      // long enough off everything, on the way down and high enough: she is falling, not hopping
+      if (G.time - (p.fallAt ?? -9) > 0.15) p.fallT = 0;
+      p.fallAt = G.time;
+      p.fallT += dt;
+      p.fallK = lerp(p.fallT > dt ? p.fallK || 0 : 0, sst((p.fallT - 0.3) / 0.4) * sst((1.5 - vy) / 5) * sst((p.pos.y - floorY(p.pos) - 1.2) / 1.6) * (p.dashT > 0 ? 0 : 1), 1 - Math.exp(-dt * 7));
+      POSE.freefall(r, G.time, p.fallK * (1 - tk));
       if (vy < -2.5 && rd > 0) {
         const f = floorY(p.pos),
           t = Math.max(0, p.pos.y - f) / -vy;

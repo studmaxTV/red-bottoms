@@ -26,6 +26,14 @@ const MPICK = {
     $("pkt").textContent = T[0];
     $("pkx").onclick = T[2];
     $("sg-mgo").textContent = T[1];
+    // how many she is up against in Duel the AI
+    let db = $("sg-dbot");
+    if (!db) {
+      db = Object.assign(el("button", ""), { id: "sg-dbot", onclick: () => { SAVE.set("duelbots", (duelBots() % 8) + 1); db.textContent = "Opponents: " + duelBots(); AU.play("tick", 0.22, 1.5); } });
+      $("sg-mgo").before(db);
+    }
+    db.textContent = "Opponents: " + duelBots();
+    db.style.display = m === "duel" ? "" : "none";
     $("pkl").className = "sg-box sg-g" + (this.L.length < 9 ? " few" : "") + (this.L.length < 2 ? " one" : "");
     $("pkl").replaceChildren(
       ...this.L.map((q, i) => {

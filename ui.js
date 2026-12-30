@@ -1428,7 +1428,7 @@ const wornSpec = (c) => {
   return cpFix(cpMake(o));
 };
 // which slot sits under which word. A slot nobody listed lands under Extras by itself
-const MGRP = [["Face", "head", "paint"], ["Hair", "hair", "hprint"], ["Body", "skin", "blood", "c1", "c2"], ["Top", "top", "outer"], ["Legs", "bottom"], ["Shoes", "shoes"], ["Arms", "gloves"], ["Mask", "mask"], ["Extras", "extra", "extra2", "wings"], ["Ability", "power"]],
+const MGRP = [["Hair", "hair", "hprint"], ["Face", "head", "paint"], ["Skin", "skin"], ["Shirt", "top"], ["Outerwear", "outer"], ["Bottoms", "bottom"], ["Heels", "shoes"], ["Accessories", "gloves", "mask", "extra", "extra2", "wings"], ["Abilities", "power"]],
   // what a power does, in words. By the girl whose power code runs
   MPOW = {
     ribs: "Spin with your blade for a full second. Everyone close to you is cut over and over. Use it in the middle of a crowd.",
@@ -1453,7 +1453,7 @@ const MINE = {
   spec: null,
   g: 0,
   cn: "",
-  at: "head",
+  at: "hair",
   ct: 0,
   dir: 1,
   hist: [],
@@ -1482,7 +1482,7 @@ const MINE = {
     this.g = d ? d.g : c.g;
     this.cn = d ? d.cn : nw ? "" : c.cn || "";
     this.spec = d ? cpFix(d.spec) : (c.c && cpParse(c.c)) || wornSpec(c);
-    this.at = "head";
+    this.at = "hair";
     this.ct = 0;
     this.zm = 1;
     this.pn = 0;
@@ -1498,7 +1498,8 @@ const MINE = {
   },
   // ---- the slots, read from the lists in custom.js
   slots() {
-    return [...CP.slots.filter((s) => s.k !== "hairc" && s.t !== "own"), { k: "power", n: "Ability", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
+    const nm = { gloves: "Arms", mask: "Mask", extra: "Extra", extra2: "Neck and back" };
+    return [...CP.slots.filter((s) => s.k !== "hairc" && s.t !== "own").map((s) => (nm[s.k] ? { ...s, n: nm[s.k] } : s)), { k: "power", n: "Ability", t: "power", opts: GP().map((g) => ({ n: g.sig, d: g.sd })) }];
   },
   slot(k = this.at) {
     return this.slots().find((s) => s.k === k) || this.slots()[0];
@@ -1506,7 +1507,7 @@ const MINE = {
   groups() {
     const S = this.slots(),
       known = MGRP.flatMap((g) => g.slice(1));
-    return MGRP.map(([n, ...k], i) => [n, [...k.map((q) => S.find((s) => s.k === q)).filter(Boolean), ...(i === MGRP.length - 1 ? S.filter((s) => !known.includes(s.k)) : [])]]).filter((g) => g[1].length);
+    return MGRP.map(([n, ...k], i) => [n, [...k.map((q) => S.find((s) => s.k === q)).filter(Boolean), ...(i === MGRP.length - 1 ? S.filter((s) => !known.includes(s.k) && !/^(c1|c2|blood)$/.test(s.k)) : [])]]).filter((g) => g[1].length);
   },
   val(s) {
     return s.k === "power" ? GP().indexOf(GIRLS[this.g]) : this.spec[s.k] | 0;
@@ -1701,13 +1702,13 @@ const MINE = {
     nb.onclick = () => ((this.nm = 1), this.bar());
     if (this.nm) nb.setAttribute("aria-current", "true");
     $("mgr").replaceChildren(
-      nb,
       ...G_.map((q) => {
         const b = el("button", q === g && !this.nm ? "on" : "", q[0]);
         b.onclick = () => this.go(q[1][0].k);
         if (q === g && !this.nm) b.setAttribute("aria-current", "true");
         return b;
       }),
+      nb,
     );
     $("mbr").classList.remove("nb");
     if (this.nm) return this.nameBox();

@@ -1090,24 +1090,23 @@ function hostess() {
 function hostPose(r, t, dt) {
   const w = Math.sin(t * 1.15);
   r.zero();
-  // weight on one hip, a hand on it, the other one offering
-  r.rot(B.root, 0, 0, 1, 7 + 2.5 * w);
-  r.rot(B.root, 0, 1, 0, -16);
-  r.rot(B.spine, 0, 0, 1, -11 - 3.5 * w);
-  r.rot(B.spine, 1, 0, 0, -5);
-  r.rot(B.chest, 0, 0, 1, -3);
-  r.rot(B.chest, 0, 1, 0, 14);
-  r.limb(B.ulL, B.llL, [0.05, -1, 0.1], [0.02, -1, 0.02]);
-  r.limb(B.ulR, B.llR, [-0.2, -1, 0.42], [0.1, -1, -0.16]);
-  r.foot(B.ftL, 0, 8);
-  r.foot(B.ftR, 0, -16);
-  r.off.y = -0.02 - 0.01 * w;
-  r.limb(B.uaR, B.laR, [-0.85, -0.75, -0.15], [0.8, -0.35, 0.3]);
-  r.limb(B.uaL, B.laL, [0.35, -0.75, 0.55], [0.1, 0.3 + 0.08 * Math.sin(t * 2), 0.95]);
-  r.rot(B.head, 0, 0, 1, 8 * Math.sin(t * 0.8));
-  r.rot(B.head, 0, 1, 0, 12 + 9 * Math.sin(t * 0.55));
-  r.rot(B.head, 1, 0, 0, 4);
-  r.solve(dt, 10);
+  // she floats over the cards, lying on her side, her head propped on her fist
+  r.rot(B.root, 0, 0, 1, 70 + 2 * w);
+  r.rot(B.root, 0, 1, 0, -8);
+  r.rot(B.spine, 0, 0, 1, -13);
+  r.rot(B.chest, 0, 0, 1, -11);
+  // the lower leg long, the upper one bent over it
+  r.limb(B.ulR, B.llR, [1, -0.32, 0.02], [1, -0.22 + 0.05 * w, -0.04]);
+  r.limb(B.ulL, B.llL, [0.93, -0.12, 0.36], [0.66, -0.74, -0.12]);
+  r.foot(B.ftL, 35);
+  r.foot(B.ftR, 45);
+  // elbow out under her, fist up against her head. The other arm lies along her hip
+  r.limb(B.uaR, B.laR, [-0.72, -0.68, 0.14], [0.3, 0.95, 0.08]);
+  r.limb(B.uaL, B.laL, [0.72, 0.02, 0.45], [0.86, -0.5 + 0.04 * Math.sin(t * 2), 0.12]);
+  r.rot(B.head, 0, 0, 1, -22 + 3 * Math.sin(t * 0.8));
+  r.rot(B.head, 0, 1, 0, 8 + 6 * Math.sin(t * 0.55));
+  r.off.y = 0.035 * Math.sin(t * 1.4);
+  r.solve(dt, 10, false);
   r.hrn.position.set(0, -0.02, 0).applyQuaternion(r.c[B.head]).add(r.p[B.head]);
   r.hrn.quaternion.copy(r.c[B.head]);
   for (const m of r.wg) {

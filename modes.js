@@ -96,6 +96,7 @@ function startRound(tw) {
   P.op.copy(P.pos);
   if (RD.boss) {
     RD.bw = 1.2;
+    P.hold = 1.2;
     AU.music("music3");
     AU.play("bell", 1, 0.6);
     W.red = S.b === "reaper" ? 1 : 0;
@@ -168,7 +169,11 @@ function rounds(dt) {
     al = EN.filter((e) => !e.dead).length;
   if (RD.mode === "duel") {
     RD.t -= dt;
-    if (RD.bw > 0 && (RD.bw -= dt) <= 0) spawn("duelist", RD.foe);
+    if (RD.bw > 0 && (RD.bw -= dt) <= 0) {
+      spawn("duelist", RD.foe);
+      const o = PLAYABLE().filter(ready);
+      for (let i = 1; i < duelBots(); i++) spawn("duelist", pick(o));
+    }
     else if (RD.bw <= 0 && !al) {
       RD.on = false;
       RD.me++;
@@ -323,6 +328,7 @@ function advReal() {
     startRound();
   }
 }
+const duelBots = () => clamp(+SAVE.get("duelbots", 1) || 1, 1, 8) | 0;
 function duelRound() {
   clearFoes();
   LIVE.dress();
@@ -332,7 +338,7 @@ function duelRound() {
   RD.foe = RD.foe && RD.foe.k !== ME.k ? RD.foe : pick(o);
   RD.on = true;
   RD.t = 60;
-  RD.bw = 1.6;
+  RD.bw = P.hold = 2.4; // the title card: she stands, then both of them start together
   RD.rang = 0;
   RD.n++;
   setTwist("none");
@@ -1001,6 +1007,8 @@ function dealTick(dt) {
   const r = HOST,
     t = DL.t;
   r.root.position.copy(DL.p);
+  // up in the air above the three of them
+  r.root.position.y += 0.8;
   r.root.rotation.y = DL.a + Math.PI;
   hostPose(r, t, dt);
   const f = V3(Math.sin(DL.a), 0, Math.cos(DL.a)),
@@ -1010,8 +1018,8 @@ function dealTick(dt) {
       pt = CAM.aspect < 1,
       o = (i - (DL.m.length - 1) / 2) * (pt ? 0.37 : 0.78);
     g.position.copy(DL.p).addScaledVector(f, -1.05).addScaledVector(x, o);
-    g.position.y += (Math.abs(o) < 0.1 ? 0.82 : 1.2) + 0.05 * Math.sin(t * 2.2 + i * 2) + (on ? 0.08 : 0);
-    g.rotation.y = DL.a + Math.PI + Math.sin(t * 1.2 + i) * 0.6;
+    g.position.y += 1.24 + 0.05 * Math.sin(t * 2.2 + i * 2) + (on ? 0.08 : 0);
+    g.rotation.set(0, DL.a + Math.PI + Math.sin(t * 1.2 + i) * 0.6, g.k === "hand" ? Math.PI : 0); // the claw was made hanging: stand it on its wrist
     g.scale.setScalar(lerp(g.scale.x, g.s * (pt ? 0.7 : 1) * (on ? 1.35 : 1), 1 - Math.exp(-dt * 12)));
   });
   flash(
